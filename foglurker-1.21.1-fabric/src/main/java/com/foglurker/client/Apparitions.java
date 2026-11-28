@@ -30,11 +30,6 @@ public final class Apparitions {
         return ACTIVE.size();
     }
 
-    /** Where the first one stands, or null (used by the dev showcase). */
-    public static Vec3 firstPos() {
-        return ACTIVE.isEmpty() ? null : ACTIVE.get(0).position();
-    }
-
     public static void clear() {
         ACTIVE.forEach(Apparitions::remove); // (taken out of the world too, not just forgotten)
         ACTIVE.clear();

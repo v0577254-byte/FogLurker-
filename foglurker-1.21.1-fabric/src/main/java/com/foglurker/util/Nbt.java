@@ -22,24 +22,12 @@ public final class Nbt {
         return t.get(key) instanceof NumericTag n ? n.getAsFloat() : def;
     }
 
-    public static double getDoubleOr(CompoundTag t, String key, double def) {
-        return t.get(key) instanceof NumericTag n ? n.getAsDouble() : def;
-    }
-
     public static int getIntOr(CompoundTag t, String key, int def) {
         return t.get(key) instanceof NumericTag n ? n.getAsInt() : def;
     }
 
     public static long getLongOr(CompoundTag t, String key, long def) {
         return t.get(key) instanceof NumericTag n ? n.getAsLong() : def;
-    }
-
-    public static short getShortOr(CompoundTag t, String key, short def) {
-        return t.get(key) instanceof NumericTag n ? n.getAsShort() : def;
-    }
-
-    public static byte getByteOr(CompoundTag t, String key, byte def) {
-        return t.get(key) instanceof NumericTag n ? n.getAsByte() : def;
     }
 
     public static boolean getBooleanOr(CompoundTag t, String key, boolean def) {
@@ -80,7 +68,4 @@ public final class Nbt {
         return v == null ? Optional.empty() : codec.parse(NbtOps.INSTANCE, v).result();
     }
 
-    public static <T> void store(CompoundTag t, String key, Codec<T> codec, T value) {
-        codec.encodeStart(NbtOps.INSTANCE, value).result().ifPresent(v -> t.put(key, v));
-    }
 }

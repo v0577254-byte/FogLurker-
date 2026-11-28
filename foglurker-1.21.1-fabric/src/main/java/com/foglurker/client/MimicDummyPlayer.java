@@ -10,7 +10,6 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.client.resources.PlayerSkin;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.function.Supplier;
 
 /**
  * A never-spawned client-side copy of a real player, used only to draw the creature wearing their

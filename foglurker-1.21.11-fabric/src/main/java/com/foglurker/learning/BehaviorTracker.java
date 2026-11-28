@@ -1,6 +1,5 @@
 package com.foglurker.learning;
 
-import com.foglurker.FogLurkerMod;
 import com.foglurker.brain.LurkerDirector;
 import com.foglurker.config.FogLurkerConfig;
 import com.foglurker.entity.Disguise;

@@ -29,24 +29,6 @@ public class MauledEffect extends MobEffect {
                 && !com.foglurker.armor.FogArmor.hasFullSet(e);
     }
 
-    @Override
-    public boolean isDurationEffectTick(int duration, int amplifier) {
-        return true;
-    }
-
-    @Override
-    public void applyEffectTick(LivingEntity entity, int amplifier) {
-        net.minecraft.server.MinecraftServer server = entity.getServer();
-        if (server != null && com.foglurker.armor.FogArmor.hasFullSet(entity)) {
-            // (Removed after this tick: an effect cannot remove itself while it is being ticked.)
-            server.tell(new net.minecraft.server.TickTask(server.getTickCount(), () -> {
-                if (com.foglurker.armor.FogArmor.hasFullSet(entity)) {
-                    entity.removeEffect(this);
-                }
-            }));
-        }
-    }
-
     @SubscribeEvent
     public static void onJump(LivingEvent.LivingJumpEvent event) {
         LivingEntity e = event.getEntity();

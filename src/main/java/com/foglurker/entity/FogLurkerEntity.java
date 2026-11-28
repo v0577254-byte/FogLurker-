@@ -565,11 +565,6 @@ public class FogLurkerEntity extends PathfinderMob {
         }
     }
 
-    /** How far through the swim animation the client should draw it (0..1). */
-    public float swimAmountFor(float partialTick) {
-        return this.getSwimAmount(partialTick);
-    }
-
     @Nullable
     public UUID getMimicUuid() {
         return this.entityData.get(DATA_MIMIC_UUID).orElse(null);

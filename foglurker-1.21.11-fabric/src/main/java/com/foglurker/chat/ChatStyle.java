@@ -27,10 +27,9 @@ public final class ChatStyle {
     private final boolean usesUr;
     private final boolean dropsApostrophes;
     private final List<String> fillers;
-    private final float avgWords;
 
     private ChatStyle(boolean lowercase, boolean allCaps, boolean punctuates, boolean multiBang, boolean usesU,
-                      boolean usesUr, boolean dropsApostrophes, List<String> fillers, float avgWords) {
+                      boolean usesUr, boolean dropsApostrophes, List<String> fillers) {
         this.lowercase = lowercase;
         this.allCaps = allCaps;
         this.punctuates = punctuates;
@@ -39,12 +38,11 @@ public final class ChatStyle {
         this.usesUr = usesUr;
         this.dropsApostrophes = dropsApostrophes;
         this.fillers = fillers;
-        this.avgWords = avgWords;
     }
 
     /** Most players type casually; this is what we assume before we have seen them chat. */
     public static ChatStyle casualDefault() {
-        return new ChatStyle(true, false, false, false, false, false, true, List.of(), 4F);
+        return new ChatStyle(true, false, false, false, false, false, true, List.of());
     }
 
     public static ChatStyle analyze(Collection<String> samples) {
@@ -52,7 +50,6 @@ public final class ChatStyle {
             return casualDefault();
         }
         int lower = 0, caps = 0, punct = 0, bang = 0, u = 0, ur = 0, apostropheWords = 0, droppedApostrophes = 0;
-        int words = 0;
         Map<String, Integer> slang = new HashMap<>();
         for (String s : samples) {
             String trimmed = s.trim();
@@ -78,7 +75,6 @@ public final class ChatStyle {
                 if (bare.isEmpty()) {
                     continue;
                 }
-                words++;
                 if (bare.equals("u")) {
                     u++;
                 }
@@ -105,11 +101,7 @@ public final class ChatStyle {
             }
         });
         return new ChatStyle(lower > n * 0.6, caps > n * 0.5, punct > n * 0.5, bang > n * 0.2,
-                u >= 2, ur >= 1, droppedApostrophes >= apostropheWords, fillers, Math.max(1F, words / (float) n));
-    }
-
-    public float averageWords() {
-        return avgWords;
+                u >= 2, ur >= 1, droppedApostrophes >= apostropheWords, fillers);
     }
 
     public String apply(String text, RandomSource random) {

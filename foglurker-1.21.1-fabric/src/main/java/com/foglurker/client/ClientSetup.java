@@ -1,6 +1,5 @@
 package com.foglurker.client;
 
-import com.foglurker.FogLurkerMod;
 import com.foglurker.config.FogLurkerConfig;
 import com.foglurker.entity.FogLurkerEntity;
 import com.foglurker.network.AlwaysFogPacket;
@@ -18,8 +17,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.Camera;
-import net.minecraft.client.Minecraft;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 
 /** The client side: renderers, the HUD layers, the per-tick effects and what the server sends. */

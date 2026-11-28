@@ -102,15 +102,6 @@ public final class VoiceRetention {
         }
     }
 
-    static Long readStamp() {
-        Path f = SecureStorage.root().resolve(STAMP);
-        try {
-            return Files.isRegularFile(f) ? Long.parseLong(Files.readString(f, StandardCharsets.UTF_8).replace("\uFEFF", "").trim()) : null;
-        } catch (IOException | NumberFormatException e) {
-            return null;
-        }
-    }
-
     /** For tests: pretend the mod last ran at this time. */
     public static void stamp(long millis) {
         try {

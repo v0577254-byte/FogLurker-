@@ -1,6 +1,5 @@
 package com.foglurker.world;
 
-import com.foglurker.FogLurkerMod;
 import com.foglurker.command.FogLurkerCommands;
 import com.foglurker.config.FogLurkerConfig;
 import com.foglurker.voice.VoiceBridge;

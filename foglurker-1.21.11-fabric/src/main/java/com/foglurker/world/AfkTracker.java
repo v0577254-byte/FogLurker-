@@ -1,6 +1,5 @@
 package com.foglurker.world;
 
-import com.foglurker.FogLurkerMod;
 import com.foglurker.config.FogLurkerConfig;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;

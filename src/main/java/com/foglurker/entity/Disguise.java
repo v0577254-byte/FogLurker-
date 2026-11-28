@@ -153,10 +153,6 @@ public enum Disguise {
         return step;
     }
 
-    public boolean isAnimal() {
-        return group == Group.ANIMAL;
-    }
-
     /** Animals, villagers and traders: slow walkers that keep out of water. */
     public boolean isPassive() {
         return group == Group.ANIMAL || group == Group.VILLAGER;
@@ -164,13 +160,6 @@ public enum Disguise {
 
     public boolean isHostile() {
         return group == Group.HOSTILE;
-    }
-
-    public boolean isHumanoid() {
-        return switch (this) {
-            case PLAYER, ZOMBIE, VILLAGER, WANDERING_TRADER, SKELETON, HUSK, STRAY, WITCH, PILLAGER, ENDERMAN -> true;
-            default -> false;
-        };
     }
 
     /** The attacking form: water is its weakness. Every other form can swim. */

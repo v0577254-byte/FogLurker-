@@ -205,8 +205,8 @@ public final class FogArmor {
             entity.removeEffect((MobEffect)ModEffects.MAULED.get());
          }
 
-         if (entity instanceof ServerPlayer player) {
-            checkFullSetAdvancement(player);
+         if (entity instanceof ServerPlayer player && (player.tickCount & 15) == 0) {
+            checkFullSetAdvancement(player); // (often enough: a set is put on for longer than a second)
          }
       }
    }

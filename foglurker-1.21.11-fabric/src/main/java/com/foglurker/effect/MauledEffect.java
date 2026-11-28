@@ -30,17 +30,6 @@ public class MauledEffect extends MobEffect {
         return e.hasEffect(ModEffects.MAULED) && !com.foglurker.armor.FogArmor.hasFullSet(e);
     }
 
-    @Override
-    public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
-        return true;
-    }
-
-    /** Ends at once (returns false) on someone wearing a full set of Armour of the Fog. */
-    @Override
-    public boolean applyEffectTick(net.minecraft.server.level.ServerLevel level, LivingEntity entity, int amplifier) {
-        return !com.foglurker.armor.FogArmor.hasFullSet(entity);
-    }
-
     /** Right after a jump started (LivingEntityMixin): the leg gives way. */
     public static void onJump(LivingEntity e) {
         if (isMauled(e)) {

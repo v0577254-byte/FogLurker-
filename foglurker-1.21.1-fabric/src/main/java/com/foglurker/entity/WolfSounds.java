@@ -20,10 +20,6 @@ public final class WolfSounds {
         return SoundEvents.WOLF_GROWL;
     }
 
-    public static SoundEvent pant() {
-        return SoundEvents.WOLF_PANT;
-    }
-
     public static SoundEvent hurt() {
         return SoundEvents.WOLF_HURT;
     }

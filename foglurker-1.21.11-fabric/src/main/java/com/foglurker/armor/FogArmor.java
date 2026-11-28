@@ -4,7 +4,6 @@ import com.foglurker.FogLurkerMod;
 import com.foglurker.registry.ModEffects;
 import com.foglurker.registry.ModItems;
 import net.minecraft.advancements.AdvancementHolder;
-import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;

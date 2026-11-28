@@ -3,17 +3,14 @@ package com.foglurker.client;
 import com.foglurker.FogLurkerMod;
 import com.foglurker.config.FogLurkerConfig;
 import com.foglurker.util.FogCurve;
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
 
 import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;

@@ -3,8 +3,6 @@ package com.foglurker.client;
 import com.foglurker.config.FogLurkerConfig;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Camera;
-import net.minecraft.client.renderer.MultiBufferSource;
-import com.mojang.blaze3d.vertex.PoseStack;
 
 /**
  * Keeps track of whether the creature's fog really reached the screen, and draws the wisps of mist.

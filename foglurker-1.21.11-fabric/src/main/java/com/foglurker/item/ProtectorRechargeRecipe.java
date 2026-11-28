@@ -4,7 +4,6 @@ import net.minecraft.world.item.crafting.CraftingInput;
 
 import com.foglurker.registry.ModItems;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CustomRecipe;

@@ -3,7 +3,6 @@ package com.foglurker.brain;
 import com.foglurker.chat.GeminiClient;
 import com.foglurker.chat.MimicChat;
 import com.foglurker.config.FogLurkerConfig;
-import com.foglurker.entity.FogLurkerEntity;
 import com.foglurker.learning.PlayerBehaviorProfile;
 import com.foglurker.network.ApparitionPacket;
 import com.foglurker.network.ModNetwork;

@@ -7,7 +7,6 @@ import com.foglurker.config.LurkerDifficulty;
 import com.foglurker.registry.ModDamageTypes;
 import com.foglurker.registry.ModSounds;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -563,11 +562,6 @@ public class FogLurkerEntity extends PathfinderMob {
                 && this.level().noCollision(this, getDimensions(Pose.STANDING).makeBoundingBox(this.position()))) {
             this.setPose(Pose.STANDING); // tried every tick, so leaving water under a low ceiling cannot leave it flat
         }
-    }
-
-    /** How far through the swim animation the client should draw it (0..1). */
-    public float swimAmountFor(float partialTick) {
-        return this.getSwimAmount(partialTick);
     }
 
     @Nullable

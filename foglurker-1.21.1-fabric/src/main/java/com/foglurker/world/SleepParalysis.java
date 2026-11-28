@@ -1,6 +1,5 @@
 package com.foglurker.world;
 
-import com.foglurker.FogLurkerMod;
 import com.foglurker.brain.LurkerDirector;
 import com.foglurker.learning.PlayerBehaviorProfile;
 import com.foglurker.network.ModNetwork;

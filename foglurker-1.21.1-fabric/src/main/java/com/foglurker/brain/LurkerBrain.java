@@ -1380,14 +1380,6 @@ public final class LurkerBrain {
         return allowed;
     }
 
-    /** How far round from where the player faces the creature is (radians), as the shield check measures it. */
-    private static double facingAngle(net.minecraft.world.entity.LivingEntity t, Entity from) {
-        Vec3 view = t.calculateViewVector(0F, t.getYHeadRot());
-        Vec3 to = from.position().subtract(t.position());
-        to = new Vec3(to.x, 0, to.z).normalize();
-        return Math.acos(Math.max(-1, Math.min(1, to.dot(view))));
-    }
-
     private FogLurkerSavedData savedData() {
         return FogLurkerSavedData.get(server());
     }

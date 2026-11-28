@@ -4,7 +4,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.util.RandomSource;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -186,14 +185,6 @@ public final class PlayerBehaviorProfile {
     public List<String> recentChat(int max) {
         List<String> all = new ArrayList<>(chatSamples);
         return all.subList(Math.max(0, all.size() - max), all.size());
-    }
-
-    public String randomChat(RandomSource random) {
-        if (chatSamples.isEmpty()) {
-            return null;
-        }
-        List<String> all = new ArrayList<>(chatSamples);
-        return all.get(random.nextInt(all.size()));
     }
 
     public boolean likesCrouchSpam() {

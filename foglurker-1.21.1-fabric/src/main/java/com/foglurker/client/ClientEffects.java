@@ -1,6 +1,5 @@
 package com.foglurker.client;
 
-import com.foglurker.FogLurkerMod;
 import com.foglurker.config.FogLurkerConfig;
 import com.foglurker.registry.ModSounds;
 import net.minecraft.client.Minecraft;
@@ -40,10 +39,6 @@ public final class ClientEffects {
     /** Current fog thickness (0..1) and what it is heading for; for the debug checks. */
     public static float currentFog() {
         return fog;
-    }
-
-    public static float fogTargetNow() {
-        return fogTarget;
     }
 
     public static void setFogTarget(float intensity) {
@@ -192,10 +187,6 @@ public final class ClientEffects {
         return Math.max(fogNow(partialTick), Mth.lerp((float) partialTick, ambientPrev, ambient));
     }
 
-    static int fogColorRgb() {
-        return fogColor;
-    }
-
     private static float fogNow(double partialTick) {
         return Mth.lerp((float) partialTick, fogPrev, fog);
     }
@@ -229,17 +220,10 @@ public final class ClientEffects {
             far = com.foglurker.util.FogCurve.clearFar(far, end);
             near = com.foglurker.util.FogCurve.clearNear(near, far, start);
         }
-        lastFar = far;
         com.mojang.blaze3d.systems.RenderSystem.setShaderFogStart(Math.min(start, near));
         com.mojang.blaze3d.systems.RenderSystem.setShaderFogEnd(Math.min(end, far));
     }
 
-    private static float lastFar = -1F;
-
-    /** The fog distance drawn most recently (debug). */
-    public static float lastFogFar() {
-        return lastFar;
-    }
 
     public static void applyFogColor(org.joml.Vector4f c, float partialTick) {
         float f = FogLurkerConfig.CLIENT.fogEffects.get() ? fogAt(partialTick) * 0.8F : 0F;

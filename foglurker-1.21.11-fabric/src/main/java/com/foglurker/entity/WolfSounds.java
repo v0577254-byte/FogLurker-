@@ -26,10 +26,6 @@ public final class WolfSounds {
         return classic().growlSound().value();
     }
 
-    public static SoundEvent pant() {
-        return classic().pantSound().value();
-    }
-
     public static SoundEvent hurt() {
         return classic().hurtSound().value();
     }

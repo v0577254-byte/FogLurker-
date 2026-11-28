@@ -2,7 +2,6 @@ package com.foglurker.mixin;
 
 import com.foglurker.effect.MauledEffect;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
