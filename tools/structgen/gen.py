@@ -121,13 +121,14 @@ STRUCTURES = {
 
 # name: (ground: the first air above the ground, in blocks above the bottom of the first piece; max rise and fall)
 # The tower's legs stand on the ground; the campfire's clearing is its bottom layer; a castle's keep has its hall
-# floor (y 4) over the crypt; the well's stone ring (y 13) is level with the grass. The bunker is buried: not here.
+# floor (y 4) over the crypt; the well's paving (y 12) is level with the grass, its rim and bench stand on it (y 13).
+# The bunker is buried: not here.
 GROUND = {
     "lookout_tower": (0, 8),
     "abandoned_campfire": (1, 8),
     "abandoned_castle": (5, 10),
     "fortified_castle": (5, 10),
-    "fog_well": (14, 6),
+    "fog_well": (13, 6),
 }
 
 SETS = {

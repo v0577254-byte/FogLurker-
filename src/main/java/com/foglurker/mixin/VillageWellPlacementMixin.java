@@ -25,8 +25,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Structure.class)
 public abstract class VillageWellPlacementMixin {
-   /** The well's ground: its stone ring (y 13) is level with the grass, so the first air is 14 above its bottom. */
-   private static final int VILLAGE_WELL_GROUND = 14;
+   /** The well's ground: its paving (y 12) is level with the grass, so the first air is 13 above its bottom. */
+   private static final int VILLAGE_WELL_GROUND = 13;
 
    private static boolean isVillageWell(PoolElementStructurePiece piece) {
       if (piece.getElement() instanceof FogWellTemplateAccessor accessor) {

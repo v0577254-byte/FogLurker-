@@ -1443,7 +1443,7 @@ public final class FogLurkerGameTests {
                 case "garbage" -> reply = "{\"candidates\":\"what\"}";
                 case "hang", "hang2" -> {
                     try {
-                        Thread.sleep(6_000); // longer than the 4 s test timeout
+                        Thread.sleep(12_000); // longer than the 8 s test timeout
                     } catch (InterruptedException ignored) {
                     }
                     reply = "{}";
@@ -3166,6 +3166,33 @@ public final class FogLurkerGameTests {
         });
     }
 
+    @GameTest(environment = "foglurker:bunkerdoor", maxTicks = 100)
+    public void theBunkerCanBeWalkedInto(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 24);
+            ServerLevel level = h.getLevel();
+            var template = level.getStructureManager().get(fid("hunters_bunker")).orElseThrow();
+            // Buried as in the wild: in solid stone (inside the test's open space; the world's floor is close below).
+            net.minecraft.core.BlockPos at = h.absolutePos(new net.minecraft.core.BlockPos(-5, 1, -11));
+            for (net.minecraft.core.BlockPos b : net.minecraft.core.BlockPos.betweenClosed(at, at.offset(10, 16, 22))) {
+                level.setBlock(b, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+            }
+            template.placeInWorld(level, at, at, new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings(),
+                    level.getRandom(), 2);
+            // Something taller than a player, on the top step, must find its own way down the steps and in at the door
+            // (nothing hanging in the way, nothing to dig).
+            var walker = net.minecraft.world.entity.EntityType.ZOMBIE.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
+            net.minecraft.core.BlockPos top = at.offset(5, 13, 22);
+            walker.snapTo(top.getX() + 0.5, top.getY(), top.getZ() + 0.5, 180F, 0F);
+            walker.setOnGround(true); // (a walker only plans a path from where it stands)
+            var path = walker.getNavigation().createPath(at.offset(5, 1, 8), 0);
+            check(path != null && path.canReach(), "the bunker's steps and door cannot be walked: the path stops at "
+                    + (path == null ? "the top" : path.getEndNode() == null ? "?" : path.getEndNode().asBlockPos().subtract(at).toShortString()));
+            walker.discard();
+            h.succeed();
+        });
+    }
+
     @GameTest(environment = "foglurker:chat", maxTicks = 100)
     public void noWoodsTalkWithoutTrees(GameTestHelper h) {
         logged(h, () -> {
@@ -3294,7 +3321,7 @@ public final class FogLurkerGameTests {
     }
     /** Each structure's ground (first air above it), in blocks above the bottom of its first piece (as in gen.py). */
     private static final java.util.Map<String, Integer> GROUND_DEPTH = java.util.Map.of("lookout_tower", 0,
-            "abandoned_campfire", 1, "abandoned_castle", 5, "fortified_castle", 5, "fog_well", 14);
+            "abandoned_campfire", 1, "abandoned_castle", 5, "fortified_castle", 5, "fog_well", 13);
 
     /** The top of the natural ground here (first air above it), skipping trees, plants and snow layers. */
     private static int naturalSurface(ServerLevel level, int x, int z, int fromY) {

@@ -74,6 +74,10 @@ public final class ClientShowcase {
             snowScene(mc, server);
             return;
         }
+        if ("bunkerdoor".equals(System.getProperty("foglurker.scene"))) {
+            bunkerDoorScene(mc, server);
+            return;
+        }
         if ("armor".equals(System.getProperty("foglurker.scene"))) {
             armorScene(mc, server);
             return;
@@ -473,7 +477,7 @@ public final class ClientShowcase {
                     return;
                 }
                 var b = start.getBoundingBox();
-                int pad = name.equals("fog_well") ? 0 : 12;
+                int pad = 12; // (every structure blends into the ground now: its box is 12 wider all round)
                 wildBox = new net.minecraft.world.level.levelgen.structure.BoundingBox(b.minX() + pad, b.minY() + pad, b.minZ() + pad,
                         b.maxX() - pad, b.maxY() - pad, b.maxZ() - pad);
                 wildTurn = start.getPieces().get(0) instanceof net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece pe
@@ -766,6 +770,34 @@ public final class ClientShowcase {
             case 140 -> shot(mc, "foglurker_surge_in.png");
             case 400 -> shot(mc, "foglurker_surge_after.png");
             case 420 -> mc.stop();
+            default -> {
+            }
+        }
+    }
+
+    /** The hunters' bunker buried in stone, seen from its top step: the way down to its door is clear. */
+    private static void bunkerDoorScene(Minecraft mc, MinecraftServer server) {
+        switch (ticks) {
+            case 40 -> {
+                mc.options.hideGui = true;
+                server.execute(() -> {
+                    ServerPlayer p = sp(server);
+                    ServerLevel level = p.serverLevel();
+                    level.setDayTime(6000);
+                    p.setGameMode(GameType.SPECTATOR);
+                    int gy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.getBlockX(), p.getBlockZ());
+                    BlockPos at = new BlockPos(p.getBlockX() - 5, gy - 14, p.getBlockZ() - 11);
+                    for (BlockPos b : BlockPos.betweenClosed(at.offset(-2, 0, -2), at.offset(12, 18, 24))) {
+                        level.setBlock(b, b.getY() >= gy ? Blocks.AIR.defaultBlockState() : Blocks.STONE.defaultBlockState(), 2);
+                    }
+                    var t = level.getStructureManager().get(FogLurkerMod.id("hunters_bunker")).orElseThrow();
+                    t.placeInWorld(level, at, at, new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings(),
+                            level.getRandom(), 2);
+                    p.teleportTo(level, at.getX() + 5.5, at.getY() + 14.6, at.getZ() + 22.5, 180F, 38F);
+                });
+            }
+            case 110 -> shot(mc, "foglurker_bunker_door.png");
+            case 120 -> mc.stop();
             default -> {
             }
         }

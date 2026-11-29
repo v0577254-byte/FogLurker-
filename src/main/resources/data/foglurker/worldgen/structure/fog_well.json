@@ -15,6 +15,6 @@
     "max_distance_from_center": 80,
     "use_expansion_hack": false
   },
-  "ground": 14,
+  "ground": 13,
   "max_slope": 6
 }
