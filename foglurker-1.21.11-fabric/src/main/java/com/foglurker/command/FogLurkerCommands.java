@@ -48,6 +48,7 @@ import java.util.stream.Stream;
  * /flurk voicesnippets terms        (also /fglurk ...)
  * /fglurk optin
  * /fglurk optout
+ * /fglurk ADVANCED enable|disable|terms|record|accept-terms   (voice cloning, its own opt-in)
  * </pre>
  */
 public final class FogLurkerCommands {
@@ -385,12 +386,8 @@ public final class FogLurkerCommands {
                                 .then(Commands.literal("accept").executes(FogLurkerCommands::acceptTerms))
                                 .then(Commands.literal("decline").executes(FogLurkerCommands::declineTerms)))
                         .then(Commands.literal("status").executes(FogLurkerCommands::voiceStatus)))
-                .then(Commands.literal("voiceclone")
-                        .executes(FogLurkerCommands::cloneTerms)
-                        .then(Commands.literal("record").executes(FogLurkerCommands::cloneRecord))
-                        .then(Commands.literal("cancel").executes(FogLurkerCommands::cloneCancel))
-                        .then(Commands.literal("off").executes(FogLurkerCommands::cloneOff))
-                        .then(Commands.literal("status").executes(FogLurkerCommands::cloneStatus)))
+                .then(advanced("ADVANCED"))
+                .then(advanced("advanced"))
                 .then(Commands.literal("optin").executes(FogLurkerCommands::optIn))
                 .then(Commands.literal("optout").executes(FogLurkerCommands::optOut))
                 .then(Commands.literal("chatlearning")
@@ -975,25 +972,52 @@ public final class FogLurkerCommands {
         return in ? 1 : 0;
     }
 
-    // ------------------------------------------------------------------ /fglurk voiceclone
+    // ------------------------------------------------------------------ /fglurk ADVANCED (voice cloning)
 
-    private static int cloneTerms(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+    /** /fglurk ADVANCED enable|disable|terms|record|accept-terms (also typed in lower case). */
+    private static LiteralArgumentBuilder<CommandSourceStack> advanced(String name) {
+        return Commands.literal(name)
+                .executes(FogLurkerCommands::advancedTerms)
+                .then(Commands.literal("enable").executes(FogLurkerCommands::advancedEnable))
+                .then(Commands.literal("disable").executes(FogLurkerCommands::advancedDisable))
+                .then(Commands.literal("terms").executes(FogLurkerCommands::advancedTerms))
+                .then(Commands.literal("record").executes(FogLurkerCommands::advancedRecord))
+                .then(Commands.literal("accept-terms").executes(FogLurkerCommands::advancedAccept));
+    }
+
+    private static int advancedTerms(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer p = ctx.getSource().getPlayerOrException();
-        p.sendSystemMessage(PREFIX.copy().append(Component.literal("Voice cloning").withStyle(ChatFormatting.GOLD)));
+        p.sendSystemMessage(PREFIX.copy().append(Component.literal("Advanced voice snippets (voice cloning)").withStyle(ChatFormatting.GOLD)));
         p.sendSystemMessage(Component.literal(com.foglurker.voice.VoiceClone.TERMS).withStyle(ChatFormatting.WHITE));
-        p.sendSystemMessage(Component.literal("To agree, click [RECORD], then hold your voice chat key and read this sentence aloud:")
-                .withStyle(ChatFormatting.GRAY));
+        p.sendSystemMessage(Component.literal("After accepting, you record yourself reading this sentence aloud in voice chat, then talk "
+                + "normally for about 15 seconds:").withStyle(ChatFormatting.GRAY));
         p.sendSystemMessage(Component.literal("\"" + com.foglurker.voice.VoiceClone.CONSENT + "\"").withStyle(ChatFormatting.YELLOW));
-        p.sendSystemMessage(Component.literal("Then talk normally for about 15 seconds. Google checks that both recordings are the same "
-                + "person reading that sentence.").withStyle(ChatFormatting.GRAY));
         p.sendSystemMessage(Component.empty()
-                .append(button("[RECORD]", ChatFormatting.GREEN, "/fglurk voiceclone record", "I am 18 or older, it is my voice, and I agree"))
+                .append(button("[ACCEPT]", ChatFormatting.GREEN, "/fglurk ADVANCED accept-terms", "I am 18 or older, it is my voice, and I agree"))
                 .append(Component.literal("   "))
-                .append(button("[NO]", ChatFormatting.RED, "/fglurk voiceclone cancel", "No thanks")));
+                .append(button("[NO]", ChatFormatting.RED, "/fglurk ADVANCED disable", "No thanks")));
+        if (com.foglurker.voice.VoiceClone.has(p.getUUID())) {
+            p.sendSystemMessage(Component.literal("(It is enabled for you now.)").withStyle(ChatFormatting.DARK_GRAY));
+        }
         return 1;
     }
 
-    private static int cloneRecord(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+    private static int advancedAccept(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer p = ctx.getSource().getPlayerOrException();
+        if (!com.foglurker.voice.VoiceClone.enabled()) {
+            ctx.getSource().sendFailure(Component.literal("Advanced voice snippets are switched off on this server (config voiceCloning)."));
+            return 0;
+        }
+        com.foglurker.voice.VoiceClone.accept(p.getUUID());
+        p.sendSystemMessage(PREFIX.copy().append(Component.literal("Terms accepted. Nothing has been recorded or sent yet. Click ")
+                .withStyle(ChatFormatting.GREEN))
+                .append(button("[RECORD]", ChatFormatting.GREEN, "/fglurk ADVANCED record", "Start recording"))
+                .append(Component.literal(" when you are ready. Cancel any time with ").withStyle(ChatFormatting.GREEN))
+                .append(suggest("/fglurk ADVANCED disable")));
+        return 1;
+    }
+
+    private static int advancedRecord(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer p = ctx.getSource().getPlayerOrException();
         String problem = com.foglurker.voice.VoiceClone.start(p);
         if (problem != null) {
@@ -1003,34 +1027,35 @@ public final class FogLurkerCommands {
         p.sendSystemMessage(PREFIX.copy().append(Component.literal("Listening. Hold your voice chat key and read:").withStyle(ChatFormatting.GREEN)));
         p.sendSystemMessage(Component.literal("\"" + com.foglurker.voice.VoiceClone.CONSENT + "\"").withStyle(ChatFormatting.YELLOW));
         p.sendSystemMessage(Component.literal("(Changed your mind? ").withStyle(ChatFormatting.DARK_GRAY)
-                .append(suggest("/fglurk voiceclone cancel")).append(Component.literal(")").withStyle(ChatFormatting.DARK_GRAY)));
+                .append(suggest("/fglurk ADVANCED disable")).append(Component.literal(")").withStyle(ChatFormatting.DARK_GRAY)));
         return 1;
     }
 
-    private static int cloneCancel(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+    private static int advancedEnable(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer p = ctx.getSource().getPlayerOrException();
-        boolean was = com.foglurker.voice.VoiceClone.cancel(p.getUUID());
-        p.sendSystemMessage(PREFIX.copy().append(Component.literal(was ? "Stopped. Nothing was sent or kept."
-                : "Nothing is being recorded. Nothing of your voice was sent.").withStyle(ChatFormatting.GRAY)));
-        return 1;
+        var id = p.getUUID();
+        if (com.foglurker.voice.VoiceClone.has(id)) {
+            p.sendSystemMessage(PREFIX.copy().append(Component.literal("Already enabled: it can say new things in your voice. "
+                    + "Turn it off with ").withStyle(ChatFormatting.GRAY)).append(suggest("/fglurk ADVANCED disable")));
+            return 1;
+        }
+        if (com.foglurker.voice.VoiceClone.isRecording(id)) {
+            p.sendSystemMessage(PREFIX.copy().append(Component.literal("Already recording: read the sentence in voice chat.")
+                    .withStyle(ChatFormatting.GRAY)));
+            return 1;
+        }
+        if (!com.foglurker.voice.VoiceClone.hasAccepted(id)) {
+            return advancedTerms(ctx); // first the terms
+        }
+        return advancedRecord(ctx);
     }
 
-    private static int cloneOff(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+    private static int advancedDisable(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer p = ctx.getSource().getPlayerOrException();
         boolean had = com.foglurker.voice.VoiceClone.forget(p.getUUID());
         p.sendSystemMessage(PREFIX.copy().append(Component.literal(had
-                ? "Voice cloning is off. Your voice copy was deleted here and is being deleted at Google."
-                : "You have no voice copy. Nothing to delete.").withStyle(ChatFormatting.GRAY)));
-        return 1;
-    }
-
-    private static int cloneStatus(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        ServerPlayer p = ctx.getSource().getPlayerOrException();
-        var id = p.getUUID();
-        String state = com.foglurker.voice.VoiceClone.isRecording(id) ? "Recording for your voice copy right now."
-                : com.foglurker.voice.VoiceClone.has(id) ? "On: it can say new things in your voice. Turn it off with /fglurk voiceclone off."
-                : "Off: it can only replay snippets you opted in to (if any).";
-        p.sendSystemMessage(PREFIX.copy().append(Component.literal(state).withStyle(ChatFormatting.GRAY)));
+                ? "Advanced voice snippets are disabled. Your voice copy was deleted here and is being deleted at Google."
+                : "Advanced voice snippets are disabled. Nothing of your voice was sent.").withStyle(ChatFormatting.GRAY)));
         return 1;
     }
 

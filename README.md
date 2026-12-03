@@ -353,7 +353,7 @@ Minecraft commands use spaces, so `foglurker→spawn` is typed `/foglurker spawn
 | `/fglurk optout` | everyone | Opt out **and delete every stored snippet** |
 | `/fglurk voicesnippets status` | everyone | Whether you are opted in and how many snippets exist |
 | `/afk` (or `/AFK`) | everyone | Go AFK now: it leaves you alone until you move or look around. Again to come back. Not while it is hunting you |
-| `/fglurk voiceclone [record\|cancel\|off\|status]` | everyone | Voice cloning: the terms, recording the consent sentence, and turning it off (deletes the copy here and at Google) |
+| `/fglurk ADVANCED enable\|disable\|terms\|record\|accept-terms` | everyone | Advanced voice snippets (voice cloning): the terms, accepting them, recording the consent sentence, and enabling or disabling it (disable deletes the copy here and at Google) |
 | `/fglurk chatlearning [on\|off]` | everyone | Whether it may learn how you type. `off` forgets every message, greeting and answer it kept from you and keeps your chat out of what it sends to Gemini |
 
 `/flurk` and `/fglurk` both work for every voice command.
@@ -391,17 +391,17 @@ How it works:
 - Clips play back through Simple Voice Chat from the creature's position, under their own **"Fog Lurker"** volume slider. They sound natural while it pretends, uncanny when it slips, and deep and distorted when it reveals itself.
 - The voice is "replicated" by replaying and splicing your real recorded words with audio effects, and **voice clips never leave the server**. Gemini only ever sees chat text, unless you turn on voice cloning (below).
 
-### Voice cloning (a second opt-in)
+### Advanced voice snippets: voice cloning (a second opt-in)
 
 On top of voice snippets, a player can let it make a **synthetic copy of their voice** with Gemini's voice replication. A copy of them can then say *new* things out loud, in their voice: its chat lines, and things like "hey Alex, come here". Without it, it can only replay what they once said.
 
 - It needs the server's Gemini key on a **paid tier** (Google's rule for voice replication), Simple Voice Chat, and the player opted in to voice snippets.
-- `/fglurk voiceclone` shows the terms. Click **[RECORD]**, then read Google's consent sentence aloud in voice chat, word for word:
+- `/fglurk ADVANCED terms` shows the terms. Click **[ACCEPT]** (`/fglurk ADVANCED accept-terms`), then **[RECORD]** (`/fglurk ADVANCED record`), and read Google's consent sentence aloud in voice chat, word for word:
   > I am the owner of this voice and I consent to Google using this voice to create a synthetic voice model.
 
   then talk normally for about 15 seconds. Google checks that both recordings are the same adult person reading that sentence, and refuses otherwise. **Only agree if you are 18 or older and it is your own voice.**
 - Only then are the two recordings sent to Google (24 kHz WAV, nothing that names you), once. They are not kept on the server. What is kept is the id of the voice Google made, encrypted.
-- `/fglurk voiceclone off` (or `/fglurk optout`) deletes the voice copy here and at Google. If Google cannot be reached right then, the delete is retried until it works. `/fglurk voiceclone status` shows whether it is on.
+- `/fglurk ADVANCED disable` (or `/fglurk optout`) deletes the voice copy here and at Google and withdraws the accepted terms. If Google cannot be reached right then, the delete is retried until it works. `/fglurk ADVANCED enable` starts it again (the terms first if needed, then a new recording).
 - Server owners can switch it off for everyone with the `voiceCloning` config option. All speech Google makes carries Google's inaudible SynthID watermark.
 
 ## Gemini (optional)

@@ -3246,6 +3246,8 @@ public final class FogLurkerGameTests implements FabricGameTest {
             ApiKeyStore.set(key);
             VoiceConsent.optIn(id);
             com.foglurker.voice.VoiceClone.setForTests(id, null);
+            com.foglurker.voice.VoiceClone.accept(id); // (/fglurk ADVANCED accept-terms)
+            check(com.foglurker.voice.VoiceClone.hasAccepted(id), "accepting the terms should be remembered");
 
             // Sound made into speech, and the audio Google sends back read right (raw 24 kHz PCM and WAV, to 48 kHz).
             var said = com.foglurker.voice.VoiceClone.synthesize(key, "voice_fake123", "hey come here").get(20, TimeUnit.SECONDS);
@@ -3301,6 +3303,7 @@ public final class FogLurkerGameTests implements FabricGameTest {
                     VoiceConsent.optOut(id);
                     optedOut[0] = true;
                     check(!com.foglurker.voice.VoiceClone.has(id), "opting out must remove the voice copy at once");
+                    check(!com.foglurker.voice.VoiceClone.hasAccepted(id), "opting out must withdraw the accepted terms too");
                     throw new GameTestAssertException("waiting for the delete");
                 }
                 check(seen.stream().anyMatch(s -> s.method().equals("DELETE") && s.path().equals("/v1beta/voices/voice_fake123")),

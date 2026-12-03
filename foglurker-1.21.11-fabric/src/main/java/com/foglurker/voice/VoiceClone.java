@@ -58,7 +58,7 @@ public final class VoiceClone {
     public static final String CONSENT = "I am the owner of this voice and I consent to Google using this voice to create a synthetic voice model.";
     public static final String TERMS = "Voice cloning sends two recordings of your voice to Google (with this server's Gemini key) to make a "
             + "synthetic copy of your voice, so the Fog Lurker can say NEW things in it when it copies you. Only agree if you are "
-            + "18 or older and it is your own voice. Turn it off any time with /fglurk voiceclone off: the copy is deleted "
+            + "18 or older and it is your own voice. Turn it off any time with /fglurk ADVANCED disable: the copy is deleted "
             + "from Google and from this server.";
     private static final int RATE = SnippetStore.SAMPLE_RATE;
     /** Google wants 24 kHz mono 16-bit WAV. */
@@ -115,6 +115,8 @@ public final class VoiceClone {
     private static final Map<UUID, String> VOICES = new ConcurrentHashMap<>();
     /** Voices to delete at Google that could not be deleted yet. */
     private static final Set<String> PENDING_DELETE = ConcurrentHashMap.newKeySet();
+    /** Players who accepted the terms (/fglurk ADVANCED accept-terms); withdrawn by disable or an opt-out. */
+    private static final Set<UUID> ACCEPTED = ConcurrentHashMap.newKeySet();
     /** Players who turned it off while the list could not be read: their voice is deleted once it can be. */
     private static final Set<UUID> PENDING_FORGET = ConcurrentHashMap.newKeySet();
     /** Deletes already warned about (a failing retry is not logged again every 5 minutes). */
@@ -154,6 +156,9 @@ public final class VoiceClone {
                         }
                     }
                 }
+                if (root.has("accepted")) {
+                    root.getAsJsonArray("accepted").forEach(x -> ACCEPTED.add(UUID.fromString(x.getAsString())));
+                }
                 if (root.has("delete")) {
                     root.getAsJsonArray("delete").forEach(x -> {
                         if (isVoiceId(x.getAsString())) {
@@ -189,6 +194,9 @@ public final class VoiceClone {
         JsonArray delete = new JsonArray();
         PENDING_DELETE.forEach(delete::add);
         root.add("delete", delete);
+        JsonArray accepted = new JsonArray();
+        ACCEPTED.forEach(a -> accepted.add(a.toString()));
+        root.add("accepted", accepted);
         try {
             SecureStorage.writeEncrypted(file(), root.toString().getBytes(StandardCharsets.UTF_8));
         } catch (IOException | RuntimeException e) {
@@ -209,6 +217,19 @@ public final class VoiceClone {
     public static boolean has(UUID player) {
         ensureLoaded();
         return enabled() && VOICES.containsKey(player) && VoiceConsent.isOptedIn(player);
+    }
+
+    /** They accepted the terms (/fglurk ADVANCED accept-terms). */
+    public static void accept(UUID player) {
+        ensureLoaded();
+        if (ACCEPTED.add(player)) {
+            save();
+        }
+    }
+
+    public static boolean hasAccepted(UUID player) {
+        ensureLoaded();
+        return ACCEPTED.contains(player);
     }
 
     public static boolean isRecording(UUID player) {
@@ -233,8 +254,11 @@ public final class VoiceClone {
         if (ApiKeyStore.get() == null) {
             return "This server has no Gemini API key (/foglurker setgeminiapikey), so no voice can be made.";
         }
+        if (!ACCEPTED.contains(p.getUUID())) {
+            return "Accept the terms first: /fglurk ADVANCED terms";
+        }
         if (VOICES.containsKey(p.getUUID())) {
-            return "You already have a voice copy. Turn it off first (/fglurk voiceclone off) to make a new one.";
+            return "You already have a voice copy. Disable it first (/fglurk ADVANCED disable) to make a new one.";
         }
         Capture old = CAPTURES.put(p.getUUID(), new Capture(p.getUUID(), p.level().getServer(), VoiceConsent.generation(p.getUUID())));
         if (old != null) {
@@ -330,7 +354,7 @@ public final class VoiceClone {
                             .withStyle(ChatFormatting.GREEN));
                 } else if (now - c.phaseStarted > CONSENT_TIMEOUT) {
                     cancel(c.owner);
-                    tell(p, Component.literal("Nothing was heard, so nothing was sent. Try again with /fglurk voiceclone record.")
+                    tell(p, Component.literal("Nothing was heard, so nothing was sent. Try again with /fglurk ADVANCED record.")
                             .withStyle(ChatFormatting.GRAY));
                 }
             }
@@ -342,7 +366,7 @@ public final class VoiceClone {
                     send(c, p);
                 } else if (timedOut) {
                     cancel(c.owner);
-                    tell(p, Component.literal("Not enough was heard, so nothing was sent. Try again with /fglurk voiceclone record.")
+                    tell(p, Component.literal("Not enough was heard, so nothing was sent. Try again with /fglurk ADVANCED record.")
                             .withStyle(ChatFormatting.GRAY));
                 }
             }
@@ -388,7 +412,7 @@ public final class VoiceClone {
                 }
                 save();
                 if (now != null) {
-                    tell(now, Component.literal("Done. It can speak in your voice now. Turn it off any time with /fglurk voiceclone off.")
+                    tell(now, Component.literal("Done. It can speak in your voice now. Turn it off any time with /fglurk ADVANCED disable.")
                             .withStyle(ChatFormatting.GREEN));
                 }
             } else if (now != null) {
@@ -406,6 +430,9 @@ public final class VoiceClone {
     public static boolean forget(UUID player) {
         ensureLoaded();
         boolean had = cancel(player);
+        if (ACCEPTED.remove(player)) {
+            save();
+        }
         if (!loaded) {
             PENDING_FORGET.add(player); // the list cannot be read right now: deleted as soon as it can be
             return true;

@@ -179,7 +179,7 @@ public final class FogLurkerConfig {
                     .defineInRange("voiceDistance", 32, 4, 128);
             showVoiceNoticeOnJoin = b.comment("Tell each player once, on first join, that voice snippets are opt-in.")
                     .define("showVoiceNoticeOnJoin", true);
-            voiceCloning = b.comment("Let players turn on voice cloning (/fglurk voiceclone): with their spoken consent, Google makes a",
+            voiceCloning = b.comment("Let players turn on voice cloning (/fglurk ADVANCED): with their spoken consent, Google makes a",
                             "copy of their voice (with the Gemini key: needs a paid tier) so the creature can say new things in it.")
                     .define("voiceCloning", true);
             voiceCloneModel = b.comment("Gemini text-to-speech model that makes and speaks voice copies.")
