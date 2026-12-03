@@ -48,7 +48,7 @@ import java.util.stream.Stream;
  * /flurk voicesnippets terms        (also /fglurk ...)
  * /fglurk optin
  * /fglurk optout
- * /fglurk ADVANCED enable|disable|terms|record|accept-terms   (voice cloning, its own opt-in)
+ * /fglurk ADVANCED enable|disable|status|terms|record|accept-terms   (voice cloning, its own opt-in)
  * </pre>
  */
 public final class FogLurkerCommands {
@@ -975,13 +975,14 @@ public final class FogLurkerCommands {
 
     // ------------------------------------------------------------------ /fglurk ADVANCED (voice cloning)
 
-    /** /fglurk ADVANCED enable|disable|terms|record|accept-terms (also typed in lower case). */
+    /** /fglurk ADVANCED enable|disable|status|terms|record|accept-terms (also typed in lower case). */
     private static LiteralArgumentBuilder<CommandSourceStack> advanced(String name) {
         return Commands.literal(name)
                 .executes(FogLurkerCommands::advancedTerms)
                 .then(Commands.literal("enable").executes(FogLurkerCommands::advancedEnable))
                 .then(Commands.literal("disable").executes(FogLurkerCommands::advancedDisable))
                 .then(Commands.literal("terms").executes(FogLurkerCommands::advancedTerms))
+                .then(Commands.literal("status").executes(FogLurkerCommands::advancedStatus))
                 .then(Commands.literal("record").executes(FogLurkerCommands::advancedRecord))
                 .then(Commands.literal("accept-terms").executes(FogLurkerCommands::advancedAccept));
     }
@@ -1004,6 +1005,23 @@ public final class FogLurkerCommands {
                 .append(Component.literal("   "))
                 .append(button("[NO]", ChatFormatting.RED, "/fglurk ADVANCED disable", "No thanks")));
         return 1;
+    }
+
+    private static int advancedStatus(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer p = ctx.getSource().getPlayerOrException();
+        var id = p.getUUID();
+        p.sendSystemMessage(PREFIX.copy().append(Component.literal("Advanced voice snippets (voice cloning)").withStyle(ChatFormatting.GOLD)));
+        statusLine(p, "On this server", !com.foglurker.voice.VoiceClone.enabled() ? "switched off"
+                : ApiKeyStore.isSet() ? "on" : "on, but no Gemini key is set");
+        statusLine(p, "Opted in to voice snippets", VoiceConsent.isOptedIn(id) ? "yes" : "no");
+        statusLine(p, "Terms accepted", com.foglurker.voice.VoiceClone.hasAccepted(id) ? "yes" : "no");
+        statusLine(p, "Your voice copy", com.foglurker.voice.VoiceClone.stateOf(id));
+        return 1;
+    }
+
+    private static void statusLine(ServerPlayer p, String what, String value) {
+        p.sendSystemMessage(Component.literal(what + ": ").withStyle(ChatFormatting.GRAY)
+                .append(Component.literal(value).withStyle(ChatFormatting.WHITE)));
     }
 
     private static int advancedAccept(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {

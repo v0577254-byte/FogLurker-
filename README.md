@@ -353,7 +353,7 @@ Minecraft commands use spaces, so `foglurker→spawn` is typed `/foglurker spawn
 | `/fglurk optout` | everyone | Opt out **and delete every stored snippet** |
 | `/fglurk voicesnippets status` | everyone | Whether you are opted in and how many snippets exist |
 | `/afk` (or `/AFK`) | everyone | Go AFK now: it leaves you alone until you move or look around. Again to come back. Not while it is hunting you |
-| `/fglurk ADVANCED enable\|disable\|terms\|record\|accept-terms` | everyone | Advanced voice snippets (voice cloning): the terms, accepting them, recording the consent sentence, and enabling or disabling it (disable deletes the copy here and at Google) |
+| `/fglurk ADVANCED enable\|disable\|status\|terms\|record\|accept-terms` | everyone | Advanced voice snippets (voice cloning): the terms, accepting them, recording the consent sentence, enabling or disabling, and a status line it (disable deletes the copy here and at Google) |
 | `/fglurk chatlearning [on\|off]` | everyone | Whether it may learn how you type. `off` forgets every message, greeting and answer it kept from you and keeps your chat out of what it sends to Gemini |
 
 `/flurk` and `/fglurk` both work for every voice command.

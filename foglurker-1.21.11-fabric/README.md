@@ -7,7 +7,7 @@ opt-in voice snippets. Every command and config option works the same; see the m
 
 ## New in 0.5.0 (same as Forge 1.8.0)
 
-- **Advanced voice snippets: voice cloning** (a second opt-in, `/fglurk ADVANCED enable|disable|terms|record|accept-terms`):
+- **Advanced voice snippets: voice cloning** (a second opt-in, `/fglurk ADVANCED enable|disable|status|terms|record|accept-terms`):
   a player accepts the terms, then reads Google's consent sentence in voice chat and talks for about 15 seconds; with
   the server's Gemini key (paid tier) Google makes a copy of their voice, and a copy of them can then say new things
   out loud in it. `/fglurk ADVANCED disable` (or `/fglurk optout`) deletes it here and at Google. See the main README.

@@ -3252,6 +3252,7 @@ public final class FogLurkerGameTests {
             check(!com.foglurker.voice.VoiceClone.hasAccepted(other), "wiping everything must withdraw accepted terms too");
             com.foglurker.voice.VoiceClone.accept(id); // (/fglurk ADVANCED accept-terms)
             check(com.foglurker.voice.VoiceClone.hasAccepted(id), "accepting the terms should be remembered");
+            check(com.foglurker.voice.VoiceClone.stateOf(id).equals("none"), "status should say there is no voice copy yet");
 
             // Sound made into speech, and the audio Google sends back read right (raw 24 kHz PCM and WAV, to 48 kHz).
             var said = com.foglurker.voice.VoiceClone.synthesize(key, "voice_fake123", "hey come here").get(20, TimeUnit.SECONDS);

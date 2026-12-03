@@ -254,6 +254,31 @@ public final class VoiceClone {
         return CAPTURES.containsKey(player);
     }
 
+    /** For /fglurk ADVANCED status: where their voice copy is, in a few words. */
+    public static String stateOf(UUID player) {
+        ensureLoaded();
+        Capture c = CAPTURES.get(player);
+        if (c != null) {
+            return switch (c.phase) {
+                case CONSENT -> "recording: read the consent sentence in voice chat";
+                case REFERENCE -> "recording: now talk normally in voice chat";
+                case SENDING -> "recordings sent, waiting for Google";
+            };
+        }
+        if (!loaded) {
+            return "unknown: the voice copy list cannot be read right now";
+        }
+        if (!VOICES.containsKey(player)) {
+            return "none";
+        }
+        if (has(player)) {
+            return "made and in use";
+        }
+        return enabled()
+                ? "made, but not in use while you are opted out of voice snippets"
+                : "made, but not in use while voice cloning is switched off on this server (/fglurk ADVANCED disable deletes it)";
+    }
+
     /** Both recordings were sent and Google has not answered yet. */
     public static boolean isSending(UUID player) {
         Capture c = CAPTURES.get(player);
