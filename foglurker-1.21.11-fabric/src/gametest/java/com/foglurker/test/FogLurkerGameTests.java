@@ -3262,6 +3262,24 @@ public final class FogLurkerGameTests {
                     && tts.body().contains("hey come here") && key.equals(tts.key()) && !tts.path().contains(key),
                     "the speech request is wrong: " + tts.path());
 
+            // Broken audio from Google is refused, not read forever (a chunk with a size that would go backwards).
+            byte[] broken = new byte[64];
+            java.nio.ByteBuffer bb = java.nio.ByteBuffer.wrap(broken).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+            bb.put("RIFF".getBytes(StandardCharsets.US_ASCII)).putInt(56).put("WAVE".getBytes(StandardCharsets.US_ASCII))
+                    .put("junk".getBytes(StandardCharsets.US_ASCII)).putInt(-8);
+            check(com.foglurker.voice.VoiceClone.parseAudio("{\"output_audio\":{\"data\":\""
+                    + java.util.Base64.getEncoder().encodeToString(broken) + "\"}}") == null, "broken audio should be refused");
+
+            // A copy made with another key is not "deleted" with this one (it would only get "not found"): it waits.
+            var elsewhere = java.util.UUID.randomUUID();
+            com.foglurker.voice.VoiceClone.setForTests(elsewhere, "voice_otherkey1");
+            com.foglurker.voice.VoiceClone.madeWithForTests("voice_otherkey1", "AIzaANOTHER_key_0123456789abcdefXYZ");
+            com.foglurker.voice.VoiceClone.forget(elsewhere);
+            check(com.foglurker.voice.VoiceClone.pendingDeletes().contains("voice_otherkey1")
+                    && seen.stream().noneMatch(s -> s.path().endsWith("voice_otherkey1")),
+                    "a copy made with another key must wait for that key, not be counted as deleted");
+            com.foglurker.voice.VoiceClone.dropPendingForTests("voice_otherkey1");
+
             // Nothing is sent until they have read the consent sentence and talked: then both go, as WAV.
             com.foglurker.voice.VoiceClone.startForTests(p);
             int before = seen.size();
@@ -3291,6 +3309,7 @@ public final class FogLurkerGameTests {
             try {
                 if (!optedOut[0]) {
                     check(com.foglurker.voice.VoiceClone.has(id), "the voice copy is not made yet");
+                    check(com.foglurker.voice.VoiceClone.copiesMadeToday(id) == 1, "the copy should count towards the daily limit");
                     Seen made = seen.stream().filter(s -> s.path().equals("/v1beta/voices")).findFirst().orElseThrow();
                     check(made.method().equals("POST") && key.equals(made.key()) && !made.path().contains(key), "wrong voice request");
                     var root = com.google.gson.JsonParser.parseString(made.body()).getAsJsonObject();

@@ -28,11 +28,15 @@ import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -74,6 +78,11 @@ public final class VoiceClone {
     private static final long REFERENCE_TIMEOUT = 120_000;
     /** Lines it has already said in someone's voice, kept a while so it does not pay twice for the same words. */
     private static final int CACHE = 16;
+    /** New voice copies one player may have made in a day (each one is paid for with the server's key). */
+    public static final int COPIES_PER_DAY = 3;
+    private static final long DAY = 24 * 60 * 60_000L;
+    /** The most audio taken from one answer of Google's (about a minute at the highest rate it is read at). */
+    private static final int MAX_AUDIO_BYTES = 96_000 * 2 * 60;
 
     private static final HttpClient HTTP = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(8))
@@ -121,6 +130,10 @@ public final class VoiceClone {
     private static final Set<UUID> PENDING_FORGET = ConcurrentHashMap.newKeySet();
     /** Everything was wiped while the list could not be read: wiped as soon as it can be. */
     private static volatile boolean pendingWipe;
+    /** voice id -> which key made it (a short SHA-256 of the key, never the key): only that key can delete it. */
+    private static final Map<String, String> MADE_WITH = new ConcurrentHashMap<>();
+    /** player -> when they sent recordings for a copy, the last day only (for {@link #COPIES_PER_DAY}). */
+    private static final Map<UUID, List<Long>> MADE = new ConcurrentHashMap<>();
     /** Deletes already warned about (a failing retry is not logged again every 5 minutes). */
     private static final Set<String> WARNED = ConcurrentHashMap.newKeySet();
     private static final Map<String, short[]> SPOKEN = java.util.Collections.synchronizedMap(new LinkedHashMap<>(CACHE, 0.75F, true) {
@@ -164,6 +177,24 @@ public final class VoiceClone {
                             PENDING_DELETE.add(x.getAsString());
                         }
                     });
+                }
+                if (root.has("keys")) {
+                    for (Map.Entry<String, JsonElement> e : root.getAsJsonObject("keys").entrySet()) {
+                        if (isVoiceId(e.getKey()) && e.getValue().isJsonPrimitive()) {
+                            MADE_WITH.put(e.getKey(), e.getValue().getAsString());
+                        }
+                    }
+                }
+                if (root.has("made")) {
+                    for (Map.Entry<String, JsonElement> e : root.getAsJsonObject("made").entrySet()) {
+                        try {
+                            List<Long> times = java.util.Collections.synchronizedList(new ArrayList<>());
+                            e.getValue().getAsJsonArray().forEach(t -> times.add(t.getAsLong()));
+                            MADE.put(UUID.fromString(e.getKey()), times);
+                        } catch (RuntimeException bad) {
+                            // one bad entry: skipped
+                        }
+                    }
                 }
                 if (root.has("accepted")) {
                     root.getAsJsonArray("accepted").forEach(x -> {
@@ -211,6 +242,25 @@ public final class VoiceClone {
         JsonArray accepted = new JsonArray();
         ACCEPTED.forEach(a -> accepted.add(a.toString()));
         root.add("accepted", accepted);
+        JsonObject keys = new JsonObject();
+        MADE_WITH.forEach((id, fp) -> {
+            if (VOICES.containsValue(id) || PENDING_DELETE.contains(id)) {
+                keys.addProperty(id, fp);
+            }
+        });
+        root.add("keys", keys);
+        JsonObject made = new JsonObject();
+        long now = System.currentTimeMillis();
+        MADE.forEach((p, times) -> {
+            JsonArray t = new JsonArray();
+            synchronized (times) {
+                times.stream().filter(x -> now - x < DAY).forEach(t::add);
+            }
+            if (t.size() > 0) {
+                made.add(p.toString(), t);
+            }
+        });
+        root.add("made", made);
         try {
             SecureStorage.writeEncrypted(file(), root.toString().getBytes(StandardCharsets.UTF_8));
         } catch (IOException | RuntimeException e) {
@@ -225,6 +275,47 @@ public final class VoiceClone {
 
     public static boolean enabled() {
         return FogLurkerConfig.COMMON.voiceCloning.get();
+    }
+
+    /** A short SHA-256 of the key: tells keys apart without keeping the key. */
+    static String fingerprint(String key) {
+        try {
+            byte[] h = MessageDigest.getInstance("SHA-256").digest(key.getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < 8; i++) {
+                sb.append(String.format("%02x", h[i]));
+            }
+            return sb.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** How many copies they sent recordings for in the last day. */
+    public static int copiesMadeToday(UUID player) {
+        ensureLoaded();
+        List<Long> times = MADE.get(player);
+        if (times == null) {
+            return 0;
+        }
+        long now = System.currentTimeMillis();
+        synchronized (times) {
+            times.removeIf(t -> now - t >= DAY || t > now + DAY);
+            return times.size();
+        }
+    }
+
+    /** Hours (rounded up) until they may make another copy. */
+    private static long hoursUntilNextCopy(UUID player) {
+        List<Long> times = MADE.get(player);
+        if (times == null) {
+            return 0;
+        }
+        long now = System.currentTimeMillis();
+        synchronized (times) {
+            long oldest = times.stream().mapToLong(Long::longValue).min().orElse(now - DAY);
+            return Math.max(1, (oldest + DAY - now + 3_599_999L) / 3_600_000L);
+        }
     }
 
     /** This player has a voice copy that may be used now. */
@@ -308,6 +399,10 @@ public final class VoiceClone {
         }
         if (VOICES.containsKey(p.getUUID())) {
             return "You already have a voice copy. Disable it first (/fglurk ADVANCED disable) to make a new one.";
+        }
+        if (copiesMadeToday(p.getUUID()) >= COPIES_PER_DAY) {
+            return "You have made " + COPIES_PER_DAY + " voice copies in the last day. Try again in about "
+                    + hoursUntilNextCopy(p.getUUID()) + " hour(s).";
         }
         Capture old = CAPTURES.put(p.getUUID(), new Capture(p.getUUID(), p.getServer(), VoiceConsent.generation(p.getUUID())));
         if (old != null) {
@@ -436,6 +531,10 @@ public final class VoiceClone {
             return;
         }
         tell(p, Component.literal("Sending your recordings to Google...").withStyle(ChatFormatting.GRAY));
+        List<Long> times = MADE.computeIfAbsent(c.owner, u -> java.util.Collections.synchronizedList(new ArrayList<>()));
+        times.add(System.currentTimeMillis());
+        save();
+        String madeWith = fingerprint(key);
         byte[] consentWav = wav(AudioFx.trimSilence(Arrays.copyOf(c.consent, c.consentSize), 300));
         byte[] referenceWav = wav(AudioFx.trimSilence(Arrays.copyOf(c.reference, c.referenceSize), 300));
         c.wipe();
@@ -447,6 +546,9 @@ public final class VoiceClone {
             CAPTURES.remove(owner, c);
             ServerPlayer now = c.server.getPlayerList().getPlayer(owner);
             String id = err == null ? result.id : null;
+            if (id != null) {
+                MADE_WITH.put(id, madeWith);
+            }
             if (id != null && (c.cancelled || !VoiceConsent.isOptedIn(owner) || VoiceConsent.generation(owner) != generation)) {
                 // Turned off (or opted out) while it was being made: it is deleted straight away.
                 PENDING_DELETE.add(id);
@@ -507,11 +609,13 @@ public final class VoiceClone {
         SPOKEN.clear();
         if (!loaded) {
             ACCEPTED.clear();
+            MADE.clear();
             pendingWipe = true; // done as soon as the list can be read
             return;
         }
         Set.copyOf(VOICES.keySet()).forEach(VoiceClone::forget);
         ACCEPTED.clear();
+        MADE.clear();
         save();
     }
 
@@ -521,6 +625,15 @@ public final class VoiceClone {
             return; // retried once a key is set
         }
         PENDING_DELETE.add(id);
+        String madeWith = MADE_WITH.get(id);
+        if (madeWith != null && !madeWith.equals(fingerprint(key))) {
+            // Another key (another Google project) would only answer "not found", and the copy would stay at Google.
+            if (WARNED.add(id)) {
+                FogLurkerMod.LOGGER.warn("A voice copy waiting to be deleted at Google was made with a different Gemini key than the one "
+                        + "set now. Set that key again (/foglurker setgeminiapikey) so it can be deleted; it stays on the list until then.");
+            }
+            return;
+        }
         HttpRequest req;
         try {
             req = HttpRequest.newBuilder(URI.create(apiRoot() + "voices/" + URLEncoder.encode(id, StandardCharsets.UTF_8)))
@@ -534,6 +647,7 @@ public final class VoiceClone {
         HTTP.sendAsync(req, HttpResponse.BodyHandlers.discarding()).whenComplete((r, err) -> {
             if (err == null && (r.statusCode() / 100 == 2 || r.statusCode() == 404)) {
                 PENDING_DELETE.remove(id);
+                MADE_WITH.remove(id);
                 WARNED.remove(id);
                 save();
             } else if (WARNED.add(id)) {
@@ -694,6 +808,9 @@ public final class VoiceClone {
                 }
                 return null;
             }
+            if (r.body() == null || r.body().length() > MAX_AUDIO_BYTES * 2) {
+                return null; // (far more than any spoken line)
+            }
             try {
                 return parseAudio(r.body());
             } catch (RuntimeException e) {
@@ -702,7 +819,8 @@ public final class VoiceClone {
         });
     }
 
-    /** The audio in Google's answer (raw 24 kHz PCM, or a WAV), as 48 kHz samples. */
+    /** The audio in Google's answer (raw 24 kHz PCM, or a WAV), as 48 kHz samples; null if it is not usable audio. */
+    @Nullable
     public static short[] parseAudio(String body) {
         JsonObject root = JsonParser.parseString(body).getAsJsonObject();
         String data = null;
@@ -726,23 +844,41 @@ public final class VoiceClone {
         if (data == null) {
             return null;
         }
+        if (data.length() > MAX_AUDIO_BYTES / 3 * 4 + 4) {
+            return null;
+        }
         byte[] bytes = Base64.getDecoder().decode(data);
         int from = 0;
         int rate = GOOGLE_RATE;
         if (bytes.length > 44 && bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F') {
             ByteBuffer b = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
             int at = 12;
+            boolean found = false;
             while (at + 8 <= bytes.length) {
                 String id = new String(bytes, at, 4, StandardCharsets.US_ASCII);
-                int size = b.getInt(at + 4);
-                if (id.equals("fmt ")) {
-                    rate = b.getInt(at + 12);
-                } else if (id.equals("data")) {
-                    from = at + 8;
+                if (id.equals("data")) {
+                    from = at + 8; // (its size is not trusted: the rest of the file is the sound)
+                    found = true;
                     break;
                 }
-                at += 8 + size + (size & 1);
+                long size = b.getInt(at + 4) & 0xFFFFFFFFL;
+                if (size > bytes.length - at - 8L) {
+                    return null; // a chunk longer than the file: broken
+                }
+                if (id.equals("fmt ")) {
+                    if (size < 16) {
+                        return null;
+                    }
+                    rate = b.getInt(at + 12);
+                }
+                at += 8 + (int) size + (int) (size & 1); // always moves forward
             }
+            if (!found) {
+                return null;
+            }
+        }
+        if (rate < 8000 || rate > 96_000) {
+            return null;
         }
         int n = (bytes.length - from) / 2;
         short[] pcm = new short[n];
@@ -799,6 +935,19 @@ public final class VoiceClone {
         } else {
             VOICES.put(player, id);
         }
+    }
+
+    /** For the game tests: says which key made a voice copy. */
+    public static void madeWithForTests(String id, String key) {
+        MADE_WITH.put(id, fingerprint(key));
+    }
+
+    /** For the game tests: takes a voice off the delete list without deleting it. */
+    public static void dropPendingForTests(String id) {
+        PENDING_DELETE.remove(id);
+        MADE_WITH.remove(id);
+        WARNED.remove(id);
+        save();
     }
 
     /** For the game tests: one recording step at the given time, as the tick would. */

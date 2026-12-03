@@ -13,7 +13,7 @@ modpacks are. Use the jar that matches your Minecraft version.
 - **Advanced voice snippets: voice cloning** (a second opt-in, `/fglurk ADVANCED enable|disable|status|terms|record|accept-terms`):
   a player accepts the terms, then reads Google's consent sentence in voice chat and talks for about 15 seconds; with
   the server's Gemini key (paid tier) Google makes a copy of their voice, and a copy of them can then say new things
-  out loud in it. `/fglurk ADVANCED disable` (or `/fglurk optout`) deletes it here and at Google. See the main README.
+  out loud in it. `/fglurk ADVANCED disable` (or `/fglurk optout`) deletes it here and at Google. At most 3 new copies per player a day. See the main README.
 - **A pillager patrol**: out wandering far from home and villages, it can come as a patrol of 3 to 5 pillagers. Only
   one is real; the rest are puppets that drop nothing and fall apart into fog when it sheds its skin
   (`/foglurker force patrol`).

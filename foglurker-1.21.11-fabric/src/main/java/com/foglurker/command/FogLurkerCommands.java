@@ -1015,6 +1015,8 @@ public final class FogLurkerCommands {
         statusLine(p, "Opted in to voice snippets", VoiceConsent.isOptedIn(id) ? "yes" : "no");
         statusLine(p, "Terms accepted", com.foglurker.voice.VoiceClone.hasAccepted(id) ? "yes" : "no");
         statusLine(p, "Your voice copy", com.foglurker.voice.VoiceClone.stateOf(id));
+        statusLine(p, "New copies in the last day", com.foglurker.voice.VoiceClone.copiesMadeToday(id) + " of "
+                + com.foglurker.voice.VoiceClone.COPIES_PER_DAY);
         return 1;
     }
 

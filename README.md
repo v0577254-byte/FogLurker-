@@ -402,6 +402,9 @@ On top of voice snippets, a player can let it make a **synthetic copy of their v
   then talk normally for about 15 seconds. Google checks that both recordings are the same adult person reading that sentence, and refuses otherwise. **Only agree if you are 18 or older and it is your own voice.**
 - Only then are the two recordings sent to Google (24 kHz WAV, nothing that names you), once. They are not kept on the server. What is kept is the id of the voice Google made, encrypted.
 - `/fglurk ADVANCED disable` (or `/fglurk optout`) deletes the voice copy here and at Google and withdraws the accepted terms. If Google cannot be reached right then, the delete is retried until it works. `/fglurk ADVANCED enable` starts it again (the terms first if needed, then a new recording).
+- `/fglurk ADVANCED status` shows whether it is on, whether you accepted the terms, and where your voice copy is.
+- Each player can make at most 3 new voice copies a day, because each one is paid for with the server's key. For this limit, only the times are kept (for a day). Nothing of your voice is kept.
+- A voice copy can only be deleted with the Gemini key that made it. If the server owner changes to a key from another Google project, deleting older copies waits until the old key is set again, and the server log says so. They are never just counted as deleted.
 - Server owners can switch it off for everyone with the `voiceCloning` config option. All speech Google makes carries Google's inaudible SynthID watermark.
 
 ## Gemini (optional)
