@@ -119,6 +119,8 @@ public final class VoiceClone {
     private static final Set<UUID> ACCEPTED = ConcurrentHashMap.newKeySet();
     /** Players who turned it off while the list could not be read: their voice is deleted once it can be. */
     private static final Set<UUID> PENDING_FORGET = ConcurrentHashMap.newKeySet();
+    /** Everything was wiped while the list could not be read: wiped as soon as it can be. */
+    private static volatile boolean pendingWipe;
     /** Deletes already warned about (a failing retry is not logged again every 5 minutes). */
     private static final Set<String> WARNED = ConcurrentHashMap.newKeySet();
     private static final Map<String, short[]> SPOKEN = java.util.Collections.synchronizedMap(new LinkedHashMap<>(CACHE, 0.75F, true) {
@@ -156,9 +158,6 @@ public final class VoiceClone {
                         }
                     }
                 }
-                if (root.has("accepted")) {
-                    root.getAsJsonArray("accepted").forEach(x -> ACCEPTED.add(UUID.fromString(x.getAsString())));
-                }
                 if (root.has("delete")) {
                     root.getAsJsonArray("delete").forEach(x -> {
                         if (isVoiceId(x.getAsString())) {
@@ -166,18 +165,33 @@ public final class VoiceClone {
                         }
                     });
                 }
+                if (root.has("accepted")) {
+                    root.getAsJsonArray("accepted").forEach(x -> {
+                        try {
+                            ACCEPTED.add(UUID.fromString(x.getAsString()));
+                        } catch (RuntimeException bad) {
+                            // one bad entry: skipped, the rest (and the deletes above) are kept
+                        }
+                    });
+                }
             }
             loaded = true;
+            if (pendingWipe) {
+                PENDING_FORGET.addAll(VOICES.keySet());
+                ACCEPTED.clear();
+                pendingWipe = false;
+            }
             if (!PENDING_FORGET.isEmpty()) {
                 for (UUID p : Set.copyOf(PENDING_FORGET)) {
+                    ACCEPTED.remove(p);
                     String id = VOICES.remove(p);
                     if (id != null) {
                         PENDING_DELETE.add(id);
                     }
                 }
                 PENDING_FORGET.clear();
-                save();
             }
+            save();
         } catch (SecureStorage.Unavailable e) {
             FogLurkerMod.LOGGER.warn("The voice clone list cannot be opened right now ({}); trying again later", e.getMessage());
         } catch (IOException | RuntimeException e) {
@@ -219,12 +233,16 @@ public final class VoiceClone {
         return enabled() && VOICES.containsKey(player) && VoiceConsent.isOptedIn(player);
     }
 
-    /** They accepted the terms (/fglurk ADVANCED accept-terms). */
-    public static void accept(UUID player) {
+    /** They accepted the terms (/fglurk ADVANCED accept-terms). @return false if the list cannot be read right now */
+    public static boolean accept(UUID player) {
         ensureLoaded();
+        if (!loaded) {
+            return false; // saving now would write an empty list over the real one
+        }
         if (ACCEPTED.add(player)) {
             save();
         }
+        return true;
     }
 
     public static boolean hasAccepted(UUID player) {
@@ -234,6 +252,12 @@ public final class VoiceClone {
 
     public static boolean isRecording(UUID player) {
         return CAPTURES.containsKey(player);
+    }
+
+    /** Both recordings were sent and Google has not answered yet. */
+    public static boolean isSending(UUID player) {
+        Capture c = CAPTURES.get(player);
+        return c != null && c.phase == Phase.SENDING;
     }
 
     // ------------------------------------------------------------------ recording the consent and the voice
@@ -430,18 +454,21 @@ public final class VoiceClone {
     public static boolean forget(UUID player) {
         ensureLoaded();
         boolean had = cancel(player);
-        if (ACCEPTED.remove(player)) {
-            save();
-        }
+        SPOKEN.keySet().removeIf(k -> k.startsWith(player + "|"));
         if (!loaded) {
-            PENDING_FORGET.add(player); // the list cannot be read right now: deleted as soon as it can be
+            ACCEPTED.remove(player);
+            PENDING_FORGET.add(player); // the list cannot be read right now: deleted (and the terms withdrawn) as soon as it can be
             return true;
         }
+        boolean withdrew = ACCEPTED.remove(player);
         String id = VOICES.remove(player);
-        SPOKEN.keySet().removeIf(k -> k.startsWith(player + "|"));
-        if (id != null) {
-            PENDING_DELETE.add(id);
+        if (id != null || withdrew) {
+            if (id != null) {
+                PENDING_DELETE.add(id);
+            }
             save();
+        }
+        if (id != null) {
             deleteAtGoogle(id);
             return true;
         }
@@ -452,7 +479,15 @@ public final class VoiceClone {
     public static void forgetEveryone() {
         ensureLoaded();
         Set.copyOf(CAPTURES.keySet()).forEach(VoiceClone::cancel);
+        SPOKEN.clear();
+        if (!loaded) {
+            ACCEPTED.clear();
+            pendingWipe = true; // done as soon as the list can be read
+            return;
+        }
         Set.copyOf(VOICES.keySet()).forEach(VoiceClone::forget);
+        ACCEPTED.clear();
+        save();
     }
 
     private static void deleteAtGoogle(String id) {

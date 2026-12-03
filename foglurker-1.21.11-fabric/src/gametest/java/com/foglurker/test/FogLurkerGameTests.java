@@ -3246,6 +3246,10 @@ public final class FogLurkerGameTests {
             ApiKeyStore.set(key);
             VoiceConsent.optIn(id);
             com.foglurker.voice.VoiceClone.setForTests(id, null);
+            var other = java.util.UUID.randomUUID();
+            check(com.foglurker.voice.VoiceClone.accept(other), "the voice copy list should be readable");
+            com.foglurker.voice.VoiceClone.forgetEveryone();
+            check(!com.foglurker.voice.VoiceClone.hasAccepted(other), "wiping everything must withdraw accepted terms too");
             com.foglurker.voice.VoiceClone.accept(id); // (/fglurk ADVANCED accept-terms)
             check(com.foglurker.voice.VoiceClone.hasAccepted(id), "accepting the terms should be remembered");
 

@@ -993,13 +993,16 @@ public final class FogLurkerCommands {
         p.sendSystemMessage(Component.literal("After accepting, you record yourself reading this sentence aloud in voice chat, then talk "
                 + "normally for about 15 seconds:").withStyle(ChatFormatting.GRAY));
         p.sendSystemMessage(Component.literal("\"" + com.foglurker.voice.VoiceClone.CONSENT + "\"").withStyle(ChatFormatting.YELLOW));
+        if (com.foglurker.voice.VoiceClone.has(p.getUUID())) {
+            // they already have a copy: no one-click button here that deletes it
+            p.sendSystemMessage(Component.literal("(It is enabled for you now. To delete your voice copy: ").withStyle(ChatFormatting.DARK_GRAY)
+                    .append(suggest("/fglurk ADVANCED disable")).append(Component.literal(")").withStyle(ChatFormatting.DARK_GRAY)));
+            return 1;
+        }
         p.sendSystemMessage(Component.empty()
                 .append(button("[ACCEPT]", ChatFormatting.GREEN, "/fglurk ADVANCED accept-terms", "I am 18 or older, it is my voice, and I agree"))
                 .append(Component.literal("   "))
                 .append(button("[NO]", ChatFormatting.RED, "/fglurk ADVANCED disable", "No thanks")));
-        if (com.foglurker.voice.VoiceClone.has(p.getUUID())) {
-            p.sendSystemMessage(Component.literal("(It is enabled for you now.)").withStyle(ChatFormatting.DARK_GRAY));
-        }
         return 1;
     }
 
@@ -1009,7 +1012,10 @@ public final class FogLurkerCommands {
             ctx.getSource().sendFailure(Component.literal("Advanced voice snippets are switched off on this server (config voiceCloning)."));
             return 0;
         }
-        com.foglurker.voice.VoiceClone.accept(p.getUUID());
+        if (!com.foglurker.voice.VoiceClone.accept(p.getUUID())) {
+            ctx.getSource().sendFailure(Component.literal("The voice copy list cannot be opened right now. Try again in a minute."));
+            return 0;
+        }
         p.sendSystemMessage(PREFIX.copy().append(Component.literal("Terms accepted. Nothing has been recorded or sent yet. Click ")
                 .withStyle(ChatFormatting.GREEN))
                 .append(button("[RECORD]", ChatFormatting.GREEN, "/fglurk ADVANCED record", "Start recording"))
@@ -1040,6 +1046,11 @@ public final class FogLurkerCommands {
                     + "Turn it off with ").withStyle(ChatFormatting.GRAY)).append(suggest("/fglurk ADVANCED disable")));
             return 1;
         }
+        if (com.foglurker.voice.VoiceClone.isSending(id)) {
+            p.sendSystemMessage(PREFIX.copy().append(Component.literal("Your recordings were sent; waiting for Google to answer.")
+                    .withStyle(ChatFormatting.GRAY)));
+            return 1;
+        }
         if (com.foglurker.voice.VoiceClone.isRecording(id)) {
             p.sendSystemMessage(PREFIX.copy().append(Component.literal("Already recording: read the sentence in voice chat.")
                     .withStyle(ChatFormatting.GRAY)));
@@ -1053,8 +1064,12 @@ public final class FogLurkerCommands {
 
     private static int advancedDisable(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer p = ctx.getSource().getPlayerOrException();
-        boolean had = com.foglurker.voice.VoiceClone.forget(p.getUUID());
-        p.sendSystemMessage(PREFIX.copy().append(Component.literal(had
+        var id = p.getUUID();
+        boolean onlyRecording = com.foglurker.voice.VoiceClone.isRecording(id) && !com.foglurker.voice.VoiceClone.isSending(id);
+        boolean had = com.foglurker.voice.VoiceClone.forget(id);
+        p.sendSystemMessage(PREFIX.copy().append(Component.literal(onlyRecording
+                ? "Advanced voice snippets are disabled. The recording was stopped and thrown away; nothing was sent."
+                : had
                 ? "Advanced voice snippets are disabled. Your voice copy was deleted here and is being deleted at Google."
                 : "Advanced voice snippets are disabled. Nothing of your voice was sent.").withStyle(ChatFormatting.GRAY)));
         return 1;
