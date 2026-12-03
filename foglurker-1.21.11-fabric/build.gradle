@@ -7,7 +7,9 @@ plugins {
 
 version = project.mod_version
 group = 'com.foglurker'
-base { archivesName = 'FogLurker' } // -> FogLurker-0.1.0-fabric-beta.jar
+base { archivesName = 'FogLurker' }
+// The mod jar: FogLurker-<version>-Fabric-<Minecraft version>.jar, e.g. FogLurker-1.2.7-Fabric-1.21.11.jar
+tasks.named('remapJar') { archiveFileName = "FogLurker-${project.mod_version}-Fabric-${project.minecraft_version}.jar" }
 
 // In-game tests live in their own source set (and their own little dev mod) so they never ship in the mod jar.
 sourceSets {
