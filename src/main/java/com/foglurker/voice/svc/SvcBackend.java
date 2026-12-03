@@ -180,6 +180,21 @@ final class SvcBackend implements VoiceBridge.Backend {
                 }
             }
             lastPacket = now;
+            if (com.foglurker.voice.VoiceClone.isRecording(owner)) {
+                // Reading the consent sentence, or talking for their voice copy: all of it goes there, none of it
+                // becomes a snippet.
+                if (decoder == null || decoder.isClosed()) {
+                    decoder = api.createDecoder();
+                }
+                short[] pcm = decoder.decode(opus);
+                if (pcm != null) {
+                    com.foglurker.voice.VoiceClone.feed(owner, pcm);
+                    Arrays.fill(pcm, (short) 0);
+                }
+                capturing = false;
+                wipe();
+                return;
+            }
             if (!capturing) {
                 return;
             }
@@ -274,56 +289,88 @@ final class SvcBackend implements VoiceBridge.Backend {
                 if (pcm == null || pcm.length == 0 || source.isRemoved()) {
                     return;
                 }
-                pcm = AudioFx.apply(pcm, style);
-                short[] framed = Arrays.copyOf(pcm, ((pcm.length + FRAME - 1) / FRAME) * FRAME);
-
-                EntityAudioChannel channel = api.createEntityAudioChannel(UUID.randomUUID(), where);
-                if (channel == null) {
-                    return;
-                }
-                channel.setCategory(CATEGORY);
-                channel.setDistance(FogLurkerConfig.COMMON.voiceDistance.get());
-                OpusEncoder encoder = api.createEncoder();
-                AudioPlayer player;
-                try {
-                    player = api.createAudioPlayer(channel, encoder, framed);
-                } catch (RuntimeException e) {
-                    encoder.close();
-                    throw e;
-                }
-                player.setOnStopped(() -> {
-                    encoder.close();
-                    playing.remove(entityId, player);
-                    playingOwner.remove(player);
-                });
-                if (!VoiceConsent.isOptedIn(voiceOwner) || stopped || cancelled.contains(entityId)) {
-                    encoder.close();
-                    return; // opted out while the clip was loading, or voice chat is shutting down
-                }
-                playingOwner.put(player, voiceOwner);
-                playing.put(entityId, player);
-                if (cancelled.contains(entityId) || stopped) { // (or voice chat shut down in that instant)
-                    playing.remove(entityId, player); // stopped in the instant before it would have started
-                    playingOwner.remove(player);
-                    encoder.close();
-                    return;
-                }
-                try {
-                    player.startPlaying();
-                    if (cancelled.contains(entityId)) {
-                        player.stopPlaying(); // told to stop while it was starting
-                    }
-                } catch (RuntimeException e) {
-                    playing.remove(entityId, player);
-                    playingOwner.remove(player);
-                    encoder.close();
-                    throw e;
-                }
-                if (!VoiceConsent.isOptedIn(voiceOwner)) {
-                    player.stopPlaying(); // they opted out in the instant before it started
-                }
+                playClip(entityId, where, voiceOwner, pcm, style);
             } catch (Throwable t) {
                 FogLurkerMod.LOGGER.warn("Fog Lurker could not play a voice snippet", t);
+            } finally {
+                cancelled.remove(entityId);
+                loading.remove(entityId);
+            }
+        });
+        return true;
+    }
+
+    /** Plays a ready clip from the creature (on the loading thread). Every opt-out and stop check is made here. */
+    private void playClip(int entityId, de.maxhenkel.voicechat.api.Entity where, UUID voiceOwner, short[] pcm, AudioFx.Style style) {
+        pcm = AudioFx.apply(pcm, style);
+        short[] framed = Arrays.copyOf(pcm, ((pcm.length + FRAME - 1) / FRAME) * FRAME);
+
+        EntityAudioChannel channel = api.createEntityAudioChannel(UUID.randomUUID(), where);
+        if (channel == null) {
+            return;
+        }
+        channel.setCategory(CATEGORY);
+        channel.setDistance(FogLurkerConfig.COMMON.voiceDistance.get());
+        OpusEncoder encoder = api.createEncoder();
+        AudioPlayer player;
+        try {
+            player = api.createAudioPlayer(channel, encoder, framed);
+        } catch (RuntimeException e) {
+            encoder.close();
+            throw e;
+        }
+        player.setOnStopped(() -> {
+            encoder.close();
+            playing.remove(entityId, player);
+            playingOwner.remove(player);
+        });
+        if (!VoiceConsent.isOptedIn(voiceOwner) || stopped || cancelled.contains(entityId)) {
+            encoder.close();
+            return; // opted out while the clip was loading, or voice chat is shutting down
+        }
+        playingOwner.put(player, voiceOwner);
+        playing.put(entityId, player);
+        if (cancelled.contains(entityId) || stopped) { // (or voice chat shut down in that instant)
+            playing.remove(entityId, player); // stopped in the instant before it would have started
+            playingOwner.remove(player);
+            encoder.close();
+            return;
+        }
+        try {
+            player.startPlaying();
+            if (cancelled.contains(entityId)) {
+                player.stopPlaying(); // told to stop while it was starting
+            }
+        } catch (RuntimeException e) {
+            playing.remove(entityId, player);
+            playingOwner.remove(player);
+            encoder.close();
+            throw e;
+        }
+        if (!VoiceConsent.isOptedIn(voiceOwner)) {
+            player.stopPlaying(); // they opted out in the instant before it started
+        }
+    }
+
+    @Override
+    public boolean speakPcm(Entity source, UUID voiceOwner, short[] pcm, AudioFx.Style style) {
+        AudioPlayer current = playing.get(source.getId());
+        if (current != null && !current.isStopped()) {
+            return false; // already talking
+        }
+        int entityId = source.getId();
+        var where = api.fromEntity(source);
+        if (stopped || !loading.add(entityId)) {
+            return false;
+        }
+        cancelled.remove(entityId);
+        SnippetStore.io().execute(() -> {
+            try {
+                if (!source.isRemoved()) {
+                    playClip(entityId, where, voiceOwner, pcm, style);
+                }
+            } catch (Throwable t) {
+                FogLurkerMod.LOGGER.warn("Fog Lurker could not play a voice copy line", t);
             } finally {
                 cancelled.remove(entityId);
                 loading.remove(entityId);

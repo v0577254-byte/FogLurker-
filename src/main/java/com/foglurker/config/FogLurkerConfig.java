@@ -82,6 +82,8 @@ public final class FogLurkerConfig {
         public final ForgeConfigSpec.DoubleValue recordChance;
         public final ForgeConfigSpec.IntValue voiceDistance;
         public final ForgeConfigSpec.BooleanValue showVoiceNoticeOnJoin;
+        public final ForgeConfigSpec.BooleanValue voiceCloning;
+        public final ForgeConfigSpec.ConfigValue<String> voiceCloneModel;
 
         Common(ForgeConfigSpec.Builder b) {
             b.push("creature");
@@ -177,6 +179,11 @@ public final class FogLurkerConfig {
                     .defineInRange("voiceDistance", 32, 4, 128);
             showVoiceNoticeOnJoin = b.comment("Tell each player once, on first join, that voice snippets are opt-in.")
                     .define("showVoiceNoticeOnJoin", true);
+            voiceCloning = b.comment("Let players turn on voice cloning (/fglurk voiceclone): with their spoken consent, Google makes a",
+                            "copy of their voice (with the Gemini key: needs a paid tier) so the creature can say new things in it.")
+                    .define("voiceCloning", true);
+            voiceCloneModel = b.comment("Gemini text-to-speech model that makes and speaks voice copies.")
+                    .define("voiceCloneModel", "gemini-3.8-flash-tts");
             b.pop();
         }
 

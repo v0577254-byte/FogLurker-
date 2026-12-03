@@ -40,10 +40,19 @@ public class FogLurkerRenderer extends EntityRenderer<FogLurkerEntity> {
         this.shadowRadius = Math.max(0.3F, lurker.getBbWidth() * 0.7F);
         float flop = lurker.flopProgress(partialTick);
         if (flop > 0F) {
-            // Flops flat like a pancake: squashed onto the ground and spread out.
+            // It digs itself into the ground: nose down into the earth, scrabbling, sinking out of sight (the
+            // ground hides it as it goes under; the blocks themselves are never touched).
             pose.pushPose();
-            float k = flop * flop * (3 - 2 * flop);
-            pose.scale(1F + 0.35F * k, 1F - 0.88F * k, 1F + 0.35F * k);
+            float bend = net.minecraft.util.Mth.clamp(flop / 0.2F, 0F, 1F);
+            float sink = net.minecraft.util.Mth.clamp((flop - 0.15F) / 0.85F, 0F, 1F);
+            sink = sink * sink * (3 - 2 * sink);
+            float scrabble = net.minecraft.util.Mth.sin((lurker.tickCount + partialTick) * 2.4F) * 0.05F * (1F - sink);
+            float bodyYaw = net.minecraft.util.Mth.rotLerp(partialTick, lurker.yBodyRotO, lurker.yBodyRot);
+            pose.translate(0, -sink * 2.1F, 0); // (deep enough for all of it: its hitbox is already flat by now)
+            pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-bodyYaw));
+            pose.translate(scrabble, 0, 0);
+            pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(bend * 32F)); // head down, back end up
+            pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(bodyYaw));
         }
         if (!showTrue) {
             LivingEntity dummy = DisguiseCache.get(lurker);

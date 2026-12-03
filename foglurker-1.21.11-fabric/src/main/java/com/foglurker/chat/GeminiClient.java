@@ -31,7 +31,8 @@ import java.util.regex.Pattern;
  * Minimal async client for the Gemini API (generativelanguage.googleapis.com).
  *
  * <ul>
- *   <li>Only chat text is ever sent; voice snippets never leave the server.</li>
+ *   <li>Only chat text is sent from here. Voice snippets never leave the server; only a player who turns on voice
+ *       cloning has their recordings sent to Google, once, by {@code VoiceClone}.</li>
  *   <li>The key travels in the {@code x-goog-api-key} header, never in the URL, and is never logged.</li>
  *   <li>Every future returned here always completes (with a failed {@link Result} rather than an
  *       exception), within {@link #overallTimeoutSeconds()}.</li>
@@ -189,6 +190,11 @@ public final class GeminiClient {
         testTimeoutSeconds = url == null ? 0 : 8; // (short, but with room for a busy test machine)
         THINKING.clear();
         MODEL_SLOW_UNTIL.clear();
+    }
+
+    /** Where requests go: Google's models endpoint, or the test server's. */
+    public static String baseUrl() {
+        return base;
     }
 
     private static int requestTimeoutSeconds() {

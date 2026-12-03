@@ -2342,6 +2342,9 @@ public final class FogLurkerGameTests implements FabricGameTest {
             for (Disguise d : Disguise.values()) {
                 if (d.renderType() != null && d != Disguise.DOG) {
                     var e = d.renderType().create(h.getLevel());
+                    if (d == Disguise.BABY_VILLAGER && e instanceof net.minecraft.world.entity.AgeableMob child) {
+                        child.setBaby(true);
+                    }
                     check(e != null && Disguise.of(e) == d, d + " is not recognised from a real " + d.renderType());
                 }
                 check(d.isPassive() != (d.isHostile() || d == Disguise.PLAYER || d == Disguise.CRAWLER),
@@ -3190,6 +3193,233 @@ public final class FogLurkerGameTests implements FabricGameTest {
                     + (path == null ? "the top" : path.getEndNode() == null ? "?" : path.getEndNode().asBlockPos().subtract(at).toShortString()));
             walker.discard();
             h.succeed();
+        });
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "voiceclone", timeoutTicks = 900)
+    public void voiceCopyNeedsSpokenConsentAndIsDeleted(GameTestHelper h) throws Exception {
+        ServerPlayer p = player(h, 1.5, 1.5);
+        UUID id = p.getUUID();
+        record Seen(String method, String path, String key, String body) {
+        }
+        List<Seen> seen = java.util.Collections.synchronizedList(new ArrayList<>());
+        short[] speech = new short[2400]; // 0.1 s of 24 kHz "speech" the fake Google sends back
+        for (int i = 0; i < speech.length; i++) {
+            speech[i] = (short) (Math.sin(i / 7.0) * 8000);
+        }
+        java.nio.ByteBuffer raw = java.nio.ByteBuffer.allocate(speech.length * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        raw.asShortBuffer().put(speech);
+        String speechB64 = java.util.Base64.getEncoder().encodeToString(raw.array());
+        com.sun.net.httpserver.HttpServer server = com.sun.net.httpserver.HttpServer.create(
+                new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", ex -> {
+            String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            String path = ex.getRequestURI().getPath();
+            seen.add(new Seen(ex.getRequestMethod(), path, ex.getRequestHeaders().getFirst("x-goog-api-key"), body));
+            String reply = "{}";
+            if (path.endsWith("/voices")) {
+                reply = "{\"id\":\"voice_fake123\",\"type\":\"replicated\",\"model\":\"gemini-3.8-flash-tts\"}";
+            } else if (path.endsWith("/interactions")) {
+                reply = "{\"steps\":[{\"type\":\"model_output\",\"content\":[{\"type\":\"audio\",\"mime_type\":\"audio/l16\",\"data\":\""
+                        + speechB64 + "\"}]}]}";
+            }
+            byte[] out = reply.getBytes(StandardCharsets.UTF_8);
+            ex.getResponseHeaders().add("Content-Type", "application/json");
+            ex.sendResponseHeaders(200, out.length);
+            ex.getResponseBody().write(out);
+            ex.close();
+        });
+        server.start();
+        String previous = ApiKeyStore.storedKey();
+        String key = "AIzaFAKE_test_key_0123456789abcdefXYZ";
+        Runnable cleanUp = () -> {
+            com.foglurker.chat.GeminiClient.setBaseUrlForTests(null);
+            try {
+                ApiKeyStore.set(previous);
+            } catch (IOException ignored) {
+            }
+            server.stop(0);
+        };
+        boolean[] optedOut = {false};
+        try {
+            com.foglurker.chat.GeminiClient.setBaseUrlForTests("http://127.0.0.1:" + server.getAddress().getPort() + "/v1beta/models/");
+            ApiKeyStore.set(key);
+            VoiceConsent.optIn(id);
+            com.foglurker.voice.VoiceClone.setForTests(id, null);
+
+            // Sound made into speech, and the audio Google sends back read right (raw 24 kHz PCM and WAV, to 48 kHz).
+            var said = com.foglurker.voice.VoiceClone.synthesize(key, "voice_fake123", "hey come here").get(20, TimeUnit.SECONDS);
+            check(said != null && said.length == speech.length * 2, "the line should come back as 48 kHz speech: " + (said == null ? null : said.length));
+            Seen tts = seen.get(seen.size() - 1);
+            check(tts.path().equals("/v1beta/interactions") && tts.body().contains("\"voice\":\"voice_fake123\"")
+                    && tts.body().contains("hey come here") && key.equals(tts.key()) && !tts.path().contains(key),
+                    "the speech request is wrong: " + tts.path());
+
+            // Nothing is sent until they have read the consent sentence and talked: then both go, as WAV.
+            com.foglurker.voice.VoiceClone.startForTests(p);
+            int before = seen.size();
+            short[] voice = new short[SnippetStore.SAMPLE_RATE / 10];
+            for (int i = 0; i < voice.length; i++) {
+                voice[i] = (short) (Math.sin(i / 9.0) * 9000);
+            }
+            for (int i = 0; i < 50; i++) { // 5 s: the consent sentence
+                com.foglurker.voice.VoiceClone.feed(id, voice.clone());
+            }
+            long now = System.currentTimeMillis();
+            com.foglurker.voice.VoiceClone.stepForTests(id, now + 500);
+            check("CONSENT".equals(com.foglurker.voice.VoiceClone.phaseForTests(id)), "still reading: it should wait for a pause");
+            com.foglurker.voice.VoiceClone.stepForTests(id, now + 2000);
+            check("REFERENCE".equals(com.foglurker.voice.VoiceClone.phaseForTests(id)), "after the sentence it should ask them to talk");
+            check(seen.size() == before, "nothing may be sent before they have talked");
+            for (int i = 0; i < 160; i++) { // 16 s of talking
+                com.foglurker.voice.VoiceClone.feed(id, voice.clone());
+            }
+            com.foglurker.voice.VoiceClone.stepForTests(id, System.currentTimeMillis() + 2000);
+            check("SENDING".equals(com.foglurker.voice.VoiceClone.phaseForTests(id)), "it should send them now");
+        } catch (Throwable t) {
+            cleanUp.run();
+            throw t;
+        }
+        h.succeedWhen(() -> {
+            try {
+                if (!optedOut[0]) {
+                    check(com.foglurker.voice.VoiceClone.has(id), "the voice copy is not made yet");
+                    Seen made = seen.stream().filter(s -> s.path().equals("/v1beta/voices")).findFirst().orElseThrow();
+                    check(made.method().equals("POST") && key.equals(made.key()) && !made.path().contains(key), "wrong voice request");
+                    var root = com.google.gson.JsonParser.parseString(made.body()).getAsJsonObject();
+                    var v = root.getAsJsonObject("voice");
+                    check(root.get("store").getAsBoolean() && "replicated".equals(v.get("type").getAsString()), "it should ask for a stored copy");
+                    for (String part : new String[]{"source_audio", "consent_audio"}) {
+                        var a = v.getAsJsonObject("replicated").getAsJsonObject(part);
+                        byte[] wav = java.util.Base64.getDecoder().decode(a.get("data").getAsString());
+                        check("audio/wav".equals(a.get("mime_type").getAsString()) && wav.length > 44 && wav[0] == 'R' && wav[8] == 'W',
+                                part + " should be a WAV file");
+                    }
+                    check(!made.body().contains(p.getGameProfile().getName()) && !made.body().contains(id.toString()),
+                            "nothing naming the player may go to Google");
+                    // Opting out of voice snippets deletes the copy, here and at Google.
+                    VoiceConsent.optOut(id);
+                    optedOut[0] = true;
+                    check(!com.foglurker.voice.VoiceClone.has(id), "opting out must remove the voice copy at once");
+                    throw new GameTestAssertException("waiting for the delete");
+                }
+                check(seen.stream().anyMatch(s -> s.method().equals("DELETE") && s.path().equals("/v1beta/voices/voice_fake123")),
+                        "the voice copy was not deleted at Google");
+                check(!com.foglurker.voice.VoiceClone.pendingDeletes().contains("voice_fake123"), "the delete is still pending");
+                cleanUp.run();
+            } catch (GameTestAssertException e) {
+                throw e;
+            } catch (RuntimeException e) {
+                throw new GameTestAssertException(e.toString());
+            }
+        });
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "chatmemory", timeoutTicks = 100)
+    public void itLearnsHowTheyGreetAndAnswer(GameTestHelper h) {
+        logged(h, () -> {
+            MinecraftServer server = h.getLevel().getServer();
+            ServerPlayer asker = player(h, 1.5, 1.5);
+            ServerPlayer friend = player(h, 3.5, 1.5);
+            var data = com.foglurker.world.FogLurkerSavedData.get(server);
+            var prof = data.profile(friend.getUUID());
+            prof.forgetChat();
+            prof.chatLearningOff = false;
+            com.foglurker.learning.ChatMemory.reset();
+            // The friend greets their way, and answers a question within a few seconds.
+            com.foglurker.learning.ChatMemory.onChat(server, friend, "yooo", true, prof);
+            com.foglurker.learning.ChatMemory.onChat(server, asker, "where are you at", true, data.profile(asker.getUUID()));
+            com.foglurker.learning.ChatMemory.onChat(server, friend, "by the big oak lol", true, prof);
+            check(prof.greetings.contains("yooo"), "their greeting was not learned: " + prof.greetings);
+            check(com.foglurker.learning.ChatMemory.answer(prof, "where r u at?") != null
+                    && com.foglurker.learning.ChatMemory.answer(prof, "where r u at?").equals("by the big oak lol"),
+                    "the same question (in shorthand) should get their answer");
+            check(com.foglurker.learning.ChatMemory.answer(prof, "do you have iron") == null, "an unrelated question has no learned answer");
+            // A copy of the friend answers the way they did (most of the time: 9 in 10).
+            var ctx = new MimicChat.Context(friend.getGameProfile().getName(), asker.getGameProfile().getName(), prof, "east",
+                    true, false, List.of());
+            int theirs = 0;
+            for (int i = 0; i < 40; i++) {
+                String said = MimicChat.compose(ctx, MimicChat.Intent.REPLY, "where are u at", RandomSource.create(i)).get(5, TimeUnit.SECONDS);
+                if (said.equals("by the big oak lol")) {
+                    theirs++;
+                }
+            }
+            check(com.foglurker.chat.GeminiClient.available() || theirs >= 25, "a copy should answer in their own words, did " + theirs + "/40");
+            // Opting out forgets it all.
+            prof.forgetChat();
+            check(prof.greetings.isEmpty() && prof.replyPairs.isEmpty() && prof.chatSamples.isEmpty(), "opting out must forget it all");
+            // Their shorthand and laugh.
+            var style = com.foglurker.chat.ChatStyle.analyze(List.of("idk man lmao", "idk where", "lmao no", "ok", "brb"));
+            String typed = style.apply("I don't know where it is lol", RandomSource.create(1));
+            check(typed.contains("idk") && typed.contains("lmao"), "their shorthand and laugh should be used: " + typed);
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "patrol", timeoutTicks = 200)
+    public void aPatrolOfPuppets(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 44); // (a patrol starts 26 to 40 blocks away)
+            ServerLevel level = h.getLevel();
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(level.getServer(), p);
+            h.runAfterDelay(20, () -> logged(h, () -> {
+                FogLurkerEntity l = LurkerDirector.spawnPatrol(p);
+                check(l != null, "no patrol");
+                check(l.getDisguise() == Disguise.PILLAGER && l.brain().encounter().mode() == LurkerBrain.Mode.PATROL, "the creature should be one of the pillagers");
+                var puppets = com.foglurker.brain.Puppets.of(level, l);
+                check(puppets.size() >= 2 && puppets.size() <= 4, "2 to 4 puppets, got " + puppets.size());
+                // One killed: it comes apart, nothing dropped.
+                var first = (net.minecraft.world.entity.monster.Pillager) level.getEntity(puppets.get(0));
+                first.hurt(level.damageSources().playerAttack(p), 1000F);
+                check(first.isRemoved(), "a killed puppet should come apart");
+                check(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, first.getBoundingBox().inflate(4)).isEmpty()
+                        && level.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, first.getBoundingBox().inflate(4)).isEmpty(),
+                        "a puppet must drop nothing");
+                // It leaves (or sheds its skin): the rest fall apart too.
+                l.brain().vanish(false);
+                check(com.foglurker.brain.Puppets.of(level, l).isEmpty(), "the puppets should fall apart when it goes");
+                h.succeed();
+            }));
+        });
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "babyvillager", timeoutTicks = 100)
+    public void babyVillagersToo(GameTestHelper h) {
+        logged(h, () -> {
+            ServerLevel level = h.getLevel();
+            var child = net.minecraft.world.entity.EntityType.VILLAGER.create(level);
+            child.setBaby(true);
+            check(Disguise.of(child) == Disguise.BABY_VILLAGER, "a real baby villager should count as one");
+            var grown = net.minecraft.world.entity.EntityType.VILLAGER.create(level);
+            check(Disguise.of(grown) == Disguise.VILLAGER, "a grown villager is a villager");
+            check(Disguise.byName("baby_villager") == Disguise.BABY_VILLAGER, "/foglurker spawn baby_villager should work");
+            FogLurkerEntity l = com.foglurker.registry.ModEntities.FOG_LURKER.get().create(level);
+            l.setDisguise(Disguise.BABY_VILLAGER);
+            check(l.getBbHeight() < 1.2F, "a baby villager copy should be child-sized, is " + l.getBbHeight());
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "digaway", timeoutTicks = 200)
+    public void itDigsAwayWithoutBreakingAnything(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 24);
+            ServerLevel level = h.getLevel();
+            FogLurkerEntity l = com.foglurker.registry.ModEntities.FOG_LURKER.get().create(level);
+            Vec3 at = h.absoluteVec(new Vec3(4.5, 0, 4.5));
+            l.moveTo(at.x, at.y, at.z, 0F, 0F);
+            l.setNoAi(true);
+            level.addFreshEntity(l);
+            net.minecraft.core.BlockPos ground = net.minecraft.core.BlockPos.containing(at).below();
+            var before = level.getBlockState(ground);
+            l.beginFlop();
+            h.runAfterDelay(FogLurkerEntity.FLOP_TICKS + 5, () -> logged(h, () -> {
+                check(l.isRemoved(), "it should have dug itself away");
+                check(level.getBlockState(ground) == before, "digging away must not touch the ground block");
+                h.succeed();
+            }));
         });
     }
 

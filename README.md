@@ -12,13 +12,14 @@ Something in the fog has been watching you play. It learns how you move and how 
 ## What it does
 
 - **It wears your friend's face.** Two of you are playing and one goes off to chop wood. The creature takes the absent player's skin, armour and held item, plus their name tag and team colour. It walks up to the other player from the direction the real friend went, so it looks like them coming back.
-- **It talks like them.** It writes in chat as `<YourFriend> ...`, copying how that person types: lowercase or not, punctuation, slang, "u" for "you", and sometimes word-for-word things they really said. With a Gemini API key it holds a real conversation: ask "where are you?" and it answers in their style.
+- **It talks like them.** It writes in chat as `<YourFriend> ...`, copying how that person types: lowercase or not, punctuation, slang, their shorthand ("idk", "rn", "u" for "you"), their own laugh ("lmao", "xd"), stretched words ("nooo"), and sometimes word-for-word things they really said. It learns how each player greets people ("yooo", "wassup") and how they answered things other players said, so a copy greets you their way and, asked something like what they were asked before, answers the way they did. With a Gemini API key it holds a real conversation: ask "where are you?" and it answers in their style.
 - **It sounds like them.** With [Simple Voice Chat](https://modrinth.com/plugin/simple-voice-chat) installed, it plays short snippets of the friend's real voice from where it stands. It also splices snippets into sentences they never said. This only happens for players who opted in (see [Voice snippets](#voice-snippets-opt-in)).
 - **It kills time like them.** While it waits for you it holds the tool they use most and "mines" a block, cracks and all. Then it stops halfway, goes completely still, and stares. Before you can even see it, you may hear their voice calling from the trees.
 - **It behaves like them.** It copies their crouch-spam greeting, sprint habits, idle swings, how far they stand from friends and how much they look around. All of this is learned by quietly watching each player.
 - **It lures you into the woods.** It finds the thickest tree cover nearby (away from the real friend), walks you there and waits when you fall behind. If you stop following, it gets impatient in chat.
-- **It hides among animals and villagers.** It copies whatever is most common around you: a cow, sheep, pig, chicken, horse, donkey, llama, goat, rabbit, fox, cat or mooshroom in a real herd, or a villager in a village (any job, dressed for the biome) or a wandering trader. Wolves in forests, horses on plains, goats in the mountains. It acts like the real thing: it wanders a few blocks, stands about, looks around, a sheep puts its head down to eat grass, and it only glances at you as often as the real ones do (it learns all of that by watching them). When it means to get close, its wandering just happens to drift your way while you are not looking.
+- **It hides among animals and villagers.** It copies whatever is most common around you: a cow, sheep, pig, chicken, horse, donkey, llama, goat, rabbit, fox, cat or mooshroom in a real herd, or a villager in a village (any job, dressed for the biome), a baby villager, or a wandering trader. Wolves in forests, horses on plains, goats in the mountains. It acts like the real thing: it wanders a few blocks, stands about, looks around, a sheep puts its head down to eat grass, and it only glances at you as often as the real ones do (it learns all of that by watching them). When it means to get close, its wandering just happens to drift your way while you are not looking.
 - **In the dark it is a monster.** A zombie, skeleton (with its bow), creeper (silent, like a real one), spider, enderman, witch or pillager (with its crossbow), and a husk in the desert or a stray where it snows. It moves like one: zombies walk straight at you, skeletons, strays, pillagers and witches keep their distance and circle, spiders are quick, a creeper walks up without a sound and hisses before it shows what it really is, and an enderman wanders, ignoring you, until you look at it.
+- **It marches with a patrol.** While you wander far from home and from any village, it can come as a pillager patrol of 3 to 5. Only one of them is real. The others are puppets: they walk and shoot like any patrol, but killing one gives nothing (no loot, no experience, no Bad Omen), and when it sheds its skin (or leaves) they all fall apart into fog. Try it with `/foglurker force patrol [player]`.
 - **It can be your dog.** It copies your tamed wolf's collar colour and name tag. It runs up to you, whines, then runs toward the trees and looks back, the way a dog that "found something" would.
 - **It watches.** Sometimes it is just itself, in its real shape, crouched at the edge of your vision and staring. Look at it too long and it is gone.
 - **The fog rolls in** while it hunts you. When it reveals itself the screen shakes and you hear a heartbeat.
@@ -86,11 +87,11 @@ The templates are generated by `tools/structgen` (Python, `nbtlib`), so they can
 - **In a cave or mine** it waits in the darkest spots it can find, away from your torchlight, and a watcher stands at the end of the tunnel rather than far away.
 - **At home** it learns where you live (your bed, or wherever you open chests the most). When you are indoors, a watcher appears right outside, 5 to 16 blocks away, where you can see it through a window or an open door.
 - **It hides in tall grass and bushes.** When it watches you as itself it slinks to the thickest tall grass, ferns or leafy bush nearby and lies down in it like a dog, legs tucked under, with only its eyes showing. Its hitbox lies down too.
-- **Spotted in its real shape, it does not run.** It flops flat on the ground like a pancake, lies there a moment, and is gone.
+- **Spotted in its real shape, it does not run.** It drops low, claws at the ground in a spray of dirt and digs itself away into it until it is gone. The ground is left as it was: it never breaks a block doing it.
 
-| Lying in the grass | Lying down (grass cleared) | Flopped |
+| Lying in the grass | Lying down (grass cleared) | Digging away |
 |---|---|---|
-| ![Hiding in tall grass](docs/images/lying.jpg) | ![Lying like a dog](docs/images/lying_open.jpg) | ![Pancake flop](docs/images/flop.jpg) |
+| ![Hiding in tall grass](docs/images/lying.jpg) | ![Lying like a dog](docs/images/lying_open.jpg) | ![Digging away](docs/images/flop.jpg) |
 
 ## Killing it
 
@@ -212,7 +213,7 @@ The edges of your screen darken and a heartbeat gets faster and louder the close
 
 ## You cannot hide from it on a tower or in a bunker
 
-- **It climbs.** In its attacking form it climbs any wall it runs into, like a spider but about 65% faster. If you pillar up, it climbs your tower and gets you at the top.
+- **It climbs.** In its attacking form it climbs any wall it runs into, like a spider but about 65% faster, turned to the wall (and upside down under a ceiling). If you pillar up, it climbs your tower and gets you at the top.
 - **It follows you down.** It takes no fall damage, so it drops straight into the hole you dug.
 - **It breaks in.** If you wall yourself in or seal the hole above you, it claws through: forward (two blocks high), down or up toward you. You see crack marks while it works, and harder blocks take longer (dirt about 0.5 s, stone about 0.75 s, iron about 1.4 s, never more than 2 s).
 - **Except protected blocks.** It never breaks anything in the `foglurker:unbreakable` block tag: all deepslate (bricks, tiles, ores, stairs and so on), obsidian, crying obsidian, bedrock, reinforced deepslate, netherite blocks, ancient debris, respawn anchors, portals and portal frames, spawners, barriers and command blocks. It also skips anything as hard as obsidian or harder, and anything with an inventory or other data (chests, furnaces, beds, shulker boxes...). **A deepslate or obsidian bunker keeps it out.** Server owners can add blocks to the tag with a data pack.
@@ -326,13 +327,14 @@ Minecraft commands use spaces, so `foglurker→spawn` is typed `/foglurker spawn
 
 | Command | Who | What it does |
 |---|---|---|
-| `/foglurker spawn [player] [disguise] [attack\|watch]` | cheats / op | Spawns it now. Disguises: `player`, `dog`, `cow`, `sheep`, `pig`, `chicken`, `wolf`, `horse`, `donkey`, `llama`, `goat`, `rabbit`, `fox`, `cat`, `mooshroom`, `villager`, `wandering_trader` (also `merchant`), `zombie`, `skeleton`, `creeper`, `spider`, `husk`, `stray`, `enderman`, `witch`, `pillager`, `crawler` (itself), `random` |
+| `/foglurker spawn [player] [disguise] [attack\|watch]` | cheats / op | Spawns it now. Disguises: `player`, `dog`, `cow`, `sheep`, `pig`, `chicken`, `wolf`, `horse`, `donkey`, `llama`, `goat`, `rabbit`, `fox`, `cat`, `mooshroom`, `villager`, `baby_villager`, `wandering_trader` (also `merchant`), `zombie`, `skeleton`, `creeper`, `spider`, `husk`, `stray`, `enderman`, `witch`, `pillager`, `crawler` (itself), `random` |
 | `/foglurker force spawn [disguise] [attack\|watch\|random] [player]` | cheats / op | The same as `spawn`, with the other `force` commands |
 | `/foglurker locate <tower\|campfire\|castle\|castle-abandoned\|bunker\|well>` | op | Finds the nearest of the mod's structures, like `/locate` (click the coordinates to teleport there) |
 | `/foglurker gracetimer` | everyone | Time left in the grace period |
 | `/foglurker endgrace` | cheats / op | Ends the grace period right now (stays ended even if you switch to a mode with a longer one). The first spawn roll comes `spawnRollMinutes` (10 by default) later |
 | `/foglurker force hide [player]` | cheats / op | The Fog Lurker appears in its real shape, finds tall grass or a bush and lies down in it, watching. Never attacks |
 | `/foglurker force stalk [player]` | cheats / op | The Fog Lurker creeps closer from hiding spot to hiding spot. Whenever you look at it, it drops flat and freezes. Stare it down and it leaves |
+| `/foglurker force patrol [player]` | cheats / op | It comes as one of a pillager patrol: the others are puppets that fall apart when it sheds its skin |
 | `/foglurker force attack [player]` | cheats / op | The Fog Lurker appears nearby in its real shape and hunts you immediately |
 | `/foglurker fog [0-100\|default]` | view: everyone · set: op / host | How thick the fog that is always there is, for everyone in this world (0 = none, 100 = thickest). By default it follows the mode: Very Easy 15, Easy 25, Medium 45, Hard 55, Deathwish 60. `default` goes back to that. Saved with the world |
 | `/foglurker force sleep-paralysis [player]` | cheats / op | The next time that player goes to sleep they get sleep paralysis: "Done! the next time you go to sleep you will experience sleep paralysis" |
@@ -351,7 +353,8 @@ Minecraft commands use spaces, so `foglurker→spawn` is typed `/foglurker spawn
 | `/fglurk optout` | everyone | Opt out **and delete every stored snippet** |
 | `/fglurk voicesnippets status` | everyone | Whether you are opted in and how many snippets exist |
 | `/afk` (or `/AFK`) | everyone | Go AFK now: it leaves you alone until you move or look around. Again to come back. Not while it is hunting you |
-| `/fglurk chatlearning [on\|off]` | everyone | Whether it may learn how you type. `off` forgets every message it kept from you and keeps your chat out of what it sends to Gemini |
+| `/fglurk voiceclone [record\|cancel\|off\|status]` | everyone | Voice cloning: the terms, recording the consent sentence, and turning it off (deletes the copy here and at Google) |
+| `/fglurk chatlearning [on\|off]` | everyone | Whether it may learn how you type. `off` forgets every message, greeting and answer it kept from you and keeps your chat out of what it sends to Gemini |
 
 `/flurk` and `/fglurk` both work for every voice command.
 
@@ -386,7 +389,20 @@ How it works:
 - **Snippets expire.** If an opted-in player has not been online for 30 days (for example, they removed the mod and so can no longer join the server), their snippets are deleted automatically. If the whole mod goes unused for 30 days and is then started again, it deletes every snippet before doing anything else. A mod that has been removed cannot run any code, so the secure folder also contains a `READ_ME.txt` saying it is safe to delete by hand.
 - **Opting out deletes right away.** If a clip cannot be deleted at that moment (for example, a virus scanner has the file open), the mod keeps trying: it is gone at the next check, within 10 minutes while anyone is playing, or at the next start.
 - Clips play back through Simple Voice Chat from the creature's position, under their own **"Fog Lurker"** volume slider. They sound natural while it pretends, uncanny when it slips, and deep and distorted when it reveals itself.
-- The voice is "replicated" by replaying and splicing your real recorded words with audio effects. No AI voice cloning is used, and **voice clips never leave the server**. Gemini only ever sees chat text.
+- The voice is "replicated" by replaying and splicing your real recorded words with audio effects, and **voice clips never leave the server**. Gemini only ever sees chat text, unless you turn on voice cloning (below).
+
+### Voice cloning (a second opt-in)
+
+On top of voice snippets, a player can let it make a **synthetic copy of their voice** with Gemini's voice replication. A copy of them can then say *new* things out loud, in their voice: its chat lines, and things like "hey Alex, come here". Without it, it can only replay what they once said.
+
+- It needs the server's Gemini key on a **paid tier** (Google's rule for voice replication), Simple Voice Chat, and the player opted in to voice snippets.
+- `/fglurk voiceclone` shows the terms. Click **[RECORD]**, then read Google's consent sentence aloud in voice chat, word for word:
+  > I am the owner of this voice and I consent to Google using this voice to create a synthetic voice model.
+
+  then talk normally for about 15 seconds. Google checks that both recordings are the same adult person reading that sentence, and refuses otherwise. **Only agree if you are 18 or older and it is your own voice.**
+- Only then are the two recordings sent to Google (24 kHz WAV, nothing that names you), once. They are not kept on the server. What is kept is the id of the voice Google made, encrypted.
+- `/fglurk voiceclone off` (or `/fglurk optout`) deletes the voice copy here and at Google. If Google cannot be reached right then, the delete is retried until it works. `/fglurk voiceclone status` shows whether it is on.
+- Server owners can switch it off for everyone with the `voiceCloning` config option. All speech Google makes carries Google's inaudible SynthID watermark.
 
 ## Gemini (optional)
 
@@ -406,7 +422,7 @@ How the key is handled:
 - Every request has a time limit; if Google is slow or unreachable the creature simply uses a built-in phrase.
 - Models are configurable (default `gemini-flash-latest`, falling back to `gemini-2.5-flash` and `gemini-flash-lite-latest`). Names like `models/gemini-2.5-flash` work too; anything that is not a valid model id is ignored with a warning.
 
-What is sent to Google: the names of the two players involved, recent chat lines and the impersonated player's recent chat messages, to write each line in their style. Anyone can keep their chat out of it with `/fglurk chatlearning off`. Server owners can turn fake chat off entirely with `impersonateInChat = false`. Voice snippets are never sent anywhere.
+What is sent to Google: the names of the two players involved, recent chat lines and the impersonated player's recent chat messages, to write each line in their style. Anyone can keep their chat out of it with `/fglurk chatlearning off`. Server owners can turn fake chat off entirely with `impersonateInChat = false`. Voice snippets are never sent anywhere. With voice cloning turned on (its own opt-in), the two recordings made for it are sent to Google once, and the lines it speaks in that voice are sent to Google as text.
 
 ## The secure folder
 
@@ -429,7 +445,7 @@ What it learns about play style (movement habits, recent chat lines, your dog's 
 ## Installing
 
 1. Install **Minecraft Forge 1.20.1** (47.x).
-2. Put `FogLurker-1.7.6.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
+2. Put `FogLurker-1.8.0.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
 3. Optional, for voices: install **Simple Voice Chat** for Forge 1.20.1 on the server and every client.
 
 ## Configuration
@@ -466,12 +482,14 @@ What it learns about play style (movement habits, recent chat lines, your dog's 
 | `voice.recordChance` | 0.35 | |
 | `voice.voiceDistance` | 32 | |
 | `voice.showVoiceNoticeOnJoin` | true | |
+| `voice.voiceCloning` | true | Players may turn on voice cloning (each still has to record the consent sentence) |
+| `voice.voiceCloneModel` | gemini-3.8-flash-tts | The Gemini text-to-speech model that makes and speaks voice copies |
 
 `config/foglurker-client.toml`: `fogEffects` (the fog), `screenEffects` (shake and vignette), `fogOverlay` (also draw the fog as a see-through layer over the screen when nothing else can show it, for example with a shader pack; on by default), `fogParticles` (the drifting wisps of mist; on by default). `/foglurker debugeverything` checks whether the world fog is working on your game.
 
 ## Versioning
 
-Jars are named `FogLurker-<version>.<features>.<patch>.jar`, for example `FogLurker-1.7.6.jar`:
+Jars are named `FogLurker-<version>.<features>.<patch>.jar`, for example `FogLurker-1.8.0.jar`:
 - **version** (the first number) is 1;
 - **features** goes up by one whenever something new is added (and patch starts again at 0);
 - **patch** goes up by one for every release that only fixes bugs.
@@ -483,7 +501,7 @@ The number lives in `mod_version` in `gradle.properties`.
 Requires Java 17.
 
 ```bash
-./gradlew build               # -> build/libs/FogLurker-1.7.6.jar
+./gradlew build               # -> build/libs/FogLurker-1.8.0.jar
 ./gradlew runGameTestServer   # boots a real server and runs the in-game tests
 ```
 

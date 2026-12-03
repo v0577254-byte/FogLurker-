@@ -14,6 +14,7 @@ import com.foglurker.network.ScarePacket;
 import com.foglurker.registry.ModSounds;
 import com.foglurker.voice.AudioFx;
 import com.foglurker.voice.VoiceBridge;
+import com.foglurker.voice.VoiceClone;
 import com.foglurker.world.FogLurkerSavedData;
 import com.foglurker.registry.ModTags;
 import net.minecraft.core.BlockPos;
@@ -75,7 +76,12 @@ public final class LurkerBrain {
          * Half the time it means it. The other half: "just kidding", "RUN!", a 5 second head start, and
          * one bite kills. Get away and it leaves you alone for 15 minutes.
          */
-        NIGHT_MEETING
+        NIGHT_MEETING,
+        /**
+         * Out wandering, far from home: a pillager patrol on the move. One of them is the creature, the others its
+         * puppets, which fall apart into fog when it sheds its skin (see Puppets).
+         */
+        PATROL
     }
 
     public enum Phase {
@@ -286,7 +292,15 @@ public final class LurkerBrain {
         }
     }
 
+    /** Among the mobs (shambling with the zombies at night, or walking with a pillager patrol): it acts as one. */
+    private boolean withTheMobs() {
+        return enc.mode() == Mode.ZOMBIE || enc.mode() == Mode.PATROL;
+    }
+
     private void setPhase(Phase p) {
+        if (p == Phase.TRANSFORM && enc.mode() == Mode.PATROL) {
+            Puppets.dismiss(level(), mob); // it sheds its skin: the rest of the patrol was never real
+        }
         phase = p;
         phaseAge = 0;
         mob.setFlag(FogLurkerEntity.FLAG_GRAZING, false); // a sheep never keeps its head down into the next phase
@@ -448,7 +462,7 @@ public final class LurkerBrain {
         fog(t, QUIET); // no extra fog: the fog that is always there hides it, so nothing gives it away
         // (Not for the shapes that keep their distance or wander on purpose: for them standing off is not being stuck.
         // Their 90 seconds still run out.)
-        if (!(enc.mode() == Mode.ZOMBIE && keepsItsDistance(mob.getDisguise()))) {
+        if (!(withTheMobs() && keepsItsDistance(mob.getDisguise()))) {
             watchProgress(t, dist);
         }
         if (ended) {
@@ -456,10 +470,10 @@ public final class LurkerBrain {
         }
         double speed = switch (enc.mode()) {
             case DOG -> speedFor(5.0);
-            case ZOMBIE -> speedFor(2.3);
+            case ZOMBIE, PATROL -> speedFor(2.3);
             default -> sprintPref ? speedFor(5.6) : speedFor(4.3);
         };
-        if (enc.mode() == Mode.ZOMBIE) {
+        if (withTheMobs()) {
             hostile(t, dist);
             if (phase != Phase.STALK || ended) {
                 return; // it revealed itself (or left) the way that mob would
@@ -467,7 +481,7 @@ public final class LurkerBrain {
         } else {
             goTo(t, speed);
         }
-        if (enc.mode() == Mode.ZOMBIE) {
+        if (withTheMobs()) {
             Disguise shape = mob.getDisguise();
             if (shape == Disguise.ENDERMAN || shape == Disguise.CREEPER) {
                 if (phaseAge > 20 * 90) {
@@ -1582,6 +1596,7 @@ public final class LurkerBrain {
             return;
         }
         ended = true;
+        Puppets.dismiss(level(), mob);
         LurkerDirector.noteLeft(targetId()); // at once: a flop lies there a moment, and nothing else may roll onto them
         if (meetingChase) {
             ServerPlayer survivor = target();
@@ -1761,6 +1776,7 @@ public final class LurkerBrain {
             return;
         }
         ended = true;
+        Puppets.dismiss(level(), mob);
         VoiceBridge.stop(mob);
         if (breaking != null) {
             level().destroyBlockProgress(mob.getId(), breaking, -1);
@@ -2126,10 +2142,23 @@ public final class LurkerBrain {
             return;
         }
         nextVoiceAt = age + 200 + random.nextInt(240);
+        // With a copy of their voice it can say new things too, not only what they once said.
+        if (style != AudioFx.Style.DEMONIC && VoiceClone.has(owner) && random.nextFloat() < 0.45F) {
+            ServerPlayer t = target();
+            String name = t == null ? "" : t.getGameProfile().getName();
+            String line = SPOKEN_LURES[random.nextInt(SPOKEN_LURES.length)].replace("{t}", name).replace("  ", " ").strip();
+            if (VoiceClone.say(mob, owner, line, style)) {
+                return;
+            }
+        }
         if (VoiceBridge.canSpeakAs(owner)) {
             VoiceBridge.speak(mob, owner, style, splice);
         }
     }
+
+    /** Short things it says out loud in a copied voice ({t}: whoever it is talking to). */
+    private static final String[] SPOKEN_LURES = {"hey {t}", "{t}?", "over here", "come here", "{t}, come here",
+            "wait up", "can you hear me?", "follow me", "this way", "i found something", "come look at this", "{t}, over here"};
 
     /** The victim it last switched away from, and when: it does not choose to switch straight back for a minute
      * (if the one it switched to disappears, it does go back to its first victim). */
@@ -2193,6 +2222,13 @@ public final class LurkerBrain {
             server().getPlayerList().broadcastSystemMessage(line, false);
         } else {
             t.sendSystemMessage(line);
+        }
+        // With a copy of their voice, it often says it out loud too, as if they had said it in voice chat.
+        UUID voice = enc.copiedId();
+        if (voice != null && VoiceClone.has(voice) && random.nextFloat() < 0.6F
+                && mob.distanceToSqr(t) < Math.pow(FogLurkerConfig.COMMON.voiceDistance.get(), 2)
+                && VoiceClone.say(mob, voice, text, AudioFx.Style.NATURAL)) {
+            nextVoiceAt = age + 200 + random.nextInt(240);
         }
         // Remembered as context for the next line, unless the copied player keeps their chat out of it.
         PlayerBehaviorProfile copiedProf = enc.copiedId() == null ? null : savedData().profileOrNull(enc.copiedId());

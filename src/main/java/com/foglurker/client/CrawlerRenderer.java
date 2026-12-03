@@ -35,6 +35,19 @@ public class CrawlerRenderer extends LivingEntityRenderer<FogLurkerEntity, Crawl
         pose.scale(1.05F, 1.05F, 1.05F);
     }
 
+    /** On a wall it turns to face up it (90 degrees); against a ceiling it hangs upside down (180). */
+    @Override
+    protected void setupRotations(FogLurkerEntity entity, PoseStack pose, float ageInTicks, float bodyYaw, float partialTick) {
+        super.setupRotations(entity, pose, ageInTicks, bodyYaw, partialTick);
+        float cling = entity.clingAngle(partialTick);
+        if (cling > 0.01F) {
+            float pivot = entity.getBbHeight() * 0.5F;
+            pose.translate(0, pivot, 0);
+            pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(cling)); // (the model is drawn mirrored after this: + turns it up the wall)
+            pose.translate(0, -pivot, 0);
+        }
+    }
+
     @Override
     protected boolean isShaking(FogLurkerEntity entity) {
         return entity.isTransforming();

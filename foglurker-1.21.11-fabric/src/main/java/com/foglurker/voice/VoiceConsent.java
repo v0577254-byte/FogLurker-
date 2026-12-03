@@ -468,11 +468,13 @@ public final class VoiceConsent {
                 LAST_SEEN.clear();
                 save(true);
             }
+            VoiceClone.forgetEveryone();
             return SnippetStore.deleteEveryone();
         }
         OPTED_IN.clear();
         LAST_SEEN.clear();
         save(true);
+        VoiceClone.forgetEveryone();
         return SnippetStore.deleteEveryone();
     }
 
@@ -498,6 +500,7 @@ public final class VoiceConsent {
                 save(true);
             }
             VoiceBridge.forget(player);
+            VoiceClone.forget(player); // (their voice copy goes too, here and at Google)
             return SnippetStore.deleteAll(player);
         }
         // (Only written to disk when it changes anything: repeating /fglurk optout cannot keep the server busy writing.)
@@ -511,6 +514,7 @@ public final class VoiceConsent {
         } finally {
             // Even if writing the list failed unexpectedly, recording stops and the clips go now.
             VoiceBridge.forget(player);
+            VoiceClone.forget(player); // (their voice copy goes too, here and at Google)
             deleted = SnippetStore.deleteAll(player);
         }
         return deleted;

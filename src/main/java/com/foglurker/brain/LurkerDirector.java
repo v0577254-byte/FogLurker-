@@ -96,6 +96,8 @@ public final class LurkerDirector {
             safely("voice clean-up", () -> com.foglurker.voice.VoiceRetention.heartbeat(System.currentTimeMillis(), online));
         }
         ACTIVE.removeIf(Entity::isRemoved);
+        safely("puppets", () -> server.getAllLevels().forEach(l -> Puppets.sweep(l, server.getTickCount())));
+        safely("voice copies", () -> com.foglurker.voice.VoiceClone.tick(server));
         if (naturalSpawnsPaused || !data.naturalSpawning() || data.inGrace() || isResting(server) || !rollsRunning(server)) {
             return; // busy with everyone it could go after: the clock waits
         }
@@ -155,6 +157,7 @@ public final class LurkerDirector {
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         ACTIVE.clear();
+        com.foglurker.voice.VoiceClone.onServerStopped();
         LAST_VISIT.clear();
         LEFT_ALONE_UNTIL.clear();
         FEAR_UNTIL.clear();
@@ -604,6 +607,9 @@ public final class LurkerDirector {
         lurker.begin(enc);
         level.addFreshEntity(lurker);
         ACTIVE.add(lurker);
+        if (enc.mode() == LurkerBrain.Mode.PATROL) {
+            Puppets.spawnPatrol(level, lurker, target, r);
+        }
         data.countEncounter();
         FogLurkerMod.LOGGER.debug("Fog Lurker appeared near {} as {} ({}, attack={})",
                 target.getGameProfile().getName(), enc.disguise().id(), enc.mode(), enc.willAttack());
@@ -675,6 +681,9 @@ public final class LurkerDirector {
         lurker.begin(enc);
         level.addFreshEntity(lurker);
         ACTIVE.add(lurker);
+        if (enc.mode() == LurkerBrain.Mode.PATROL) {
+            Puppets.spawnPatrol(level, lurker, target, level.getRandom());
+        }
         FogLurkerSavedData.get(target.server).countEncounter();
         return lurker;
     }
@@ -763,6 +772,10 @@ public final class LurkerDirector {
                 if (biome.is(BiomeTags.IS_MOUNTAIN)) {
                     options.add(new Option(LurkerBrain.Mode.HERD, Disguise.GOAT, 6));
                 }
+                if (wanderingFar(level, target, targetProfile)) {
+                    // Out wandering, far from home and from villages: a pillager patrol on the move. Only one is real.
+                    options.add(new Option(LurkerBrain.Mode.PATROL, Disguise.PILLAGER, PATROL_WEIGHT));
+                }
                 boolean dark = level.isNight() || level.getBrightness(LightLayer.SKY, target.blockPosition()) < 6;
                 if (dark) {
                     options.add(new Option(LurkerBrain.Mode.ZOMBIE, darkShape(level, target.blockPosition(), r), 12));
@@ -812,6 +825,41 @@ public final class LurkerDirector {
         }
         return new Encounter(target.getUUID(), pick.mode(), pick.disguise(), copiedId, copiedName, willAttack, diff,
                 variant, dogName);
+    }
+
+    /** How likely a pillager patrol is, among the other shapes (when out wandering). */
+    static final int PATROL_WEIGHT = 7;
+
+    /**
+     * Out on the surface, far from home (or with no home known) and not in a village, in a world where pillagers
+     * can be (not Peaceful): where a pillager patrol would come across you.
+     */
+    static boolean wanderingFar(ServerLevel level, ServerPlayer target, PlayerBehaviorProfile prof) {
+        if (level.getDifficulty() == Difficulty.PEACEFUL || level.dimension() != net.minecraft.world.level.Level.OVERWORLD
+                || level.isVillage(target.blockPosition())) {
+            return false;
+        }
+        if (prof.isNearHome(level.dimension().location().toString(), target.blockPosition(), 96)) {
+            return false;
+        }
+        return SpotFinder.placeOf(level, target, null) == SpotFinder.Place.SURFACE;
+    }
+
+    /** /foglurker force patrol: a pillager patrol walks up to them now, one of them the creature. */
+    @Nullable
+    public static FogLurkerEntity spawnPatrol(ServerPlayer target) {
+        ServerLevel level = target.serverLevel();
+        FogLurkerSavedData data = FogLurkerSavedData.get(target.server);
+        RandomSource r = level.getRandom();
+        boolean attack = level.getDifficulty() != Difficulty.PEACEFUL
+                && r.nextDouble() < attackChance(data.difficulty(), data.profile(target.getUUID()), target);
+        Encounter enc = new Encounter(target.getUUID(), LurkerBrain.Mode.PATROL, Disguise.PILLAGER, null, null, attack,
+                data.difficulty(), 0, null);
+        Vec3 pos = pickSpot(level, target, enc, r);
+        if (pos == null || !SpotFinder.isDry(level, BlockPos.containing(pos))) {
+            return null;
+        }
+        return place(level, target, pos, enc);
     }
 
     private static LurkerBrain.Mode modeFor(Disguise d, boolean hasFriend) {
@@ -939,7 +987,8 @@ public final class LurkerDirector {
         for (Mob m : mobs) {
             Disguise d = Disguise.of(m);
             // (a villager only counts in a village: a copy of one never turns up out in the woods)
-            if (d != null && d != Disguise.DOG && d.isPassive() && (d != Disguise.VILLAGER || level.isVillage(m.blockPosition()))) {
+            boolean villager = d == Disguise.VILLAGER || d == Disguise.BABY_VILLAGER;
+            if (d != null && d != Disguise.DOG && d.isPassive() && (!villager || level.isVillage(m.blockPosition()))) {
                 counts[d.ordinal()]++;
             }
         }
@@ -1001,6 +1050,10 @@ public final class LurkerDirector {
             }
             case ZOMBIE -> {
                 return SpotFinder.findSpawn(level, target, 18, 30, null, true, false, r);
+            }
+            case PATROL -> {
+                // A patrol coming over the rise: far enough to be seen walking up, unseen when it appears.
+                return SpotFinder.findSpawn(level, target, 26, 40, null, true, false, r);
             }
             case WATCHER -> {
                 if (com.foglurker.world.FogStructures.highInLookout(level, target.blockPosition())) {

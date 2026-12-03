@@ -14,6 +14,9 @@ public final class VoiceBridge {
         /** Plays one of {@code voiceOwner}'s stolen snippets from {@code source}'s position. */
         boolean speak(Entity source, UUID voiceOwner, AudioFx.Style style, boolean splice);
 
+        /** Plays ready-made speech (48 kHz) in {@code voiceOwner}'s copied voice from {@code source}'s position. */
+        boolean speakPcm(Entity source, UUID voiceOwner, short[] pcm, AudioFx.Style style);
+
         void stop(Entity source);
 
         void forget(UUID player);
@@ -56,6 +59,14 @@ public final class VoiceBridge {
             return false;
         }
         return b.speak(source, voiceOwner, style, splice);
+    }
+
+    public static boolean speakPcm(Entity source, UUID voiceOwner, short[] pcm, AudioFx.Style style) {
+        Backend b = backend;
+        if (b == null || !VoiceConsent.isOptedIn(voiceOwner)) {
+            return false;
+        }
+        return b.speakPcm(source, voiceOwner, pcm, style);
     }
 
     public static void stop(Entity source) {

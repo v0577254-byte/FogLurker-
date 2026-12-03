@@ -8,6 +8,22 @@ opt-in voice snippets. Every command and config option works the same; see the m
 The same mod as the 1.21.11 Fabric beta (`../foglurker-1.21.11-fabric`), for Minecraft 1.21.1, where many
 modpacks are. Use the jar that matches your Minecraft version.
 
+## New in 0.5.0 (same as Forge 1.8.0)
+
+- **Voice cloning** (a second opt-in, `/fglurk voiceclone`): a player reads Google's consent sentence in voice chat and
+  talks for about 15 seconds; with the server's Gemini key (paid tier) Google makes a copy of their voice, and a copy
+  of them can then say new things out loud in it. `/fglurk voiceclone off` (or `/fglurk optout`) deletes it here and
+  at Google. See the main README.
+- **A pillager patrol**: out wandering far from home and villages, it can come as a patrol of 3 to 5 pillagers. Only
+  one is real; the rest are puppets that drop nothing and fall apart into fog when it sheds its skin
+  (`/foglurker force patrol`).
+- **Baby villagers**: it can copy a village child too (`/foglurker spawn baby_villager`).
+- **Climbing**: in its real shape it turns onto the wall it climbs, and hangs upside down under a ceiling.
+- **It digs itself away**: spotted in its real shape it claws at the ground and sinks into it, instead of flopping
+  flat. It never breaks a block doing it.
+- **Chat learning**: it learns how each player greets people and how they answered things, their shorthand ("idk",
+  "rn"), their laugh and stretched words, and uses them when it copies them.
+
 ## New in 0.4.0 to 0.4.2 (same as Forge 1.7.4 to 1.7.6)
 
 - **Armour of the Fog**: helmet, chestplate, leggings and boots made at a smithing table from netherite (or diamond)

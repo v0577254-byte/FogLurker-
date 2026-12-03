@@ -49,6 +49,9 @@ public final class ModEvents {
                 LurkerDirector.onRemoved(l);
             }
         });
+        // A puppet pillager killed: no body, no loot, no experience. It just comes apart.
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DEATH.register(
+                (entity, source, amount) -> com.foglurker.brain.Puppets.allowDeath(entity));
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             LurkerDirector.onServerTick(server);
             AfkTracker.onServerTick(server);

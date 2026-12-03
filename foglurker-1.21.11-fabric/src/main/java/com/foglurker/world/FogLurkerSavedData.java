@@ -262,7 +262,7 @@ public final class FogLurkerSavedData extends SavedData {
         });
         if (!keepChat) {
             // learnChat off means nothing typed is kept: lines stored before it was switched off go too.
-            profiles.values().forEach(p -> p.chatSamples.clear());
+            profiles.values().forEach(PlayerBehaviorProfile::forgetChat);
         }
         if (difficulty != null) {
             tag.putString("difficulty", difficulty.id());

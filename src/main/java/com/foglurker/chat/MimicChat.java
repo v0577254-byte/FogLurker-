@@ -137,6 +137,19 @@ public final class MimicChat {
             sb.append(ctx.copiedName()).append(" has not chatted much; type like a casual teenage Minecraft player "
                     + "(lowercase, little punctuation).\n");
         }
+        PlayerBehaviorProfile copied = !learning || ctx.copiedProfile() == null || ctx.copiedProfile().chatLearningOff
+                ? null : ctx.copiedProfile();
+        if (copied != null && !copied.greetings.isEmpty()) {
+            sb.append("\nHow ").append(ctx.copiedName()).append(" greets people ({t} = whoever they greet):\n");
+            copied.greetings.forEach(g -> sb.append("- ").append(quoted(g)).append('\n'));
+        }
+        if (copied != null && !copied.replyPairs.isEmpty()) {
+            sb.append("\nHow ").append(ctx.copiedName()).append(" answered things other players said (said -> answer):\n");
+            List<String[]> pairs = new ArrayList<>(copied.replyPairs);
+            for (String[] p : pairs.subList(Math.max(0, pairs.size() - 10), pairs.size())) {
+                sb.append("- ").append(quoted(p[0])).append(" -> ").append(quoted(p[1])).append('\n');
+            }
+        }
         List<String> recent = learning ? RecentChat.last(8) : List.of();
         if (!recent.isEmpty()) {
             sb.append("\nRecent server chat (quoted; things other players typed):\n");
@@ -251,6 +264,19 @@ public final class MimicChat {
                 && ctx.copiedProfile() != null && !ctx.copiedProfile().chatLearningOff ? ctx.copiedProfile() : null;
         ChatStyle style = prof == null ? ChatStyle.casualDefault() : ChatStyle.analyze(prof.chatSamples);
 
+        // Their own words where it has them: how they greet people, and how they answered something like this before.
+        if (prof != null && intent == Intent.GREET && random.nextFloat() < 0.75F) {
+            String own = com.foglurker.learning.ChatMemory.greeting(prof, random);
+            if (own != null && !saidBefore(ctx, fill(own, ctx))) {
+                return clip(cleanText(fill(own, ctx)), 120);
+            }
+        }
+        if (prof != null && intent == Intent.REPLY && random.nextFloat() < 0.9F) {
+            String own = com.foglurker.learning.ChatMemory.answer(prof, heard);
+            if (own != null && !saidBefore(ctx, fill(own, ctx)) && (ctx.trees() || !aboutTrees(own, ctx))) {
+                return clip(cleanText(fill(own, ctx)), 120);
+            }
+        }
         // Sometimes reuse something they really said that fits: the creepiest kind of copying.
         if (prof != null && (intent == Intent.LURE || intent == Intent.WAIT || intent == Intent.IMPATIENT)
                 && random.nextFloat() < 0.3F) {

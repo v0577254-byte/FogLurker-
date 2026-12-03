@@ -74,6 +74,10 @@ public final class ClientShowcase {
             snowScene(mc, server);
             return;
         }
+        if ("climbdig".equals(System.getProperty("foglurker.scene"))) {
+            climbDigScene(mc, server);
+            return;
+        }
         if ("bunkerdoor".equals(System.getProperty("foglurker.scene"))) {
             bunkerDoorScene(mc, server);
             return;
@@ -772,6 +776,80 @@ public final class ClientShowcase {
             case 420 -> mc.stop();
             default -> {
             }
+        }
+    }
+
+    private static FogLurkerEntity climber;
+
+    /** Its real shape turned onto a wall, then upside down under a ceiling, then digging itself into the ground. */
+    private static void climbDigScene(Minecraft mc, MinecraftServer server) {
+        switch (ticks) {
+            case 40 -> {
+                mc.options.hideGui = true;
+                server.execute(() -> {
+                    ServerPlayer p = sp(server);
+                    ServerLevel level = p.serverLevel();
+                    level.setDayTime(6000);
+                    p.setGameMode(GameType.SPECTATOR);
+                    stageX = p.getBlockX();
+                    stageZ = p.getBlockZ();
+                    stageY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, stageX, stageZ);
+                    for (BlockPos b : BlockPos.betweenClosed(stageX - 6, stageY - 1, stageZ - 2, stageX + 6, stageY + 8, stageZ + 10)) {
+                        level.setBlock(b, b.getY() == stageY - 1 ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
+                    }
+                    // A stone wall to climb (north side), with a ceiling jutting out from its top.
+                    for (BlockPos b : BlockPos.betweenClosed(stageX - 3, stageY, stageZ + 7, stageX + 3, stageY + 5, stageZ + 7)) {
+                        level.setBlock(b, Blocks.STONE.defaultBlockState(), 2);
+                    }
+                    for (BlockPos b : BlockPos.betweenClosed(stageX - 3, stageY + 5, stageZ + 4, stageX + 3, stageY + 5, stageZ + 6)) {
+                        level.setBlock(b, Blocks.STONE.defaultBlockState(), 2);
+                    }
+                    climber = ModEntities.FOG_LURKER.get().create(level);
+                    climber.setNoAi(true);
+                    climber.setNoGravity(true);
+                    climber.moveTo(stageX - 1.5, stageY + 1.6, stageZ + 6.4, 0F, 0F); // facing the wall (north = +z here)
+                    climber.setYBodyRot(0F);
+                    climber.setYHeadRot(0F);
+                    level.addFreshEntity(climber);
+                    p.teleportTo(level, stageX + 4.5, stageY + 2.5, stageZ + 1.5, 35F, 10F);
+                });
+            }
+            case 60 -> setClientCling(mc, FogLurkerEntity.CLING_WALL);
+            case 90 -> shot(mc, "foglurker_climb_wall.png");
+            case 95 -> server.execute(() -> climber.moveTo(stageX + 1.5, stageY + 4.1 - 1.3, stageZ + 5.0, 0F, 0F));
+            case 100 -> setClientCling(mc, FogLurkerEntity.CLING_CEILING);
+            case 130 -> shot(mc, "foglurker_climb_ceiling.png");
+            case 135 -> {
+                setClientCling(mc, FogLurkerEntity.CLING_NONE);
+                server.execute(() -> {
+                    climber.setNoGravity(false);
+                    climber.moveTo(stageX + 0.5, stageY, stageZ + 3.5, 160F, 0F);
+                    climber.setYBodyRot(160F);
+                });
+            }
+            case 160 -> server.execute(() -> climber.beginFlop());
+            case 172 -> shot(mc, "foglurker_dig_1.png");
+            case 186 -> shot(mc, "foglurker_dig_2.png");
+            case 200 -> mc.stop();
+            default -> {
+            }
+        }
+    }
+
+    /** (Showcase only) what the client thinks it clings to: the server's own value never changes in this scene. */
+    @SuppressWarnings("unchecked")
+    private static void setClientCling(Minecraft mc, byte cling) {
+        try {
+            var f = FogLurkerEntity.class.getDeclaredField("DATA_CLING");
+            f.setAccessible(true);
+            var key = (net.minecraft.network.syncher.EntityDataAccessor<Byte>) f.get(null);
+            for (var e : mc.level.entitiesForRendering()) {
+                if (e instanceof FogLurkerEntity l) {
+                    l.getEntityData().set(key, cling);
+                }
+            }
+        } catch (ReflectiveOperationException e) {
+            FogLurkerMod.LOGGER.warn("Showcase: could not set the cling state: {}", e.toString());
         }
     }
 

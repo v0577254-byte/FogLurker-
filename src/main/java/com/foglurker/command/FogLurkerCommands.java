@@ -120,6 +120,10 @@ public final class FogLurkerCommands {
                                 .executes(cheats(ctx -> forceSleepParalysis(ctx, ctx.getSource().getPlayerOrException())))
                                 .then(Commands.argument("target", EntityArgument.player())
                                         .executes(cheats(ctx -> forceSleepParalysis(ctx, EntityArgument.getPlayer(ctx, "target"))))))
+                        .then(Commands.literal("patrol")
+                                .executes(cheats(ctx -> forcePatrol(ctx, ctx.getSource().getPlayerOrException())))
+                                .then(Commands.argument("target", EntityArgument.player())
+                                        .executes(cheats(ctx -> forcePatrol(ctx, EntityArgument.getPlayer(ctx, "target"))))))
                         .then(Commands.literal("sleep-words")
                                 .executes(cheats(ctx -> forceSleepWords(ctx, ctx.getSource().getPlayerOrException())))
                                 .then(Commands.argument("target", EntityArgument.player())
@@ -317,6 +321,22 @@ public final class FogLurkerCommands {
         return 1;
     }
 
+    /** A pillager patrol walks up to them now: one of them is the creature, the rest its puppets. */
+    private static int forcePatrol(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
+        if (refuseAfk(ctx.getSource(), target)) {
+            return 0;
+        }
+        FogLurkerEntity lurker = LurkerDirector.spawnPatrol(target);
+        if (lurker == null) {
+            ctx.getSource().sendFailure(Component.literal("Nowhere dry for a patrol to appear near " + target.getGameProfile().getName() + "."));
+            return 0;
+        }
+        int puppets = com.foglurker.brain.Puppets.of(target.serverLevel(), lurker).size();
+        reply(ctx.getSource(), Component.literal("A pillager patrol of " + (puppets + 1) + " is heading for " + target.getGameProfile().getName()
+                + " (" + Math.round(lurker.distanceTo(target)) + " blocks away). Only one of them is real.").withStyle(ChatFormatting.GRAY));
+        return 1;
+    }
+
     /** The next time they go to sleep, the rare red words (see SleepParalysis). */
     private static int forceSleepWords(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
         com.foglurker.world.SleepParalysis.forceWords(target);
@@ -370,6 +390,12 @@ public final class FogLurkerCommands {
                                 .then(Commands.literal("accept").executes(FogLurkerCommands::acceptTerms))
                                 .then(Commands.literal("decline").executes(FogLurkerCommands::declineTerms)))
                         .then(Commands.literal("status").executes(FogLurkerCommands::voiceStatus)))
+                .then(Commands.literal("voiceclone")
+                        .executes(FogLurkerCommands::cloneTerms)
+                        .then(Commands.literal("record").executes(FogLurkerCommands::cloneRecord))
+                        .then(Commands.literal("cancel").executes(FogLurkerCommands::cloneCancel))
+                        .then(Commands.literal("off").executes(FogLurkerCommands::cloneOff))
+                        .then(Commands.literal("status").executes(FogLurkerCommands::cloneStatus)))
                 .then(Commands.literal("optin").executes(FogLurkerCommands::optIn))
                 .then(Commands.literal("optout").executes(FogLurkerCommands::optOut))
                 .then(Commands.literal("chatlearning")
@@ -408,7 +434,7 @@ public final class FogLurkerCommands {
         } else {
             int forgotten = profile.chatSamples.size();
             profile.chatLearningOff = true;
-            profile.chatSamples.clear();
+            profile.forgetChat();
             com.foglurker.learning.RecentChat.forget(p.getGameProfile().getName());
             p.sendSystemMessage(PREFIX.copy().append(Component.literal("It will no longer learn from your chat on this world/server. Forgot "
                     + forgotten + " message" + (forgotten == 1 ? "" : "s") + " it had kept.").withStyle(ChatFormatting.GRAY)));
@@ -953,6 +979,65 @@ public final class FogLurkerCommands {
                 : "Simple Voice Chat: running, but your game is not connected to it, so nothing of your voice can be recorded")
                 .withStyle(ChatFormatting.DARK_GRAY));
         return in ? 1 : 0;
+    }
+
+    // ------------------------------------------------------------------ /fglurk voiceclone
+
+    private static int cloneTerms(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer p = ctx.getSource().getPlayerOrException();
+        p.sendSystemMessage(PREFIX.copy().append(Component.literal("Voice cloning").withStyle(ChatFormatting.GOLD)));
+        p.sendSystemMessage(Component.literal(com.foglurker.voice.VoiceClone.TERMS).withStyle(ChatFormatting.WHITE));
+        p.sendSystemMessage(Component.literal("To agree, click [RECORD], then hold your voice chat key and read this sentence aloud:")
+                .withStyle(ChatFormatting.GRAY));
+        p.sendSystemMessage(Component.literal("\"" + com.foglurker.voice.VoiceClone.CONSENT + "\"").withStyle(ChatFormatting.YELLOW));
+        p.sendSystemMessage(Component.literal("Then talk normally for about 15 seconds. Google checks that both recordings are the same "
+                + "person reading that sentence.").withStyle(ChatFormatting.GRAY));
+        p.sendSystemMessage(Component.empty()
+                .append(button("[RECORD]", ChatFormatting.GREEN, "/fglurk voiceclone record", "I am 18 or older, it is my voice, and I agree"))
+                .append(Component.literal("   "))
+                .append(button("[NO]", ChatFormatting.RED, "/fglurk voiceclone cancel", "No thanks")));
+        return 1;
+    }
+
+    private static int cloneRecord(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer p = ctx.getSource().getPlayerOrException();
+        String problem = com.foglurker.voice.VoiceClone.start(p);
+        if (problem != null) {
+            ctx.getSource().sendFailure(Component.literal(problem));
+            return 0;
+        }
+        p.sendSystemMessage(PREFIX.copy().append(Component.literal("Listening. Hold your voice chat key and read:").withStyle(ChatFormatting.GREEN)));
+        p.sendSystemMessage(Component.literal("\"" + com.foglurker.voice.VoiceClone.CONSENT + "\"").withStyle(ChatFormatting.YELLOW));
+        p.sendSystemMessage(Component.literal("(Changed your mind? ").withStyle(ChatFormatting.DARK_GRAY)
+                .append(suggest("/fglurk voiceclone cancel")).append(Component.literal(")").withStyle(ChatFormatting.DARK_GRAY)));
+        return 1;
+    }
+
+    private static int cloneCancel(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer p = ctx.getSource().getPlayerOrException();
+        boolean was = com.foglurker.voice.VoiceClone.cancel(p.getUUID());
+        p.sendSystemMessage(PREFIX.copy().append(Component.literal(was ? "Stopped. Nothing was sent or kept."
+                : "Nothing is being recorded. Nothing of your voice was sent.").withStyle(ChatFormatting.GRAY)));
+        return 1;
+    }
+
+    private static int cloneOff(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer p = ctx.getSource().getPlayerOrException();
+        boolean had = com.foglurker.voice.VoiceClone.forget(p.getUUID());
+        p.sendSystemMessage(PREFIX.copy().append(Component.literal(had
+                ? "Voice cloning is off. Your voice copy was deleted here and is being deleted at Google."
+                : "You have no voice copy. Nothing to delete.").withStyle(ChatFormatting.GRAY)));
+        return 1;
+    }
+
+    private static int cloneStatus(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer p = ctx.getSource().getPlayerOrException();
+        var id = p.getUUID();
+        String state = com.foglurker.voice.VoiceClone.isRecording(id) ? "Recording for your voice copy right now."
+                : com.foglurker.voice.VoiceClone.has(id) ? "On: it can say new things in your voice. Turn it off with /fglurk voiceclone off."
+                : "Off: it can only replay snippets you opted in to (if any).";
+        p.sendSystemMessage(PREFIX.copy().append(Component.literal(state).withStyle(ChatFormatting.GRAY)));
+        return 1;
     }
 
     /** Clickable line used for the one-time join notice. */

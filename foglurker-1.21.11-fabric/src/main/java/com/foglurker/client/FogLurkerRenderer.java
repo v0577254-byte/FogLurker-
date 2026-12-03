@@ -28,6 +28,8 @@ public class FogLurkerRenderer extends EntityRenderer<FogLurkerEntity, FogLurker
         float jitterX;
         float jitterZ;
         float flop;
+        float bodyYaw;
+        float age;
         /** A copied player's offset (lower when crouching), kept through the flicker so the body doesn't jump. */
         Vec3 offset = Vec3.ZERO;
     }
@@ -61,6 +63,8 @@ public class FogLurkerRenderer extends EntityRenderer<FogLurkerEntity, FogLurker
             state.jitterZ = 0F;
         }
         state.flop = lurker.flopProgress(partialTick);
+        state.bodyYaw = net.minecraft.util.Mth.rotLerp(partialTick, lurker.yBodyRotO, lurker.yBodyRot);
+        state.age = lurker.tickCount + partialTick;
         state.disguise = null;
         if (!showTrue) {
             LivingEntity dummy = DisguiseCache.get(lurker);
@@ -111,9 +115,17 @@ public class FogLurkerRenderer extends EntityRenderer<FogLurkerEntity, FogLurker
             pose.translate(state.jitterX, 0, state.jitterZ);
         }
         if (state.flop > 0F) {
-            // Flops flat like a pancake: squashed onto the ground and spread out.
-            float k = state.flop * state.flop * (3 - 2 * state.flop);
-            pose.scale(1F + 0.35F * k, 1F - 0.88F * k, 1F + 0.35F * k);
+            // It digs itself into the ground: nose down into the earth, scrabbling, sinking out of sight (the
+            // ground hides it as it goes under; the blocks themselves are never touched).
+            float bend = net.minecraft.util.Mth.clamp(state.flop / 0.2F, 0F, 1F);
+            float sink = net.minecraft.util.Mth.clamp((state.flop - 0.15F) / 0.85F, 0F, 1F);
+            sink = sink * sink * (3 - 2 * sink);
+            float scrabble = net.minecraft.util.Mth.sin(state.age * 2.4F) * 0.05F * (1F - sink);
+            pose.translate(0, -sink * 2.1F, 0); // (deep enough for all of it: its hitbox is already flat by now)
+            pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-state.bodyYaw));
+            pose.translate(scrabble, 0, 0);
+            pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(bend * 32F)); // head down, back end up
+            pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(state.bodyYaw));
         }
         if (state.disguise != null) {
             EntityRenderer<?, EntityRenderState> renderer =

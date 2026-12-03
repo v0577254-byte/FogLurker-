@@ -17,4 +17,6 @@ public class CrawlerRenderState extends LivingEntityRenderState {
     public boolean lying;
     /** Shaking while it changes shape. */
     public boolean transforming;
+    /** Turned onto a wall (90) or under a ceiling (180) while it climbs. */
+    public float cling;
 }

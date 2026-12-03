@@ -41,6 +41,7 @@ public class CrawlerRenderer extends LivingEntityRenderer<FogLurkerEntity, Crawl
         state.danceTime = state.dancing ? lurker.danceTime(partialTick) : 0F;
         state.lying = lurker.isLying();
         state.transforming = lurker.isTransforming();
+        state.cling = lurker.clingAngle(partialTick);
     }
 
     @Override
@@ -51,6 +52,18 @@ public class CrawlerRenderer extends LivingEntityRenderer<FogLurkerEntity, Crawl
     @Override
     protected void scale(CrawlerRenderState state, PoseStack pose) {
         pose.scale(1.05F, 1.05F, 1.05F);
+    }
+
+    /** On a wall it turns to face up it (90 degrees); against a ceiling it hangs upside down (180). */
+    @Override
+    protected void setupRotations(CrawlerRenderState state, PoseStack pose, float bodyRot, float scale) {
+        super.setupRotations(state, pose, bodyRot, scale);
+        if (state.cling > 0.01F) {
+            float pivot = state.boundingBoxHeight * 0.5F / scale;
+            pose.translate(0, pivot, 0);
+            pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(state.cling)); // (the model is drawn mirrored after this: + turns it up the wall)
+            pose.translate(0, -pivot, 0);
+        }
     }
 
     @Override

@@ -46,6 +46,12 @@ public final class PlayerBehaviorProfile {
     /** Held item id -> decayed score. */
     public final Map<String, Float> heldItems = new HashMap<>();
     public final Deque<String> chatSamples = new ArrayDeque<>();
+    /** How they greet people, in their own words ("yooo", "wassup {t}"): {t} is whoever they greeted. */
+    public final Deque<String> greetings = new ArrayDeque<>();
+    /** How they answered things: what someone said to them, and what they said back (names as {t}). */
+    public final Deque<String[]> replyPairs = new ArrayDeque<>();
+    public static final int MAX_GREETINGS = 12;
+    public static final int MAX_REPLY_PAIRS = 40;
 
     /** The player's dog (tamed wolf) as last seen. */
     public UUID dogUuid;
@@ -153,6 +159,36 @@ public final class PlayerBehaviorProfile {
         }
     }
 
+    public void addGreeting(String greeting) {
+        if (chatLearningOff || greeting == null || greeting.isBlank() || greeting.length() > 60) {
+            return;
+        }
+        greetings.remove(greeting); // (most recent last, no repeats)
+        greetings.addLast(greeting);
+        while (greetings.size() > MAX_GREETINGS) {
+            greetings.removeFirst();
+        }
+    }
+
+    public void addReplyPair(String said, String answer) {
+        if (chatLearningOff || said == null || answer == null || said.isBlank() || answer.isBlank()
+                || said.length() > 120 || answer.length() > 100) {
+            return;
+        }
+        replyPairs.removeIf(p -> p[0].equalsIgnoreCase(said)); // a newer answer to the same thing replaces the old
+        replyPairs.addLast(new String[]{said, answer});
+        while (replyPairs.size() > MAX_REPLY_PAIRS) {
+            replyPairs.removeFirst();
+        }
+    }
+
+    /** Everything learned from what they typed (opting out, or the server not keeping chat). */
+    public void forgetChat() {
+        chatSamples.clear();
+        greetings.clear();
+        replyPairs.clear();
+    }
+
     public void bumpHeldItem(String itemId, float weight) {
         heldItems.replaceAll((k, v) -> v * 0.995F);
         heldItems.merge(itemId, weight, Float::sum);
@@ -211,6 +247,17 @@ public final class PlayerBehaviorProfile {
             chat.add(StringTag.valueOf(s));
         }
         t.put("chat", chat);
+        ListTag greet = new ListTag();
+        greetings.forEach(g -> greet.add(StringTag.valueOf(g)));
+        t.put("greet", greet);
+        ListTag pairs = new ListTag();
+        for (String[] p : replyPairs) {
+            CompoundTag pair = new CompoundTag();
+            pair.putString("said", p[0]);
+            pair.putString("answer", p[1]);
+            pairs.add(pair);
+        }
+        t.put("pairs", pairs);
         if (dogUuid != null) {
             t.store("dog", net.minecraft.core.UUIDUtil.CODEC, dogUuid);
         }
@@ -278,6 +325,15 @@ public final class PlayerBehaviorProfile {
         }
         while (p.chatSamples.size() > MAX_CHAT_SAMPLES) {
             p.chatSamples.removeFirst();
+        }
+        ListTag greet = t.getListOrEmpty("greet");
+        for (int i = 0; i < greet.size(); i++) {
+            p.addGreeting(greet.getStringOr(i, "").strip());
+        }
+        ListTag pairs = t.getListOrEmpty("pairs");
+        for (int i = 0; i < pairs.size(); i++) {
+            CompoundTag pair = pairs.getCompoundOrEmpty(i);
+            p.addReplyPair(pair.getStringOr("said", "").strip(), pair.getStringOr("answer", "").strip());
         }
         p.heldItems.values().removeIf(v -> !Float.isFinite(v));
         while (p.heldItems.size() > MAX_ITEMS) {

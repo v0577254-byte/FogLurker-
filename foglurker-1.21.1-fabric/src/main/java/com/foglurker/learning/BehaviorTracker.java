@@ -33,6 +33,7 @@ public final class BehaviorTracker {
         WINDOWS.clear();
         CLICKED.clear();
         WATCHED.clear(); // mob ids and positions from this world mean nothing in the next one
+        ChatMemory.reset();
     }
     private static final Map<UUID, Watch> WATCHED = new HashMap<>();
 
@@ -299,10 +300,12 @@ public final class BehaviorTracker {
             if (w != null) {
                 w.chats++;
             }
-            if (FogLurkerConfig.COMMON.learnChat.get() && !optedOut) {
+            boolean learnable = FogLurkerConfig.COMMON.learnChat.get() && !optedOut;
+            if (learnable) {
                 data.profile(p.getUUID()).addChat(text);
                 data.setDirty();
             }
+            ChatMemory.onChat(p.server, p, text, learnable, learnable ? data.profile(p.getUUID()) : null);
             LurkerDirector.onPlayerChat(p, text);
         });
     }

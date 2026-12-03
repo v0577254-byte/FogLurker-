@@ -70,7 +70,13 @@ public enum Disguise {
     WITCH("witch", EntityType.WITCH, 0.6F, 1.95F, Group.HOSTILE,
             SoundEvents.WITCH_AMBIENT, SoundEvents.WITCH_HURT, null),
     PILLAGER("pillager", EntityType.PILLAGER, 0.6F, 1.95F, Group.HOSTILE,
-            SoundEvents.PILLAGER_AMBIENT, SoundEvents.PILLAGER_HURT, null);
+            SoundEvents.PILLAGER_AMBIENT, SoundEvents.PILLAGER_HURT, null),
+    /**
+     * A village child running about. (Last in the list: shapes are saved by their place in it.) It looks for the
+     * real ones by type and age, see {@link #of}.
+     */
+    BABY_VILLAGER("baby_villager", EntityType.VILLAGER, 0.3F, 0.975F, Group.VILLAGER,
+            SoundEvents.VILLAGER_AMBIENT, SoundEvents.VILLAGER_HURT, null);
 
     /** What kind of thing a shape is: decides how it moves and which encounters can use it. */
     public enum Group {
@@ -202,6 +208,9 @@ public enum Disguise {
         }
         if (t == EntityType.TRADER_LLAMA) {
             return LLAMA;
+        }
+        if (t == EntityType.VILLAGER && e instanceof net.minecraft.world.entity.AgeableMob child && child.isBaby()) {
+            return BABY_VILLAGER;
         }
         for (Disguise d : values()) {
             if (d.renderType == t) {

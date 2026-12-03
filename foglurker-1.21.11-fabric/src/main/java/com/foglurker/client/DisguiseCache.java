@@ -161,7 +161,12 @@ public final class DisguiseCache {
     private static void dress(ClientLevel level, FogLurkerEntity lurker, LivingEntity living) {
         int v = lurker.getVariant();
         var biome = level.getBiome(lurker.blockPosition());
-        if (living instanceof net.minecraft.world.entity.npc.villager.Villager villager) {
+        if (living instanceof net.minecraft.world.entity.npc.villager.Villager villager && lurker.getDisguise() == Disguise.BABY_VILLAGER) {
+            villager.setBaby(true); // a village child: no job, dressed for the biome
+            villager.setVillagerData(villager.getVillagerData()
+                    .withType(level.registryAccess(), net.minecraft.world.entity.npc.villager.VillagerType.byBiome(biome))
+                    .withProfession(level.registryAccess(), net.minecraft.world.entity.npc.villager.VillagerProfession.NONE));
+        } else if (living instanceof net.minecraft.world.entity.npc.villager.Villager villager) {
             var job = Disguise.VILLAGER_JOBS[Math.floorMod(v, Disguise.VILLAGER_JOBS.length)];
             villager.setVillagerData(villager.getVillagerData()
                     .withType(level.registryAccess(), net.minecraft.world.entity.npc.villager.VillagerType.byBiome(biome))

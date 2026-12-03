@@ -69,6 +69,13 @@ public class FogLurkerEntity extends PathfinderMob {
     private static final EntityDataAccessor<Byte> DATA_FLAGS =
             SynchedEntityData.defineId(FogLurkerEntity.class, EntityDataSerializers.BYTE);
 
+    /** What its real shape clings to (for the client to turn it): 0 nothing, 1 a wall, 2 a ceiling. */
+    private static final EntityDataAccessor<Byte> DATA_CLING =
+            SynchedEntityData.defineId(FogLurkerEntity.class, EntityDataSerializers.BYTE);
+    public static final byte CLING_NONE = 0;
+    public static final byte CLING_WALL = 1;
+    public static final byte CLING_CEILING = 2;
+
     public static final int FLAG_TRANSFORMING = 1;
     public static final int FLAG_SITTING = 2;
     public static final int FLAG_ANGRY = 4;
@@ -78,7 +85,8 @@ public class FogLurkerEntity extends PathfinderMob {
     public static final int FLAG_LYING = 32;
     /** A sheep copy with its head down, eating grass (shown on the client like a real sheep). */
     public static final int FLAG_GRAZING = 64;
-    private static final int FLOP_TICKS = 24;
+    /** Spotted in its real shape, it digs itself into the ground: this long (it never breaks a block doing it). */
+    public static final int FLOP_TICKS = 40;
 
     /** Replaced by the client setup so the entity can drive its client-side disguise model. */
     public static Consumer<FogLurkerEntity> clientTicker = e -> {
@@ -132,6 +140,7 @@ public class FogLurkerEntity extends PathfinderMob {
         this.entityData.define(DATA_SKIN, 0x7F | (1 << 8));
         this.entityData.define(DATA_VARIANT, 0);
         this.entityData.define(DATA_FLAGS, (byte) 0);
+        this.entityData.define(DATA_CLING, CLING_NONE);
     }
 
     @Override
@@ -297,6 +306,28 @@ public class FogLurkerEntity extends PathfinderMob {
         this.climbingSpill = isAttackForm() && !isFlopped() && !inWaterBody && this.isInWater()
                 && this.brain != null && this.brain.wantsClimbSpill() && inVerticalSpill;
         this.climbing = isAttackForm() && !isFlopped() && !inWaterBody && (this.horizontalCollision || this.climbingSpill);
+        // Off the ground on a wall it turns to face up it; head against the ceiling, it hangs upside down.
+        byte cling = !this.climbing || this.onGround() || this.climbingSpill ? CLING_NONE
+                : this.verticalCollision && this.getDeltaMovement().y >= -0.01 ? CLING_CEILING
+                : this.horizontalCollision ? CLING_WALL : CLING_NONE;
+        if (this.entityData.get(DATA_CLING) != cling) {
+            this.entityData.set(DATA_CLING, cling);
+        }
+    }
+
+    /** Client: how far it is turned onto the wall (90) or ceiling (180), eased, for the renderer. */
+    public float clingAngle(float partialTick) {
+        return net.minecraft.util.Mth.lerp(partialTick, clientClingAnglePrev, clientClingAngle);
+    }
+
+    private float clientClingAngle;
+    private float clientClingAnglePrev;
+
+    private void tickClingAngle() {
+        byte cling = this.entityData.get(DATA_CLING);
+        float target = cling == CLING_CEILING ? 180F : cling == CLING_WALL ? 90F : 0F;
+        clientClingAnglePrev = clientClingAngle;
+        clientClingAngle += net.minecraft.util.Mth.clamp(target - clientClingAngle, -22F, 22F); // a quick turn, not a snap
     }
 
     @Override
@@ -314,18 +345,20 @@ public class FogLurkerEntity extends PathfinderMob {
             if (dancing) {
                 this.yBodyRot = this.getYHeadRot(); // turn the whole body on the hop
             }
+            tickClingAngle();
             clientTicker.accept(this);
         } else {
             updateClimbingState();
             if ((this.tickCount + this.getId()) % 10 == 0) {
                 noteWhoSeesItsRealShape();
             }
-            if (flopLeft > 0 && --flopLeft == 0) {
+            if (flopLeft > 0) {
                 if (this.level() instanceof ServerLevel level) {
-                    level.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF, getX(), getY() + 0.1, getZ(),
-                            14, 0.5, 0.05, 0.5, 0.01);
+                    digEffects(level, FLOP_TICKS - flopLeft);
                 }
-                this.discard();
+                if (--flopLeft == 0) {
+                    this.discard(); // gone into the ground (which is just as it was: not a block was touched)
+                }
             }
         }
     }
@@ -383,7 +416,29 @@ public class FogLurkerEntity extends PathfinderMob {
         return hasFlag(FLAG_FLOPPED);
     }
 
-    /** Spotted: it flops flat on the ground like a pancake, lies there a moment, and is gone. */
+    /**
+     * Digging itself into the ground: earth from the block it stands on sprays up, with that block's digging sound.
+     * Only the look and the sound of it: the block itself is never broken or changed.
+     */
+    private void digEffects(ServerLevel level, int age) {
+        BlockPos below = BlockPos.containing(getX(), getY() - 0.2, getZ());
+        BlockState ground = level.getBlockState(below);
+        if (ground.isAir() || !ground.getFluidState().isEmpty() || ground.getRenderShape() == net.minecraft.world.level.block.RenderShape.INVISIBLE) {
+            ground = net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState();
+        }
+        net.minecraft.world.phys.Vec3 front = Vec3.directionFromRotation(0F, this.yBodyRot).scale(0.5);
+        if (age % 2 == 0) {
+            level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, ground),
+                    getX() + front.x, getY() + 0.15, getZ() + front.z, 6, 0.3, 0.05, 0.3, 0.12);
+        }
+        if (age % 4 == 0) {
+            var sound = ground.getSoundType();
+            level.playSound(null, getX(), getY(), getZ(), sound.getHitSound(), net.minecraft.sounds.SoundSource.HOSTILE,
+                    (sound.getVolume() + 1F) * 0.5F, sound.getPitch() * (0.75F + this.random.nextFloat() * 0.2F));
+        }
+    }
+
+    /** Spotted: it digs itself into the ground (two seconds of scrabbling, sinking out of sight), and is gone. */
     public void beginFlop() {
         setFlag(FLAG_FLOPPED, true);
         setInvulnerable(true);
@@ -392,13 +447,12 @@ public class FogLurkerEntity extends PathfinderMob {
         flopLeft = FLOP_TICKS;
     }
 
-    /** Client: 0 = standing, 1 = fully under. */
+    /** Client: 0 = it has just started digging, 1 = it is fully under the ground. */
     public float flopProgress(float partialTick) {
         if (!isFlopped() || clientFlopStart < 0) {
             return 0F;
         }
-        // Fast: it is flat within a fifth of a second, then just lies there.
-        return net.minecraft.util.Mth.clamp((this.tickCount + partialTick - clientFlopStart) / 4F, 0F, 1F);
+        return net.minecraft.util.Mth.clamp((this.tickCount + partialTick - clientFlopStart) / FLOP_TICKS, 0F, 1F);
     }
 
     // ------------------------------------------------------------------ the macarena
@@ -903,6 +957,7 @@ public class FogLurkerEntity extends PathfinderMob {
         return switch (getDisguise()) {
             case CRAWLER -> base * 0.6F;
             case PLAYER -> base;
+            case BABY_VILLAGER -> base * 1.35F; // a child's voice (a real one is higher still)
             // Animals sound almost right. Almost.
             default -> base * 0.9F;
         };
