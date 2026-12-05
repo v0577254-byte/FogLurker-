@@ -39,6 +39,8 @@ public final class ClientEffects {
     private static int scareTotal = 1;
     /** How long its face still shows (a jumpscare), in ticks. */
     private static int faceTicks;
+    /** Ticks between heartbeats the server asks for (the night meeting: faster the closer it is); 0 = from the fog. */
+    private static int beatGap;
     private static final int FACE_TICKS = 7;
     private static int heartbeatIn;
     private static final ResourceLocation VIGNETTE = ResourceLocation.tryParse("minecraft:textures/misc/vignette.png");
@@ -56,6 +58,11 @@ public final class ClientEffects {
 
     public static float fogTargetNow() {
         return fogTarget;
+    }
+
+    public static void setFogTarget(float intensity, int heartbeatGap) {
+        setFogTarget(intensity);
+        beatGap = Mth.clamp(heartbeatGap, 0, 60);
     }
 
     public static void setFogTarget(float intensity) {
@@ -102,6 +109,7 @@ public final class ClientEffects {
         ambient = ambientPrev = 0;
         scareTicks = 0;
         faceTicks = 0;
+        beatGap = 0;
         surgeTicks = 0;
         DisguiseCache.clear();
         Apparitions.clear();
@@ -134,6 +142,7 @@ public final class ClientEffects {
         }
         if (++sinceFogPacket > 80) {
             fogTarget = 0; // the server stopped telling us it is near
+            beatGap = 0;
         }
         ambientPrev = ambient;
         float ambientWanted = FogLurkerConfig.CLIENT.fogEffects.get() && mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD
@@ -168,10 +177,13 @@ public final class ClientEffects {
         Apparitions.tick(mc);
         UnderBed.tick(mc);
         // A heartbeat that gets faster and louder the closer it gets (the fog level is how close it is).
-        if (fog > 0.3F && scareTicks <= 0 && FogLurkerConfig.CLIENT.screenEffects.get()) {
+        if ((fog > 0.3F || beatGap > 0) && scareTicks <= 0 && FogLurkerConfig.CLIENT.screenEffects.get()) {
+            if (beatGap > 0) {
+                heartbeatIn = Math.min(heartbeatIn, beatGap); // (it came closer: the next beat comes sooner)
+            }
             if (--heartbeatIn <= 0) {
-                float closeness = Mth.clamp((fog - 0.3F) / 0.6F, 0F, 1F);
-                heartbeatIn = (int) Mth.lerp(closeness, 44F, 13F);
+                float closeness = beatGap > 0 ? Mth.clamp((30 - beatGap) / 24F, 0F, 1F) : Mth.clamp((fog - 0.3F) / 0.6F, 0F, 1F);
+                heartbeatIn = beatGap > 0 ? beatGap : (int) Mth.lerp(closeness, 44F, 13F);
                 mc.getSoundManager().play(SimpleSoundInstance.forUI(ModSounds.HEARTBEAT.get(), 0.9F + closeness * 0.2F,
                         0.25F + closeness * 0.6F));
             }
@@ -332,8 +344,8 @@ public final class ClientEffects {
 
     /** Drawn over everything: the dark red pulse when it reveals itself. */
     public static void renderOverlay(ForgeGui gui, GuiGraphics graphics, float partialTick, int width, int height) {
-        if (!FogLurkerConfig.CLIENT.screenEffects.get()) {
-            return;
+        if (!FogLurkerConfig.CLIENT.screenEffects.get() || Minecraft.getInstance().isPaused()) {
+            return; // (paused: the jolt and the face wait, rather than stay frozen behind the menu)
         }
         if (scareTicks > 0) {
             float alpha = 0.55F * scareTicks / scareTotal;

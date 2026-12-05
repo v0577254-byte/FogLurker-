@@ -404,8 +404,13 @@ public final class VoiceClone {
             return "You have made " + COPIES_PER_DAY + " voice copies in the last day. Try again in about "
                     + hoursUntilNextCopy(p.getUUID()) + " hour(s).";
         }
+        Capture sending = CAPTURES.get(p.getUUID());
+        if (sending != null && sending.phase == Phase.SENDING) {
+            return "Your recordings are being sent to Google. Wait for the answer first.";
+        }
         Capture old = CAPTURES.put(p.getUUID(), new Capture(p.getUUID(), p.getServer(), VoiceConsent.generation(p.getUUID())));
         if (old != null) {
+            old.cancelled = true; // (a voice Google makes for it after all is deleted at once)
             synchronized (old) {
                 old.wipe();
             }
@@ -465,6 +470,24 @@ public final class VoiceClone {
         return b;
     }
 
+    /**
+     * Anyone not opted in to voice snippets (any more) has no voice copy and no accepted terms: this catches opt-outs
+     * that happened while the list could not be read, even across a restart, and a damaged consent list.
+     */
+    private static void sweep() {
+        if (!loaded || !VoiceConsent.isReadable()) {
+            return; // (not knowing who opted in is not the same as nobody having opted in)
+        }
+        for (UUID p : Set.copyOf(VOICES.keySet())) {
+            if (!VoiceConsent.isOptedIn(p)) {
+                forget(p);
+            }
+        }
+        if (ACCEPTED.removeIf(p -> !VoiceConsent.isOptedIn(p))) {
+            save();
+        }
+    }
+
     /** Every server tick: moves recordings along, and now and then retries deleting voices at Google. */
     public static void tick(MinecraftServer server) {
         long now = System.currentTimeMillis();
@@ -473,8 +496,10 @@ public final class VoiceClone {
                 step(c, now);
             }
         }
-        if (!PENDING_DELETE.isEmpty() && now >= nextDeleteRetry) {
+        if (now >= nextDeleteRetry) {
             nextDeleteRetry = now + 5 * 60_000L;
+            ensureLoaded(); // (after a restart, deletes still waiting are retried without anyone having to use it first)
+            sweep();
             for (String id : Set.copyOf(PENDING_DELETE)) {
                 deleteAtGoogle(id);
             }
@@ -482,6 +507,10 @@ public final class VoiceClone {
     }
 
     private static void step(Capture c, long now) {
+        if (!enabled() && c.phase != Phase.SENDING) {
+            cancel(c.owner); // voice cloning was switched off on the server: nothing is sent
+            return;
+        }
         ServerPlayer p = c.server.getPlayerList().getPlayer(c.owner);
         if (p == null) {
             if (c.phase != Phase.SENDING) {
@@ -549,7 +578,8 @@ public final class VoiceClone {
             if (id != null) {
                 MADE_WITH.put(id, madeWith);
             }
-            if (id != null && (c.cancelled || !VoiceConsent.isOptedIn(owner) || VoiceConsent.generation(owner) != generation)) {
+            if (id != null && (c.cancelled || !VoiceConsent.isOptedIn(owner) || VoiceConsent.generation(owner) != generation
+                    || !ACCEPTED.contains(owner) || !enabled())) {
                 // Turned off (or opted out) while it was being made: it is deleted straight away.
                 PENDING_DELETE.add(id);
                 save();
@@ -559,6 +589,7 @@ public final class VoiceClone {
             if (id != null) {
                 String before = VOICES.put(owner, id);
                 if (before != null && !before.equals(id)) {
+                    PENDING_DELETE.add(before); // (kept on the list even if it cannot be deleted right now)
                     deleteAtGoogle(before);
                 }
                 save();

@@ -3307,6 +3307,8 @@ public final class FogLurkerGameTests implements FabricGameTest {
             }
             com.foglurker.voice.VoiceClone.stepForTests(id, System.currentTimeMillis() + 2000);
             check("SENDING".equals(com.foglurker.voice.VoiceClone.phaseForTests(id)), "it should send them now");
+            check(com.foglurker.voice.VoiceClone.start(p) != null && "SENDING".equals(com.foglurker.voice.VoiceClone.phaseForTests(id)),
+                    "a new recording must not replace one that is being sent");
         } catch (Throwable t) {
             cleanUp.run();
             throw t;
@@ -3379,6 +3381,10 @@ public final class FogLurkerGameTests implements FabricGameTest {
                 }
             }
             check(com.foglurker.chat.GeminiClient.available() || theirs >= 25, "a copy should answer in their own words, did " + theirs + "/40");
+            // The asker opting out takes their words out of the friend's learned answers too.
+            com.foglurker.learning.ChatMemory.forget(data.profiles().values(), asker.getUUID());
+            check(prof.replyPairs.stream().noneMatch(pr -> pr[2].equals(asker.getUUID().toString())),
+                    "an opt-out must take their words out of other players' answers");
             // Opting out forgets it all.
             prof.forgetChat();
             check(prof.greetings.isEmpty() && prof.replyPairs.isEmpty() && prof.chatSamples.isEmpty(), "opting out must forget it all");

@@ -181,7 +181,7 @@ public final class MimicChat {
             case CREEPY -> sb.append("Your disguise is slipping. Write something short and unsettling, still in the same style.");
         }
         if (heard != null) {
-            sb.append("\n").append(t).append(" just said: \"").append(heard.replace('"', '\'')).append("\"");
+            sb.append("\n").append(t).append(" just said: ").append(quoted(heard)); // (cleaned like every other chat line)
         }
         sb.append("\nWrite ").append(ctx.copiedName()).append("'s next chat message.");
         return sb.toString();

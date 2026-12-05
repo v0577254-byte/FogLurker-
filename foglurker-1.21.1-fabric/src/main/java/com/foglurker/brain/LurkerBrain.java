@@ -432,8 +432,12 @@ public final class LurkerBrain {
             }
         }
 
-        if (enc.mode() == Mode.NIGHT_MEETING && (phase == Phase.GREET || meetingChase)) {
+        if (enc.mode() == Mode.NIGHT_MEETING && t.getUUID().equals(enc.targetId()) && phase != Phase.FLEE
+                && (phase == Phase.GREET || meetingChase)) {
             meetingHeartbeat(t, dist); // the closer it is, the faster your heart
+        } else if (beatGap != 0) {
+            beatGap = 0; // its heartbeat stops (running away, or after someone else now)
+            sendFog(t);
         }
         switch (phase) {
             case STALK -> stalk(t, dist);
@@ -1197,7 +1201,7 @@ public final class LurkerBrain {
                 return;
             }
         }
-        if (age % 30 == 0) {
+        if (age % 30 == 0 && !meetingChase) { // (the night meeting's chase has its own heartbeat, faster as it gets closer)
             mob.playSound(ModSounds.HEARTBEAT.get(), 1.0F, 1.2F);
         }
         // Deathwish bites kill in one hit, so it always announces itself first: a screech, then 1.5 s.
@@ -1481,24 +1485,24 @@ public final class LurkerBrain {
         mob.playSound(ModSounds.WHISPER.get(), 1.2F, 0.7F);
     }
 
-    /** Age at which the next heartbeat of the night meeting sounds. */
-    private int nextHeartbeat;
+    /** Ticks between heartbeats the meeting's victim hears (0: their game decides from the fog, as usual). */
+    private int beatGap;
 
     /** Ticks between heartbeats at the night meeting: the closer it is, the faster (about 40 a minute far off, 200 up close). */
     public static int heartbeatGap(double dist) {
         return (int) Mth.clamp(4 + dist * 1.1, 6, 30);
     }
 
-    /** Your own heartbeat at the night meeting (and its chase), heard only by you: faster and louder the closer it is. */
+    /**
+     * Your own heartbeat at the night meeting (and its chase), heard only by you: faster and louder the closer it is.
+     * It replaces the usual fog heartbeat in your game (one heartbeat, not two), so it also follows its screenEffects option.
+     */
     private void meetingHeartbeat(ServerPlayer t, double dist) {
-        if (age < nextHeartbeat) {
-            return;
+        int gap = heartbeatGap(dist);
+        if (beatGap == 0 || Math.abs(gap - beatGap) >= 2) {
+            beatGap = gap;
+            sendFog(t);
         }
-        nextHeartbeat = age + heartbeatGap(dist);
-        float near = (float) Mth.clamp(1 - dist / 30.0, 0, 1);
-        t.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(
-                net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(ModSounds.HEARTBEAT.get()), SoundSource.HOSTILE,
-                t.getX(), t.getEyeY(), t.getZ(), 0.6F + 0.5F * near, 1.0F + 0.15F * near, t.getRandom().nextLong()));
     }
 
     /** Until this age it cannot bite (a Deathwish wind-up after switching to someone new). */
@@ -2066,7 +2070,7 @@ public final class LurkerBrain {
 
     private void sendFog(ServerPlayer t) {
         float f = nightFog(fogLevel);
-        ModNetwork.send(t, new FogPacket(f));
+        ModNetwork.send(t, new FogPacket(f, beatGap));
         fogSent = f;
         fogSentTo = t.getUUID();
         fogged.add(t.getUUID());

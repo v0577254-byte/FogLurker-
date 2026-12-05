@@ -171,13 +171,14 @@ public final class PlayerBehaviorProfile {
         }
     }
 
-    public void addReplyPair(String said, String answer) {
-        if (chatLearningOff || said == null || answer == null || said.isBlank() || answer.isBlank()
-                || said.length() > 120 || answer.length() > 100) {
+    /** @param saidBy who said {@code said} (their UUID): it is forgotten when they opt out of chat learning */
+    public void addReplyPair(String said, String answer, String saidBy) {
+        if (chatLearningOff || said == null || answer == null || saidBy == null || said.isBlank() || answer.isBlank()
+                || saidBy.isBlank() || said.length() > 120 || answer.length() > 100) {
             return;
         }
         replyPairs.removeIf(p -> p[0].equalsIgnoreCase(said)); // a newer answer to the same thing replaces the old
-        replyPairs.addLast(new String[]{said, answer});
+        replyPairs.addLast(new String[]{said, answer, saidBy});
         while (replyPairs.size() > MAX_REPLY_PAIRS) {
             replyPairs.removeFirst();
         }
@@ -256,6 +257,7 @@ public final class PlayerBehaviorProfile {
             CompoundTag pair = new CompoundTag();
             pair.putString("said", p[0]);
             pair.putString("answer", p[1]);
+            pair.putString("by", p[2]);
             pairs.add(pair);
         }
         t.put("pairs", pairs);
@@ -334,7 +336,8 @@ public final class PlayerBehaviorProfile {
         ListTag pairs = t.getList("pairs", Tag.TAG_COMPOUND);
         for (int i = 0; i < pairs.size(); i++) {
             CompoundTag pair = pairs.getCompound(i);
-            p.addReplyPair(pair.getString("said").strip(), pair.getString("answer").strip());
+            // (Older saves did not say who said it: those pairs are dropped, so an opt-out can always find them.)
+            p.addReplyPair(pair.getString("said").strip(), pair.getString("answer").strip(), pair.getString("by").strip());
         }
         p.heldItems.values().removeIf(v -> !Float.isFinite(v));
         while (p.heldItems.size() > MAX_ITEMS) {

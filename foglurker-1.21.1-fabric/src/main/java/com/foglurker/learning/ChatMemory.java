@@ -60,7 +60,22 @@ public final class ChatMemory {
         // Someone else just said something (and may be learned from): this is how this player answers that.
         if (before != null && before.learnable() && !before.who().equals(p.getUUID())
                 && now - before.tick() <= ANSWER_WINDOW_TICKS) {
-            prof.addReplyPair(names(server, before.text().strip()), mine);
+            prof.addReplyPair(names(server, before.text().strip()), mine, before.who().toString());
+        }
+    }
+
+    /**
+     * They opted out of chat learning: their words are taken out of everyone else's learned answers too (what they
+     * said that someone answered), and their last line can no longer be paired with an answer.
+     */
+    public static void forget(java.util.Collection<PlayerBehaviorProfile> everyone, UUID who) {
+        Said l = last;
+        if (l != null && l.who().equals(who)) {
+            last = null;
+        }
+        String id = who.toString();
+        for (PlayerBehaviorProfile prof : everyone) {
+            prof.replyPairs.removeIf(p -> p.length < 3 || id.equals(p[2]));
         }
     }
 
