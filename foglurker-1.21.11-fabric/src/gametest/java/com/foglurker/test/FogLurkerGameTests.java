@@ -516,7 +516,7 @@ public final class FogLurkerGameTests {
         }));
     }
 
-    @GameTest(environment = "foglurker:cooldown", maxTicks = 200)
+    @GameTest(environment = "foglurker:cooldown", maxTicks = 260)
     public void hitsAreSpacedOut(GameTestHelper h) {
         logged(h, () -> hitsAreSpacedOutImpl(h));
     }
@@ -545,9 +545,27 @@ public final class FogLurkerGameTests {
             h.runAfterDelay(65, () -> {
                 p.invulnerableTime = 0;
                 check(l.doHurtTarget(h.getLevel(), p), "after 3 s it may hit again");
+            });
+            h.runAfterDelay(140, () -> logged(h, () -> {
+                // A raised shield, facing it, stops the bite.
+                p.invulnerableTime = 0;
+                p.setHealth(20F);
+                p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+                float yaw = (float) Math.toDegrees(Math.atan2(l.getZ() - p.getZ(), l.getX() - p.getX())) - 90F;
+                p.setYRot(yaw);
+                p.setYHeadRot(yaw);
+                p.setYBodyRot(yaw);
+                p.setXRot(35F); // (looking down at it: it is low, on all fours)
+                p.startUsingItem(net.minecraft.world.InteractionHand.OFF_HAND);
+                java.lang.reflect.Field remaining = net.minecraft.world.entity.LivingEntity.class.getDeclaredField("useItemRemaining");
+                remaining.setAccessible(true);
+                remaining.setInt(p, p.getUseItem().getUseDuration(p) - 10); // (raised for half a second)
+                check(p.isBlocking(), "the shield should be up");
+                boolean bit = l.doHurtTarget(h.getLevel(), p);
+                check(!bit && p.getHealth() == 20F, "a raised shield facing it must stop the bite: bit=" + bit + ", health " + p.getHealth());
                 l.brain().vanish(false);
                 h.succeed();
-            });
+            }));
         }));
     }
 
@@ -1378,7 +1396,9 @@ public final class FogLurkerGameTests {
             String path = ex.getRequestURI().toString();
             String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             String model = path.substring("/models/".length(), path.indexOf(':'));
-            seen.add(new SeenRequest(model, path, ex.getRequestHeaders().getFirst("x-goog-api-key"), body));
+            if (!model.startsWith("gemini-") || model.contains("fake")) { // (a real model name: some other test's line, not ours)
+                seen.add(new SeenRequest(model, path, ex.getRequestHeaders().getFirst("x-goog-api-key"), body));
+            }
             int status = 200;
             String reply;
             switch (model) {

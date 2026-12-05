@@ -851,6 +851,19 @@ public class FogLurkerEntity extends PathfinderMob {
         if (target instanceof LivingEntity living) {
             damage *= 1F - LurkerArmor.reduction(living); // only good armour stops it (see LurkerArmor)
         }
+        // A raised shield facing it stops the bite. (Its bite skips armour, because only the mod's own armour table counts
+        // against it, and in vanilla whatever skips armour skips shields too: so the shield is checked here. The
+        // Deathwish bite still goes straight through.)
+        if (!oneShot && damage > 0F && target instanceof LivingEntity living) {
+            float blocked = living.applyItemBlocking(serverLevel, this.damageSources().mobAttack(this), damage);
+            if (blocked > 0F) {
+                damage -= blocked;
+                if (damage <= 0F) {
+                    this.swing(InteractionHand.MAIN_HAND);
+                    return false;
+                }
+            }
+        }
         this.swing(InteractionHand.MAIN_HAND);
         boolean hit = target.hurtServer(serverLevel, src, damage);
         if (hit) {

@@ -851,6 +851,25 @@ public class FogLurkerEntity extends PathfinderMob {
         if (target instanceof LivingEntity living) {
             damage *= 1F - LurkerArmor.reduction(living); // only good armour stops it (see LurkerArmor)
         }
+        // A raised shield facing it stops the bite. (Its bite skips armour, because only the mod's own armour table counts
+        // against it, and in vanilla whatever skips armour skips shields too: so the shield is checked here. The
+        // Deathwish bite still goes straight through.)
+        if (!oneShot && target instanceof LivingEntity living && living.isDamageSourceBlocked(this.damageSources().mobAttack(this))) {
+            this.swing(InteractionHand.MAIN_HAND);
+            ItemStack shield = living.getUseItem();
+            InteractionHand hand = living.getUsedItemHand();
+            if (damage >= 3F && !shield.isEmpty()) { // (wear on the shield, as from any hit it stops)
+                shield.hurtAndBreak(1 + net.minecraft.util.Mth.floor(damage), living, e -> e.broadcastBreakEvent(hand));
+                if (shield.isEmpty()) {
+                    living.stopUsingItem();
+                    this.level().playSound(null, living.getX(), living.getY(), living.getZ(), SoundEvents.SHIELD_BREAK,
+                            living.getSoundSource(), 0.8F, 0.8F + this.random.nextFloat() * 0.4F);
+                }
+            }
+            this.level().broadcastEntityEvent(living, (byte) 29); // the shield-block sound
+            this.knockback(0.5D, living.getX() - this.getX(), living.getZ() - this.getZ());
+            return false;
+        }
         this.swing(InteractionHand.MAIN_HAND);
         boolean hit = target.hurt(src, damage);
         if (hit) {

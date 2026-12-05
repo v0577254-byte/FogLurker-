@@ -345,10 +345,22 @@ public final class LurkerBrain {
 
     // =================================================================== main loop
 
+    /** When it last thought (server tick), or -1 before its first look: see LurkerDirector's frozen-creature check. */
+    private long lastTickedAt = -1;
+
+    public long lastTickedAt() {
+        return lastTickedAt;
+    }
+
+    public void noteTicked(long serverTick) {
+        lastTickedAt = serverTick;
+    }
+
     public void tick() {
         if (ended) {
             return;
         }
+        lastTickedAt = server().getTickCount();
         boolean switchedBack = false;
         age++;
         phaseAge++;
@@ -1215,7 +1227,8 @@ public final class LurkerBrain {
         }
         // Claws still reach you from the shore if you only waded in.
         double reachSqr = 2.3 * 2.3;
-        if (!warded && !windingUp && mob.distanceToSqr(t) <= reachSqr && attackCooldown == 0 && mob.canAttackNow() && mob.hasLineOfSight(t)) {
+        if (!warded && !windingUp && mob.distanceToSqr(t) <= reachSqr && attackCooldown == 0 && mob.canAttackNow() && mob.hasLineOfSight(t)
+                && !Wards.isWarded(t)) { // (checked fresh: it never bites anyone who has just stepped into a ward)
             // Raised and facing it. (Vanilla checks the shield before damage immunity, so a raised, facing shield
             // is what stopped the bite.)
             net.minecraft.world.item.ItemStack shield = t.getItemBlockingWith();
@@ -1608,6 +1621,7 @@ public final class LurkerBrain {
             mob.playSound(ModSounds.SCREAM.get(), 2.0F, 1.0F);
             mob.setDisguise(Disguise.CRAWLER);
             mob.clearEquipment();
+            Puppets.dismiss(level(), mob); // its skin slipped: the rest of the patrol was never real
             if (attacker instanceof ServerPlayer sp) {
                 ModNetwork.send(sp, new ScarePacket(30));
             }

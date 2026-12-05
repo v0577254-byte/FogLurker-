@@ -87,6 +87,19 @@ public final class LurkerDirector {
             safely("voice clean-up", () -> com.foglurker.voice.VoiceRetention.heartbeat(System.currentTimeMillis(), online));
         }
         ACTIVE.removeIf(Entity::isRemoved);
+        // One left standing in a loaded chunk that no longer ticks (outside the simulation distance) would never leave
+        // and would keep counting as hunting someone: after 10 seconds without thinking it is sent away.
+        for (FogLurkerEntity l : List.copyOf(ACTIVE)) {
+            LurkerBrain b = l.brain();
+            if (b == null || b.isEnded()) {
+                continue;
+            }
+            if (b.lastTickedAt() < 0) {
+                b.noteTicked(server.getTickCount());
+            } else if (server.getTickCount() - b.lastTickedAt() > 200) {
+                safely("a frozen creature", b::dismiss);
+            }
+        }
         safely("puppets", () -> server.getAllLevels().forEach(l -> Puppets.sweep(l, server.getTickCount())));
         safely("voice copies", () -> com.foglurker.voice.VoiceClone.tick(server));
         if (naturalSpawnsPaused || !data.naturalSpawning() || data.inGrace() || isResting(server) || !rollsRunning(server)) {
@@ -593,7 +606,9 @@ public final class LurkerDirector {
         lurker.setYHeadRot(yaw);
         lurker.setYBodyRot(yaw);
         lurker.begin(enc);
-        level.addFreshEntity(lurker);
+        if (!level.addFreshEntity(lurker)) {
+            return null; // another mod stopped it joining the world: nothing to keep track of
+        }
         ACTIVE.add(lurker);
         if (enc.mode() == LurkerBrain.Mode.PATROL) {
             Puppets.spawnPatrol(level, lurker, target, r);
@@ -667,7 +682,9 @@ public final class LurkerDirector {
         lurker.setYHeadRot(yaw);
         lurker.setYBodyRot(yaw);
         lurker.begin(enc);
-        level.addFreshEntity(lurker);
+        if (!level.addFreshEntity(lurker)) {
+            return null; // another mod stopped it joining the world: nothing to keep track of
+        }
         ACTIVE.add(lurker);
         if (enc.mode() == LurkerBrain.Mode.PATROL) {
             Puppets.spawnPatrol(level, lurker, target, level.getRandom());
