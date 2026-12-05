@@ -55,7 +55,9 @@ import java.util.UUID;
  *   <li>KNOCK: knocking on a door or a window near you. Nobody is there.</li>
  *   <li>FOG_SURGE (a jumpscare): the fog rushes in around you for no reason, something whispers, and it lifts again</li>
  *   <li>JUMPSCARE: a sudden sound: a scream right behind you (with a jolt), a roar in the distance, a whisper at
- *       your ear, your heartbeat speeding up and stopping, something running past behind you</li>
+ *       your ear, your heartbeat speeding up and stopping, something running past behind you, its face lunging at
+ *       your screen, a shriek beside you, someone screaming far off, sniffing at your neck, a low giggle, something
+ *       slamming into the wall, glass breaking, a rising hum and then a scream</li>
  * </ul>
  */
 public final class Hauntings {
@@ -235,7 +237,7 @@ public final class Hauntings {
         Vec3 look = flatLook(p);
         Vec3 behind = look.scale(-1);
         Vec3 side = new Vec3(-look.z, 0, look.x).scale(r.nextBoolean() ? 1 : -1);
-        switch (r.nextInt(5)) {
+        switch (r.nextInt(13)) {
             case 0 -> {
                 // A scream right behind you, and a jolt (the camera shakes and the screen goes dark red for a moment:
                 // never a bright flash).
@@ -260,6 +262,60 @@ public final class Hauntings {
                             p.position().add(0, 1, 0), 1.0F, 1.0F));
                 }
             }
+            case 5 -> {
+                // Its face lunges at your screen for a split second, with a shriek (dark red, never a bright flash).
+                play(p, level, SoundEvents.GHAST_SCREAM, SoundSource.HOSTILE, p.position().add(look.scale(1.5)).add(0, 1.6, 0), 1.0F, 0.55F);
+                play(p, level, SoundEvents.ENDERMAN_SCREAM, SoundSource.HOSTILE, p.position().add(look.scale(1.5)).add(0, 1.6, 0), 1.0F, 0.45F);
+                jolt(p, 22, true);
+            }
+            case 6 -> {
+                // A shriek right beside you, out of nowhere.
+                play(p, level, SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.HOSTILE, p.position().add(side.scale(2)).add(0, 1, 0), 1.0F, 0.7F);
+                jolt(p, 14, false);
+            }
+            case 7 -> {
+                // Someone screaming, far off in the trees... then it stops.
+                Vec3 at = p.position().add(look.scale(26)).add(side.scale(12)).add(0, 2, 0);
+                for (int i = 0; i < 3; i++) {
+                    later(server, i * 9, () -> play(p, level, SoundEvents.PLAYER_HURT, SoundSource.HOSTILE, at, 3.0F, 0.75F));
+                }
+            }
+            case 8 -> {
+                // Something sniffing at the back of your neck.
+                Vec3 at = p.position().add(behind.scale(0.8)).add(0, 1.6, 0);
+                for (int i = 0; i < 3; i++) {
+                    later(server, i * 16, () -> play(p, level, SoundEvents.WARDEN_SNIFF, SoundSource.HOSTILE, at, 0.9F, 0.9F));
+                }
+            }
+            // A low giggle behind you.
+            case 9 -> play(p, level, SoundEvents.WITCH_CELEBRATE, SoundSource.HOSTILE, p.position().add(behind.scale(3)).add(0, 1.5, 0),
+                    1.0F, 0.55F);
+            case 10 -> {
+                // Something slams into the wall behind you, three times.
+                Vec3 at = p.position().add(behind.scale(3)).add(0, 1, 0);
+                jolt(p, 12, false);
+                for (int i = 0; i < 3; i++) {
+                    later(server, i * 7, () -> play(p, level, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.HOSTILE, at, 1.0F, 0.7F));
+                }
+            }
+            case 11 -> {
+                // Glass breaking somewhere behind you, and a moment later a whisper at your ear.
+                play(p, level, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, p.position().add(behind.scale(6)).add(side.scale(2)).add(0, 1.5, 0),
+                        1.0F, 0.8F);
+                later(server, 40, () -> play(p, level, SoundEvents.AMBIENT_CAVE.value(), SoundSource.AMBIENT,
+                        p.position().add(side.scale(-0.8)).add(0, 1.6, 0), 1.0F, 0.7F));
+            }
+            case 12 -> {
+                // A low hum rising in your ears... then a scream right behind you.
+                play(p, level, SoundEvents.ENDERMAN_STARE, SoundSource.HOSTILE, p.position().add(0, 1.6, 0), 1.0F, 0.6F);
+                later(server, 34, () -> {
+                    play(p, level, SoundEvents.ENDERMAN_SCREAM, SoundSource.HOSTILE, p.position().add(behind.scale(1.5)).add(0, 1.5, 0),
+                            1.0F, 0.5F);
+                    if (canScare(p, level)) {
+                        jolt(p, 20, false);
+                    }
+                });
+            }
             default -> {
                 // Something runs past behind you, fast, and is gone.
                 for (int i = 0; i < 8; i++) {
@@ -270,6 +326,20 @@ public final class Hauntings {
             }
         }
         return true;
+    }
+
+    /** Whether a scare may still reach them (the same checks every sound makes). */
+    private static boolean canScare(ServerPlayer p, ServerLevel where) {
+        return !p.hasDisconnected() && p.isAlive() && !p.isSpectator() && !p.isCreative() && !com.foglurker.world.AfkTracker.isAfk(p)
+                && !isBeingHunted(p) && FogLurkerConfig.COMMON.hauntings.get() && FogLurkerConfig.COMMON.jumpscares.get()
+                && p.level() == where && LurkerDirector.leftAloneTicks(p) == 0;
+    }
+
+    /** The jolt: the view shakes and the screen goes dark red for a moment; with {@code face}, its face lunges at the screen. */
+    private static void jolt(ServerPlayer p, int ticks, boolean face) {
+        if (ModNetwork.CHANNEL.isRemotePresent(p.connection.connection)) {
+            ModNetwork.send(p, new com.foglurker.network.ScarePacket(ticks, face));
+        }
     }
 
     /** Where they look, flat (never zero). */
@@ -309,6 +379,14 @@ public final class Hauntings {
         Vec3 side = new Vec3(-look.z, 0, look.x).scale(r.nextBoolean() ? 1 : -1);
         switch (SpotFinder.placeOf(level, p, home(p, data))) {
             case UNDERGROUND -> {
+                if (r.nextBoolean()) {
+                    // Something crawling across the rock above and behind you, many-legged, and gone.
+                    for (int i = 0; i < 7; i++) {
+                        Vec3 at = p.position().add(behind.scale(3)).add(side.scale(-5 + i * 1.6)).add(0, 3, 0);
+                        later(server, i * 4, () -> play(p, level, SoundEvents.SPIDER_STEP, SoundSource.HOSTILE, at, 0.8F, 0.6F));
+                    }
+                    return true;
+                }
                 // Something mining in the wall beside you.
                 Vec3 at = p.position().add(side.scale(4)).add(behind.scale(2)).add(0, 1, 0);
                 for (int i = 0; i < 5; i++) {
@@ -317,6 +395,13 @@ public final class Hauntings {
                 later(server, 34, () -> play(p, level, SoundEvents.STONE_BREAK, SoundSource.BLOCKS, at, 1.0F, 0.8F));
             }
             case INDOORS -> {
+                if (r.nextInt(3) == 0) {
+                    // A door creaks slowly open somewhere behind you... and shut. None of yours moved.
+                    Vec3 at = p.position().add(behind.scale(5)).add(side.scale(2)).add(0, 1, 0);
+                    play(p, level, SoundEvents.WOODEN_DOOR_OPEN, SoundSource.BLOCKS, at, 0.7F, 0.6F);
+                    later(server, 50 + r.nextInt(40), () -> play(p, level, SoundEvents.WOODEN_DOOR_CLOSE, SoundSource.BLOCKS, at, 0.7F, 0.6F));
+                    return true;
+                }
                 BlockPos chest = r.nextBoolean() ? nearestContainer(level, p.blockPosition(), 10, false) : null;
                 if (chest != null) {
                     // A chest in your base opens... and closes.
@@ -332,6 +417,14 @@ public final class Hauntings {
                 }
             }
             default -> {
+                if (r.nextInt(3) == 0) {
+                    // A branch snaps behind you, then one more step, and nothing.
+                    Vec3 at = p.position().add(behind.scale(7)).add(side.scale(2));
+                    play(p, level, SoundEvents.WOOD_BREAK, SoundSource.BLOCKS, at.add(0, 0.5, 0), 0.6F, 1.4F);
+                    SoundEvent step = stepSound(level, at);
+                    later(server, 18, () -> play(p, level, step, SoundSource.PLAYERS, at, 0.8F, 0.9F));
+                    return true;
+                }
                 // Footsteps coming up behind you, then nothing.
                 for (int i = 0; i < 5; i++) {
                     Vec3 at = p.position().add(behind.scale(9 - i * 1.3));

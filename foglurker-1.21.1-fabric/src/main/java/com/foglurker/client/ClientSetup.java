@@ -48,7 +48,7 @@ public final class ClientSetup implements ClientModInitializer {
 
         // What the server sends (handled on the client thread).
         ClientPlayNetworking.registerGlobalReceiver(FogPacket.TYPE, (p, ctx) -> ctx.client().execute(() -> ClientEffects.setFogTarget(p.intensity())));
-        ClientPlayNetworking.registerGlobalReceiver(ScarePacket.TYPE, (p, ctx) -> ctx.client().execute(() -> ClientEffects.scare(p.durationTicks())));
+        ClientPlayNetworking.registerGlobalReceiver(ScarePacket.TYPE, (p, ctx) -> ctx.client().execute(() -> ClientEffects.scare(p.durationTicks(), p.face())));
         ClientPlayNetworking.registerGlobalReceiver(ApparitionPacket.TYPE, (p, ctx) -> ctx.client().execute(Apparitions::spawn));
         ClientPlayNetworking.registerGlobalReceiver(AlwaysFogPacket.TYPE, (p, ctx) -> ctx.client().execute(() -> ClientEffects.setAlwaysFog(p.level())));
         ClientPlayNetworking.registerGlobalReceiver(SleepVisionPacket.TYPE, (p, ctx) -> ctx.client().execute(() -> SleepVision.show(p.picture(), p.words())));

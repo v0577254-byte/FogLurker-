@@ -40,7 +40,7 @@ When the Fog Lurker stops pretending, its stolen shape flickers and peels away i
 
 Between appearances (after the grace period) one player gets a small scare every minute and a half to four minutes. They get rarer the longer a session goes on (up to 2.5 times further apart after about a dozen), so they stay unsettling instead of routine. None of these can hurt you.
 
-- **Sounds only you can hear.** Footsteps coming up behind you. Footsteps crossing your roof. A chest in your base opening and closing. Something mining in the wall beside you underground.
+- **Sounds only you can hear.** Footsteps coming up behind you. A branch snapping behind you, then one more step. Footsteps crossing your roof. A chest in your base opening and closing. A door creaking slowly open somewhere behind you, and shut (none of yours moved). Something mining in the wall beside you underground, or something many-legged crawling across the rock above you.
 - **The edge of your vision.** It crouches at the edge of your screen. The moment you turn to look straight at it, it is gone without a sound. (It only ever exists on your own screen.)
 - **A torch goes out.** An ordinary torch you are not looking at is put out and drops as an item. Never a soul torch.
 - **A friend who is not online.** "Alex joined the game", a line of chat in Alex's typing style, and later "Alex left the game". Alex was never there. (Check the player list.) Off when the server sets `impersonateInChat = false`.
@@ -53,6 +53,14 @@ Between appearances (after the grace period) one player gets a small scare every
   - **A whisper at your ear.**
   - **Your heartbeat**, faster and faster... then it stops.
   - **Something running past behind you**, fast, and gone.
+  - **Its face.** It lunges at your screen for a split second with a shriek: dark red and shaking, over a darkened screen (never a bright flash; off with the client option `screenEffects`).
+  - **A shriek right beside you**, out of nowhere.
+  - **Someone screaming**, far off in the trees... then it stops.
+  - **Something sniffing** at the back of your neck.
+  - **A low giggle** behind you.
+  - **Something slamming into the wall** behind you, three times.
+  - **Glass breaking** somewhere behind you, and a moment later a whisper at your ear.
+  - **A low hum rising** in your ears... then a scream right behind you.
 
 ![At the edge of your vision](docs/images/apparition_edge.jpg)
 
@@ -448,7 +456,7 @@ What it learns about play style (movement habits, recent chat lines, your dog's 
 ## Installing
 
 1. Install **Minecraft Forge 1.20.1** (47.x).
-2. Put `FogLurker-1.8.1.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
+2. Put `FogLurker-1.9.0.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
 3. Optional, for voices: install **Simple Voice Chat** for Forge 1.20.1 on the server and every client.
 
 ## Configuration
@@ -504,7 +512,7 @@ The number lives in `mod_version` in `gradle.properties`.
 Requires Java 17.
 
 ```bash
-./gradlew build               # -> build/libs/FogLurker-1.8.1.jar
+./gradlew build               # -> build/libs/FogLurker-1.9.0.jar
 ./gradlew runGameTestServer   # boots a real server and runs the in-game tests
 ```
 

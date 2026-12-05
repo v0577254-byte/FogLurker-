@@ -2507,9 +2507,12 @@ public final class FogLurkerGameTests {
 
             // Sounds, the apparition request and the random picker must all run cleanly.
             check(com.foglurker.brain.Hauntings.sound(p, data, r), "sound haunting failed");
+            for (int seed = 0; seed < 30; seed++) { // (the new ones too: a door, a branch, something crawling)
+                check(com.foglurker.brain.Hauntings.sound(p, data, net.minecraft.util.RandomSource.create(seed)), "sound " + seed + " failed");
+            }
             com.foglurker.brain.Hauntings.apparition(p);
-            // Jumpscares: every one of the sudden sounds runs (seeds 0..19 cover all five), and the config switch stops them.
-            for (int seed = 0; seed < 20; seed++) {
+            // Jumpscares: every one of the sudden sounds runs (seeds 0..199 cover all thirteen), and the config switch stops them.
+            for (int seed = 0; seed < 200; seed++) {
                 check(com.foglurker.brain.Hauntings.jumpscare(p, net.minecraft.util.RandomSource.create(seed)), "jumpscare " + seed + " failed");
             }
             check(com.foglurker.brain.Hauntings.run(com.foglurker.brain.Hauntings.Kind.JUMPSCARE, p, data, r), "a jumpscare should run");

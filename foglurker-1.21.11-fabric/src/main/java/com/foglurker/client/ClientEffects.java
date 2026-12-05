@@ -27,6 +27,9 @@ public final class ClientEffects {
     private static int sinceFogPacket;
     private static int scareTicks;
     private static int scareTotal = 1;
+    /** How long its face still shows (a jumpscare), in ticks. */
+    private static int faceTicks;
+    private static final int FACE_TICKS = 7;
     private static int heartbeatIn;
     private static final Identifier VIGNETTE = Identifier.tryParse("minecraft:textures/misc/vignette.png");
 
@@ -66,6 +69,12 @@ public final class ClientEffects {
         return surgeTicks;
     }
 
+    /** A jolt; with {@code face}, its face lunges at the screen for a split second too. */
+    public static void scare(int ticks, boolean face) {
+        scare(ticks);
+        faceTicks = face ? FACE_TICKS : 0;
+    }
+
     public static void scare(int ticks) {
         scareTicks = ticks;
         scareTotal = Math.max(1, ticks);
@@ -79,6 +88,7 @@ public final class ClientEffects {
         ambient = ambientPrev = 0;
         alwaysFog = 0F; // the next world's server says how thick its fog is
         scareTicks = 0;
+        faceTicks = 0;
         surgeTicks = 0;
         DisguiseCache.clear();
         Apparitions.clear();
@@ -129,6 +139,9 @@ public final class ClientEffects {
         }
         if (scareTicks > 0) {
             scareTicks--;
+            if (faceTicks > 0) {
+                faceTicks--;
+            }
             if (scareTicks > 0 && scareTicks % 16 == 0) {
                 mc.getSoundManager().play(SimpleSoundInstance.forUI(ModSounds.HEARTBEAT.get(), 1.1F, 0.9F));
             }
@@ -296,6 +309,10 @@ public final class ClientEffects {
             float alpha = 0.55F * scareTicks / scareTotal;
             int a = (int) (Mth.clamp(alpha, 0, 1) * 255) << 24;
             graphics.fill(0, 0, width, height, a | 0x2A0000);
+        }
+        if (faceTicks > 0) {
+            graphics.fill(0, 0, width, height, 0xB0000000); // darkness behind it: never a bright flash
+            SleepVision.face(graphics, width, height, faceTicks / (float) FACE_TICKS);
         }
     }
 }

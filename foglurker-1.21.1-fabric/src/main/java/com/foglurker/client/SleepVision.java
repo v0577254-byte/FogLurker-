@@ -71,6 +71,21 @@ public final class SleepVision {
         }
     }
 
+    /** The jumpscare face: its picture, big, dark red and shaking, coming at you for a split second. */
+    public static void face(GuiGraphics graphics, int width, int height, float left) {
+        float alpha = 0.9F * Mth.clamp(left * 1.6F, 0F, 1F);
+        int size = (int) (Math.min(width, height) * (1.0F + (1F - left) * 0.45F)); // it comes at you
+        RandomSource r = RandomSource.create(System.nanoTime() / 40_000_000L);
+        int x = (width - size) / 2 + r.nextInt(11) - 5;
+        int y = (height - size) / 2 + r.nextInt(11) - 5;
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+        graphics.setColor(0.75F, 0.42F, 0.42F, alpha);
+        graphics.blit(PICTURE, x, y, 0, 0, size, size, size, size);
+        graphics.setColor(1F, 1F, 1F, 1F);
+        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+    }
+
     /** Big, red, and glitching: it jitters, tears sideways in bands, splits, flickers and loses letters. */
     private static void drawWords(GuiGraphics graphics, Font font, int width, int height, float fade) {
         long frame = System.currentTimeMillis() / 60L; // a new glitch about 16 times a second
