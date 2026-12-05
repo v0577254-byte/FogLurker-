@@ -1169,6 +1169,9 @@ public final class FogLurkerGameTests {
     @GameTest(template = "empty", batch = "meet", timeoutTicks = 1200)
     public static void nightMeetingRunThenItKills(GameTestHelper h) {
         logged(h, () -> {
+            // Your heartbeat at the meeting: the closer it is, the faster.
+            check(LurkerBrain.heartbeatGap(2) < LurkerBrain.heartbeatGap(10) && LurkerBrain.heartbeatGap(10) < LurkerBrain.heartbeatGap(20)
+                    && LurkerBrain.heartbeatGap(2) >= 6, "the heartbeat should speed up as it gets closer");
             flatten(h, 24);
             MinecraftServer server = h.getLevel().getServer();
             server.setDifficulty(Difficulty.NORMAL, true);

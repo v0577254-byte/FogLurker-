@@ -294,6 +294,8 @@ Try it with `/foglurker force sleep-words [player]`. A full set of Armour of the
 > FogLurker: please dont run
 > FogLurker: i will not hurt you
 
+All through the meeting, and the chase after it, **you hear your own heartbeat**: the closer it is, the faster and louder it beats.
+
 It is a coin flip whether it means it. It is less likely to mean it for each time you got away from it before (+10% per escape, up to +30%, like any attack), more likely if it fears you after a scare burst, and on Peaceful it always means it. If it does, it sinks flat into the ground and is gone. If not:
 
 > FogLurker: just kidding

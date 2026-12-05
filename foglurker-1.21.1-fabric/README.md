@@ -13,6 +13,8 @@ modpacks are. Use the jar that matches your Minecraft version.
 - **More jumpscares**: its face lunging at your screen with a shriek (dark red, never a bright flash), a shriek
   beside you, someone screaming far off, something sniffing at your neck, a low giggle behind you, something
   slamming into the wall, glass breaking and then a whisper, and a rising hum and then a scream.
+- **Your heartbeat at the night meeting**: all through it, and the chase after it, you hear your own heartbeat,
+  faster and louder the closer it is.
 - **More sounds only you can hear**: a branch snapping behind you, a door creaking open somewhere behind you, and
   something crawling across the rock above you underground.
 

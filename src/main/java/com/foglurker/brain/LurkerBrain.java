@@ -434,6 +434,9 @@ public final class LurkerBrain {
             }
         }
 
+        if (enc.mode() == Mode.NIGHT_MEETING && (phase == Phase.GREET || meetingChase)) {
+            meetingHeartbeat(t, dist); // the closer it is, the faster your heart
+        }
         switch (phase) {
             case STALK -> stalk(t, dist);
             case APPROACH -> approach(t, dist);
@@ -1458,6 +1461,26 @@ public final class LurkerBrain {
             }
         }
         mob.playSound(ModSounds.WHISPER.get(), 1.2F, 0.7F);
+    }
+
+    /** Age at which the next heartbeat of the night meeting sounds. */
+    private int nextHeartbeat;
+
+    /** Ticks between heartbeats at the night meeting: the closer it is, the faster (about 40 a minute far off, 200 up close). */
+    public static int heartbeatGap(double dist) {
+        return (int) Mth.clamp(4 + dist * 1.1, 6, 30);
+    }
+
+    /** Your own heartbeat at the night meeting (and its chase), heard only by you: faster and louder the closer it is. */
+    private void meetingHeartbeat(ServerPlayer t, double dist) {
+        if (age < nextHeartbeat) {
+            return;
+        }
+        nextHeartbeat = age + heartbeatGap(dist);
+        float near = (float) Mth.clamp(1 - dist / 30.0, 0, 1);
+        t.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(
+                net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(ModSounds.HEARTBEAT.get()), SoundSource.HOSTILE,
+                t.getX(), t.getEyeY(), t.getZ(), 0.6F + 0.5F * near, 1.0F + 0.15F * near, t.getRandom().nextLong()));
     }
 
     /** Until this age it cannot bite (a Deathwish wind-up after switching to someone new). */
