@@ -51,8 +51,8 @@ public class BigLurkerRenderer extends LivingEntityRenderer<FogLurkerEntity, Big
                 pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(cling));
             } else {
                 float k = (cling - 90F) / 90F;
-                pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(180F * k));
-                pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(90F * (1F - k)));
+                pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(90F * (1F - k))); // (the roll comes after the tip back,
+                pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(180F * k));      //  so the head stays in line mid-roll)
             }
             pose.translate(0, -pivot, 0);
         }

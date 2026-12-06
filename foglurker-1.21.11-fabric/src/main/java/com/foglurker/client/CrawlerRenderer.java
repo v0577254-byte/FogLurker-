@@ -20,6 +20,7 @@ public class CrawlerRenderer extends LivingEntityRenderer<FogLurkerEntity, Crawl
 
     public CrawlerRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new CrawlerModel(ctx.bakeLayer(CrawlerModel.LAYER)), 0.75F);
+        this.shadowRadius = 0F; // (drawn inside FogLurkerRenderer, which casts the one shadow: no wasted shadow scan)
         this.addLayer(new EyesLayer<>(this) {
             @Override
             public RenderType renderType() {
@@ -70,8 +71,8 @@ public class CrawlerRenderer extends LivingEntityRenderer<FogLurkerEntity, Crawl
                 pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(state.cling));
             } else {
                 float k = (state.cling - 90F) / 90F;
-                pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(180F * k));
-                pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(90F * (1F - k)));
+                pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(90F * (1F - k))); // (the roll comes after the tip back,
+                pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(180F * k));      //  so the head stays in line mid-roll)
             }
             pose.translate(0, -pivot, 0);
         }

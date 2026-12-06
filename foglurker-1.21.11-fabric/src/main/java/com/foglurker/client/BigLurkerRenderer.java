@@ -18,6 +18,7 @@ public class BigLurkerRenderer extends LivingEntityRenderer<FogLurkerEntity, Cra
 
     public BigLurkerRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new BigLurkerModel(ctx.bakeLayer(BigLurkerModel.LAYER)), 0.9F);
+        this.shadowRadius = 0F; // (drawn inside FogLurkerRenderer, which casts the one shadow: no wasted shadow scan)
         this.addLayer(new EyesLayer<>(this) {
             @Override
             public RenderType renderType() {
@@ -72,8 +73,8 @@ public class BigLurkerRenderer extends LivingEntityRenderer<FogLurkerEntity, Cra
                 pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(state.cling));
             } else {
                 float k = (state.cling - 90F) / 90F;
-                pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(180F * k));
-                pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(90F * (1F - k)));
+                pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(90F * (1F - k))); // (the roll comes after the tip back,
+                pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(180F * k));      //  so the head stays in line mid-roll)
             }
             pose.translate(0, -pivot, 0);
         }
