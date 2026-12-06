@@ -1126,7 +1126,9 @@ public final class LurkerDirector {
                 continue;
             }
             Vec3 spot = Vec3.atBottomCenterOf(feet);
-            int score = r.nextInt(3) - Math.abs(feet.getY() - target.getBlockY()) / 8; // (near their own level beats a cave far above)
+            int score = r.nextInt(3) - (box != null
+                    ? Math.abs(feet.getY() - box.minY()) / 2 // the ground at the tower's foot, not a roof or a ledge
+                    : Math.abs(feet.getY() - target.getBlockY()) / 8); // (near their own level beats a cave far above)
             if (level.noCollision(net.minecraft.world.phys.AABB.ofSize(spot.add(0, FogLurkerEntity.STANDING_HEIGHT / 2 + 0.05, 0),
                     0.9, FogLurkerEntity.STANDING_HEIGHT, 0.9))) {
                 score += 10; // room to stand up
