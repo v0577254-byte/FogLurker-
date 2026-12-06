@@ -39,7 +39,7 @@ public class FogLurkerRenderer extends EntityRenderer<FogLurkerEntity> {
             float j = 0.06F;
             pose.translate((lurker.getRandom().nextFloat() - 0.5F) * j, 0, (lurker.getRandom().nextFloat() - 0.5F) * j);
         }
-        this.shadowRadius = lurker.isBig() && lurker.getDisguise() == com.foglurker.entity.Disguise.CRAWLER
+        this.shadowRadius = lurker.isBig() && lurker.getDisguise() == com.foglurker.entity.Disguise.CRAWLER && !lurker.isLying() && !lurker.isFlopped()
                 ? (lurker.isStanding() ? 1.6F : 1.0F) // the big one throws a big shadow
                 : Math.max(0.3F, lurker.getBbWidth() * 0.7F);
         float flop = lurker.flopProgress(partialTick);

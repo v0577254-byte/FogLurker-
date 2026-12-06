@@ -51,7 +51,7 @@ public class FogLurkerRenderer extends EntityRenderer<FogLurkerEntity, FogLurker
 
     @Override
     public void extractRenderState(FogLurkerEntity lurker, State state, float partialTick) {
-        this.shadowRadius = lurker.isBig() && lurker.getDisguise() == com.foglurker.entity.Disguise.CRAWLER
+        this.shadowRadius = lurker.isBig() && lurker.getDisguise() == com.foglurker.entity.Disguise.CRAWLER && !lurker.isLying() && !lurker.isFlopped()
                 ? (lurker.isStanding() ? 1.6F : 1.0F) // the big one throws a big shadow
                 : Math.max(0.3F, lurker.getBbWidth() * 0.7F);
         super.extractRenderState(lurker, state, partialTick);
