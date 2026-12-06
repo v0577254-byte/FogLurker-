@@ -1365,13 +1365,22 @@ public final class FogLurkerGameTests implements FabricGameTest {
                         check(stray.isRemoved() || stray.brain().isEnded() || stray.distanceTo(p) > 5,
                                 "the stray should have run off in fear");
                         check(big.brain().phase() == LurkerBrain.Phase.LURK && p.getHealth() >= 20F,
-                                "standing still close to it, it only follows (" + big.brain().describe() + ")");
-                        p.setSprinting(true);
+                                "while they keep still it only stands there (" + big.brain().describe() + ")");
+                        check(big.isStanding() && !big.brain().noticed(), "it stands tall behind them, waiting");
+                        p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, big.getEyePosition());
                         h.runAfterDelay(3, () -> logged(h, () -> {
-                            check(big.brain().phase() == LurkerBrain.Phase.ATTACK, "sprinting sets it off (" + big.brain().describe() + ")");
-                            p.setSprinting(false);
-                            big.brain().vanish(true);
-                            h.succeed();
+                            check(big.brain().noticed() && big.isStanding(), "turning round to face it: it noticed (and still stares)");
+                            h.runAfterDelay(LurkerBrain.NOTICE_STARE + 3, () -> logged(h, () -> {
+                                check(big.brain().shrank() && !big.isStanding() && big.brain().phase() == LurkerBrain.Phase.LURK,
+                                        "after staring a few seconds it sinks down smaller, still waiting (" + big.brain().describe() + ")");
+                                p.setSprinting(true);
+                                h.runAfterDelay(3, () -> logged(h, () -> {
+                                    check(big.brain().phase() == LurkerBrain.Phase.ATTACK, "running sets it off (" + big.brain().describe() + ")");
+                                    p.setSprinting(false);
+                                    big.brain().vanish(true);
+                                    h.succeed();
+                                }));
+                            }));
                         }));
                     }));
                 }));
@@ -1478,6 +1487,35 @@ public final class FogLurkerGameTests implements FabricGameTest {
                         check(p.getHealth() >= 20F, "it never touches them");
                         h.succeedWhen(() -> check(big.isRemoved(), "it is gone into the fog after a while"));
                     }));
+                }));
+            }));
+        });
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "stray3", timeoutTicks = 600)
+    public void keepStillAndTheBigOneLeavesYouAlone(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 24);
+            MinecraftServer server = h.getLevel().getServer();
+            server.setDifficulty(Difficulty.NORMAL, true);
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            h.runAfterDelay(40, () -> logged(h, () -> {
+                p.setHealth(20F);
+                FogLurkerEntity stray = LurkerDirector.spawnStray(p);
+                check(stray != null, "no spot for the stray");
+                FogLurkerEntity big = LurkerDirector.spawnBigBehind(p, stray);
+                check(big != null, "no room behind them");
+                h.runAfterDelay(LurkerBrain.STILL_TICKS / 2, () -> logged(h, () ->
+                        check(!big.isRemoved() && !big.brain().noticed(), "halfway through it is still waiting behind them")));
+                h.runAfterDelay(LurkerBrain.STILL_TICKS + 10, () -> logged(h, () -> {
+                    check(big.isRemoved() || big.brain().isEnded(), "they kept perfectly still: it should leave them alone (" + big.brain().describe() + ")");
+                    check(p.getHealth() >= 20F, "and never touch them");
+                    check(LurkerDirector.leftAloneTicks(p) == 0, "keeping still is not outrunning it: no 15 minute pass");
+                    if (!stray.isRemoved()) {
+                        stray.brain().vanish(true);
+                    }
+                    h.succeed();
                 }));
             }));
         });

@@ -1683,8 +1683,6 @@ public final class LurkerBrain {
     private boolean hungryHinted;
     private boolean strayRunsOff;
     private int strayFleeAt = -1;
-    /** The big one has been right behind you (from then on, falling behind counts). */
-    private boolean followClose;
     private int farTicks;
 
     /** Tests and /foglurker force meet-kick: this night meeting ends with the kick (if it attacks at all). */
@@ -1801,44 +1799,91 @@ public final class LurkerBrain {
         }
     }
 
-    /** The big one, right behind you: it follows, close. It attacks if you run, fall behind, or hit it. */
+    /** Behind you, it waits this long: keep perfectly still (and do not look) and it leaves you alone. */
+    public static final int STILL_TICKS = 20 * 10;
+    /** Once you notice it, it stares at you this long before it sinks down, smaller. */
+    public static final int NOTICE_STARE = 20 * 3;
+    /** Sunk down and you still have not run: after this long it charges anyway. */
+    public static final int CHARGE_TICKS = 20 * 15;
+    /** Moving this far (blocks) counts as moving. */
+    public static final double STILL_MOVE = 0.5;
+    /** Where you stood when it came up behind you. */
+    @Nullable
+    private Vec3 stillFrom;
+    /** When you turned to face it or moved (-1: not yet), and when it sank down smaller (-1: not yet). */
+    private int noticedAt = -1;
+    private int shrankAt = -1;
+    /** How far you may get from it before it comes (5 blocks, or a little more if it turned up further away). */
+    private double leash = FOLLOW_LEASH;
+
+    public boolean noticed() {
+        return noticedAt >= 0;
+    }
+
+    public boolean shrank() {
+        return shrankAt >= 0;
+    }
+
+    /**
+     * The big one, right behind you, standing up and perfectly still: it only turns its head to stare. Keep still and
+     * do not look for 10 seconds and it leaves you alone. Turn round to face it, or move half a block, and it has
+     * noticed you: it stares a few seconds, sinks down smaller, and then runs at you if you run (or get more than 5
+     * blocks away), or after 15 seconds anyway. Hitting it sets it off at once (see onHurtBy).
+     */
     private void follower(ServerPlayer t, double dist) {
         fog(t, 0.5F);
+        halt();
         stare(t);
-        if (phaseAge == 1) {
+        if (phaseAge == 1 || stillFrom == null) {
+            stillFrom = t.position();
+            leash = Math.max(FOLLOW_LEASH, dist + 0.75);
             if (mob.roomToStand()) {
-                mob.setStanding(true); // you turn around and it is towering over you
+                mob.setStanding(true); // you would turn around and it would be towering over you
             }
             mob.playSound(ModSounds.WHISPER.get(), 1.6F, 0.45F);
-            t.displayClientMessage(Component.literal("Something is right behind you. Don't run.")
+            t.displayClientMessage(Component.literal("Dont move, Dont even look. Just stay still.")
                     .withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC), true);
-        }
-        if (phaseAge == 50) {
-            mob.setStanding(false);
-        }
-        boolean moving = phaseAge >= 70; // (not while it stands there towering over you, nor right as it sets off)
-        if (moving && dist < FOLLOW_LEASH - 1) {
-            followClose = true;
-        }
-        boolean ran = t.isSprinting() && phaseAge > 10;
-        farTicks = moving && followClose && dist > FOLLOW_LEASH ? farTicks + 1 : 0;
-        if ((ran || farTicks > 20) && enc.willAttack() && canAttack(t)) {
-            bigChase(t);
             return;
         }
-        if (phaseAge < 50) {
-            halt();
-        } else if (dist > 2.8) {
-            goTo(t, speedFor(Mth.clamp((dist - 2.5) * 3.0, 2.0, 5.8))); // keeps pace with someone walking, no faster
-        } else {
-            halt();
+        boolean canHunt = enc.willAttack() && canAttack(t);
+        if (noticedAt < 0) {
+            boolean moved = t.position().distanceTo(stillFrom) >= STILL_MOVE;
+            if (moved || facesIt(t)) {
+                noticedAt = age; // it saw that
+                mob.playSound(ModSounds.WHISPER.get(), 1.4F, 0.4F);
+                ModNetwork.send(t, new ScarePacket(10));
+            } else if (phaseAge >= STILL_TICKS) {
+                vanish(false); // you kept still: it leaves you alone
+            }
+            return;
         }
-        if (phaseAge % 9 == 0 && mob.getDeltaMovement().horizontalDistanceSqr() > 0.002) {
-            mob.playSound(SoundEvents.RAVAGER_STEP, 0.7F, 0.5F); // heavy, slow steps right behind you
+        if (shrankAt < 0) {
+            if (age - noticedAt >= NOTICE_STARE) {
+                shrankAt = age;
+                mob.setStanding(false); // it sinks down, smaller, onto all fours
+                mob.playSound(SoundEvents.RAVAGER_STEP, 1.5F, 0.4F);
+            }
+            return;
         }
-        if (phaseAge > FOLLOW_TICKS) {
-            vanish(false); // you kept your head: it loses interest
+        // Smaller now, still, staring. Run, or get more than 5 blocks away, and it comes; or after 15 seconds anyway.
+        farTicks = dist > leash ? farTicks + 1 : 0;
+        if (t.isSprinting() || farTicks > 10 || age - shrankAt >= CHARGE_TICKS) {
+            if (canHunt) {
+                bigChase(t);
+            } else if (age - shrankAt >= CHARGE_TICKS) {
+                vanish(false); // (Peaceful, Creative: it cannot come for them)
+            }
         }
+    }
+
+    /** Has the player turned round to face it (roughly: within about 50 degrees, looking its way)? */
+    private boolean facesIt(ServerPlayer t) {
+        Vec3 to = mob.position().subtract(t.position()).multiply(1, 0, 1);
+        Vec3 look = t.getViewVector(1F).multiply(1, 0, 1);
+        if (to.lengthSqr() < 1e-4 || look.lengthSqr() < 1e-4) {
+            return true; // right on top of it, or looking straight up or down at it
+        }
+        return look.normalize().dot(to.normalize()) > 0.65;
     }
 
     /** Night meeting with the kick: after "RUN!" it never comes. The ground rumbles, it looks to its right, confused. */

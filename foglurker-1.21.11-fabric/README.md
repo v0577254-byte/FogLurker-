@@ -14,9 +14,10 @@ opt-in voice snippets. Every command and config option works the same; see the m
   everywhere (attacks, watchers, the night meeting, the force commands); the old crawler only turns up beaten up as
   the stray, and as the one the big one kicks away.
 - **Deathwish, rare: the stray** (`/foglurker force stray`): the old crawler, bruised and beaten up, limps up like a
-  hungry stray dog. Feed it meat (right click). Then it runs off in fear, because the big one is right behind you. It
-  follows you; walk, don't run: sprint, fall more than 5 blocks behind or hit it, and "RUN, FAST!!" (one bite kills).
-  Stay calm for 45 seconds and it loses interest.
+  hungry stray dog. Feed it meat (right click). Then it runs off in fear, because the big one is right behind you, standing perfectly still:
+  "Dont move, Dont even look. Just stay still." Keep still 10 seconds and it leaves you alone; turn to face it or
+  move half a block and it stares, sinks down smaller, and then if you run (or get 5 blocks away, or wait 15 seconds)
+  "RUN, FAST!!" (one bite kills).
 - **Deathwish, rare: the ground rumbles** (`/foglurker force meet-kick`): 1 in 5 night meetings that end in "RUN!"
   go differently. The old one never comes; "The ground is rumbling", it looks to its right, confused, the big one runs
   in and kicks it away, then "RUN, FAST!!": now the big one is after you. Get away and you get the usual 15 minutes of peace.
