@@ -53,6 +53,9 @@ loom {
         }
         client {
             // Dev only: ./gradlew runClient -Pshowcase  (makes a test world, runs the mod's commands, takes screenshots)
+            if (project.hasProperty('forceDepthFog')) {
+                vmArg '-Dfoglurker.forceDepthFog=true'
+            }
             if (project.hasProperty('showcase')) {
                 vmArg '-Dfoglurker.showcase=true'
                 if (project.hasProperty('showcaseScene')) {

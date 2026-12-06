@@ -1,4 +1,4 @@
-# Fog Lurker for Minecraft 1.21.1 (Fabric) — 1.3.2
+# Fog Lurker for Minecraft 1.21.1 (Fabric) — 1.3.4
 
 The whole Fog Lurker mod (the same one as the Forge 1.20.1 version in the folder above, public line), ported to
 **Fabric** and **Minecraft 1.21.1**: the creature and its disguises, the fog and mist, hauntings, sleep paralysis,
@@ -8,7 +8,7 @@ opt-in voice snippets. Every command and config option works the same; see the m
 The same mod as the 1.21.11 Fabric beta (`../foglurker-1.21.11-fabric`), for Minecraft 1.21.1, where many
 modpacks are. Use the jar that matches your Minecraft version.
 
-## New in 1.3.2 (same as Forge 1.10.1)
+## New in 1.3.4 (same as Forge 1.10.2)
 
 - **A new, bigger Fog Lurker**: longer and thinner, a longer jaw, its pale skin covered in cuts, bloody hands, and
   legs and feet red to the shins as if it walked through blood. A watcher in its real shape is sometimes the big one:
@@ -136,7 +136,7 @@ modpacks are. Use the jar that matches your Minecraft version.
 ## Installing
 
 1. Install **Fabric Loader 0.20.1 or newer** for Minecraft **1.21.1** (in Prism Launcher: a 1.21.1 instance with Fabric).
-2. Put **Fabric API** (0.116 or newer for 1.21.1) and `FogLurker-1.3.2-Fabric-1.21.1.jar` in `mods/`, on the server
+2. Put **Fabric API** (0.116 or newer for 1.21.1) and `FogLurker-1.3.4-Fabric-1.21.1.jar` in `mods/`, on the server
    and every client.
 3. Optional, for voices: **Simple Voice Chat** (Fabric, 1.21.1) on the server and every client.
 
@@ -147,9 +147,9 @@ The config files are the same as on Forge: `config/foglurker-common.toml` and `c
 - **Recharging the Protector:** Minecraft 1.21 trims the crafting grid to the filled slots, so the sword no longer
   has to sit in the middle: the sword and The Fog of the Day or of the Night anywhere in the grid recharge it.
 - **The fog** goes into Minecraft's own fog setup as the very last step (after other mods have had their say), so Sodium
-  and Distant Horizons keep it. The Forge version's own full-screen fog redraw (for
-  mods that switch Minecraft's fog off) is not in this beta; if something still switches the fog off (a shader
-  pack), the fog veil over the screen shows it, as before.
+  and Distant Horizons keep it. When a mod switches Minecraft's fog off
+  (Sodium Extra's fog switch and the like), it draws the creature's fog itself over the world from the depth
+  buffer, like the Forge version. Under a shader pack the fog veil over the screen shows it, as before.
 - **No Discord Rich Presence** in this build.
 
 ## Building and testing
@@ -157,7 +157,7 @@ The config files are the same as on Forge: `config/foglurker-common.toml` and `c
 Gradle runs on **Java 25** (Fabric Loom needs it); the mod is built for Java 21.
 
 ```bash
-./gradlew build               # -> build/libs/FogLurker-1.3.2-Fabric-1.21.1.jar
+./gradlew build               # -> build/libs/FogLurker-1.3.4-Fabric-1.21.1.jar
 ./gradlew runGametest         # all 52 in-game tests on a game-test server (build/gametest/junit.xml)
 ./gradlew runClient -Pshowcase   # dev check: makes a world, runs the commands, saves screenshots
 ```

@@ -201,6 +201,11 @@ public final class ClientEffects {
     /** Set when Minecraft's fog step applied the creature's fog this frame; read (and reset) by {@link DepthFog}. */
     private static boolean worldFogApplied;
 
+    /** The fog colour last worked out (0xRRGGBB), for DepthFog's own fog. */
+    static int fogColorRgb() {
+        return fogColor;
+    }
+
     static boolean takeWorldFogApplied() {
         boolean was = worldFogApplied;
         worldFogApplied = false;
@@ -228,6 +233,9 @@ public final class ClientEffects {
             return; // under water, in lava or powder snow Minecraft's own fog is the right one
         }
         float f = fogAt(partialTick);
+        if (DepthFog.SIMULATE_NO_WORLD_FOG) {
+            return; // dev check only: as if another mod had switched Minecraft's fog off
+        }
         if (f < 0.01F) {
             return;
         }

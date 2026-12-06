@@ -44,8 +44,11 @@ public final class ClientSetup implements ClientModInitializer {
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> ClientEffects.onLoggingOut());
 
-        WorldRenderEvents.LAST.register(ctx -> DepthFog.onEndMain(ctx.camera(), ctx.positionMatrix(),
+        WorldRenderEvents.LAST.register(ctx -> DepthFog.onEndMain(ctx.camera(), ctx.positionMatrix(), ctx.projectionMatrix(),
                 ctx.tickCounter().getGameTimeDeltaPartialTick(false)));
+        net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback.EVENT.register(ctx ->
+                ctx.register(com.foglurker.FogLurkerMod.id("depth_fog"), com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION,
+                        DepthFog::setShader));
 
         // What the server sends (handled on the client thread).
         ClientPlayNetworking.registerGlobalReceiver(FogPacket.TYPE, (p, ctx) -> ctx.client().execute(() -> ClientEffects.setFogTarget(p.intensity(), p.beatGap())));

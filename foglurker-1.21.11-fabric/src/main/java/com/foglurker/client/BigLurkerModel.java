@@ -299,14 +299,16 @@ public class BigLurkerModel extends EntityModel<CrawlerRenderState> {
         if (amount < 0.02F) {
             return;
         }
-        float walk = limbSwing * 0.35F;
+        // Matched to how fast it really moves: at three times its size each leg is almost six blocks long, so a planted
+        // foot sweeps back about as far as the body travels in half a stride (no sliding over the ground).
+        float walk = limbSwing * 0.2F;
         float a = Mth.cos(walk);
-        rightLeg.xRot += a * 0.55F * amount;
-        leftLeg.xRot -= a * 0.55F * amount;
-        rightShin.xRot += Math.max(0, -a) * 0.5F * amount;
-        leftShin.xRot += Math.max(0, a) * 0.5F * amount;
-        rightArm.xRot -= a * 0.25F * amount;
-        leftArm.xRot += a * 0.25F * amount;
+        rightLeg.xRot += a * 0.35F * amount;
+        leftLeg.xRot -= a * 0.35F * amount;
+        rightShin.xRot += Math.max(0, -a) * 0.35F * amount;
+        leftShin.xRot += Math.max(0, a) * 0.35F * amount;
+        rightArm.xRot -= a * 0.18F * amount;
+        leftArm.xRot += a * 0.18F * amount;
         body.zRot += a * 0.04F * amount;
         body.y += Mth.abs(Mth.sin(walk)) * 0.8F * amount;
         neck.y += Mth.abs(Mth.sin(walk)) * 0.8F * amount;

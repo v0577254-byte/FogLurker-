@@ -228,6 +228,9 @@ public final class ClientEffects {
             return; // under water, in lava or powder snow Minecraft's own fog is the right one
         }
         float f = fogAt(partialTick);
+        if (DepthFog.SIMULATE_NO_WORLD_FOG) {
+            return; // dev check only: as if another mod had switched Minecraft's fog off
+        }
         if (f < 0.01F) {
             return;
         }
@@ -247,6 +250,19 @@ public final class ClientEffects {
         }
         com.mojang.blaze3d.systems.RenderSystem.setShaderFogStart(Math.min(start, near));
         com.mojang.blaze3d.systems.RenderSystem.setShaderFogEnd(Math.min(end, far));
+        lastFogFar = Math.min(end, far);
+    }
+
+    /** How far the creature's fog reached this frame, as set in Minecraft's fog step (DepthFog checks it stuck). */
+    private static float lastFogFar = Float.MAX_VALUE;
+
+    static float lastFogFar() {
+        return lastFogFar;
+    }
+
+    /** The fog colour last worked out (0xRRGGBB), for DepthFog's own fog. */
+    static int fogColorRgb() {
+        return fogColor;
     }
 
 
