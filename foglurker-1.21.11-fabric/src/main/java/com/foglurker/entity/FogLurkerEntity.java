@@ -959,6 +959,8 @@ public class FogLurkerEntity extends PathfinderMob {
                 damage -= blocked;
                 if (damage <= 0F) {
                     this.swing(InteractionHand.MAIN_HAND);
+                    this.level().broadcastEntityEvent(living, (byte) 29); // the shield-block sound
+                    this.knockback(0.5D, living.getX() - this.getX(), living.getZ() - this.getZ()); // it is pushed back
                     return false;
                 }
             }

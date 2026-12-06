@@ -1098,8 +1098,17 @@ public final class LurkerDirector {
             // From the surface down (the top of the ground, under the trees), or near them where there is a roof
             // over the world (the Nether) or no sky above them (a cave, a test room).
             int surface = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-            int top = level.dimensionType().hasCeiling() ? target.getBlockY() + 12 : Math.min(surface, target.getBlockY() + 64);
-            BlockPos feet = groundIn(level, x, z, top, target.getBlockY() - 48);
+            int top;
+            int bottom;
+            if (box != null) {
+                // Around a tower: between the top of the tower and a little below its foot, wherever they are in it.
+                top = Math.min(surface, box.maxY() + 2);
+                bottom = box.minY() - 16;
+            } else {
+                top = level.dimensionType().hasCeiling() ? target.getBlockY() + 12 : Math.min(surface, target.getBlockY() + 24);
+                bottom = target.getBlockY() - 48;
+            }
+            BlockPos feet = groundIn(level, x, z, top, bottom);
             if (feet == null || !level.getFluidState(feet.below()).isEmpty() || !level.getFluidState(feet).isEmpty()
                     || !SpotFinder.isDry(level, feet) || box != null && box.inflatedBy(1).isInside(feet)) {
                 continue;
