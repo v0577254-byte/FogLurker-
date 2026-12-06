@@ -1,0 +1,83 @@
+package com.foglurker.client;
+
+import com.foglurker.FogLurkerMod;
+import com.foglurker.entity.FogLurkerEntity;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.layers.EyesLayer;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.Identifier;
+
+/** Draws the big one: scarred, bloody-handed, rising taller than the trees or hanging under them. */
+public class BigLurkerRenderer extends LivingEntityRenderer<FogLurkerEntity, CrawlerRenderState, BigLurkerModel> {
+    public static final Identifier TEXTURE = FogLurkerMod.id("textures/entity/big_lurker.png");
+    public static final Identifier EYES_TEXTURE = FogLurkerMod.id("textures/entity/big_lurker_eyes.png");
+    private static final RenderType EYES = RenderTypes.eyes(EYES_TEXTURE);
+
+    public BigLurkerRenderer(EntityRendererProvider.Context ctx) {
+        super(ctx, new BigLurkerModel(ctx.bakeLayer(BigLurkerModel.LAYER)), 0.9F);
+        this.addLayer(new EyesLayer<>(this) {
+            @Override
+            public RenderType renderType() {
+                return EYES;
+            }
+        });
+    }
+
+    @Override
+    public CrawlerRenderState createRenderState() {
+        return new CrawlerRenderState();
+    }
+
+    @Override
+    public void extractRenderState(FogLurkerEntity lurker, CrawlerRenderState state, float partialTick) {
+        super.extractRenderState(lurker, state, partialTick);
+        state.attackTime = lurker.getAttackAnim(partialTick);
+        state.aggressive = lurker.isAggressive();
+        state.seed = lurker.getId();
+        state.dancing = lurker.isDancing();
+        state.danceTime = state.dancing ? lurker.danceTime(partialTick) : 0F;
+        state.lying = lurker.isLying();
+        state.transforming = lurker.isTransforming();
+        state.cling = lurker.clingAngle(partialTick);
+        state.form = lurker.getForm();
+        state.stand = lurker.standProgress(partialTick);
+        state.hanging = lurker.isHanging();
+    }
+
+    @Override
+    public Identifier getTextureLocation(CrawlerRenderState state) {
+        return TEXTURE;
+    }
+
+    @Override
+    protected void scale(CrawlerRenderState state, PoseStack pose) {
+        // Rising onto its hind legs it also stretches, until it stands taller than the trees (three times its size).
+        float k = 1.05F * (1F + state.stand * 2.0F);
+        pose.scale(k, k, k);
+    }
+
+    /** On a wall it turns to face up it (90 degrees); against a ceiling or under a branch it hangs upside down (180). */
+    @Override
+    protected void setupRotations(CrawlerRenderState state, PoseStack pose, float bodyRot, float scale) {
+        super.setupRotations(state, pose, bodyRot, scale);
+        if (state.cling > 0.01F) {
+            float pivot = state.boundingBoxHeight * 0.5F / scale;
+            pose.translate(0, pivot, 0);
+            pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(state.cling)); // (the model is drawn mirrored after this: + turns it up the wall)
+            pose.translate(0, -pivot, 0);
+        }
+    }
+
+    @Override
+    protected boolean isShaking(CrawlerRenderState state) {
+        return state.transforming;
+    }
+
+    @Override
+    protected boolean shouldShowName(FogLurkerEntity entity, double distanceSq) {
+        return false;
+    }
+}

@@ -75,6 +75,18 @@ public class FogLurkerEntity extends PathfinderMob {
     public static final byte CLING_NONE = 0;
     public static final byte CLING_WALL = 1;
     public static final byte CLING_CEILING = 2;
+    /** Hanging upside down from the underside of a tree's leaves or branch, waiting for someone to walk beneath. */
+    public static final byte CLING_HANG = 3;
+
+    /** Which body its real shape has: the old pale crawler (its attacking form), that crawler beaten up, or the big one. */
+    private static final EntityDataAccessor<Byte> DATA_FORM =
+            SynchedEntityData.defineId(FogLurkerEntity.class, EntityDataSerializers.BYTE);
+    /** The pale crawler that comes to attack. */
+    public static final byte FORM_OLD = 0;
+    /** The same crawler, bruised and cut up, a stray you can feed (a Deathwish rarity). */
+    public static final byte FORM_BRUISED = 1;
+    /** The big one: longer, scarred, bloody, it stands up taller than the trees and hangs under them. */
+    public static final byte FORM_BIG = 2;
 
     public static final int FLAG_TRANSFORMING = 1;
     public static final int FLAG_SITTING = 2;
@@ -85,6 +97,12 @@ public class FogLurkerEntity extends PathfinderMob {
     public static final int FLAG_LYING = 32;
     /** A sheep copy with its head down, eating grass (shown on the client like a real sheep). */
     public static final int FLAG_GRAZING = 64;
+    /** Its real shape, risen up on its hind legs and stretched taller than the trees (a watcher in the open). */
+    public static final int FLAG_STANDING = 128;
+    /** How tall it is standing up (blocks): taller than any oak. */
+    public static final float STANDING_HEIGHT = 9.5F;
+    /** How far it hangs down under a branch (blocks): its hitbox runs from the wood down to its head. */
+    public static final float HANGING_HEIGHT = 2.6F;
     /** Spotted in its real shape, it digs itself into the ground: this long (it never breaks a block doing it). */
     public static final int FLOP_TICKS = 40;
 
@@ -141,6 +159,7 @@ public class FogLurkerEntity extends PathfinderMob {
         b.define(DATA_VARIANT, 0);
         b.define(DATA_FLAGS, (byte) 0);
         b.define(DATA_CLING, CLING_NONE);
+        b.define(DATA_FORM, FORM_OLD);
     }
 
     @Override
@@ -298,6 +317,15 @@ public class FogLurkerEntity extends PathfinderMob {
     }
 
     private void updateClimbingState() {
+        if (hanging) {
+            this.climbing = false;
+            this.climbingSpill = false;
+            this.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO); // perfectly still under the branch
+            if (this.entityData.get(DATA_CLING) != CLING_HANG) {
+                this.entityData.set(DATA_CLING, CLING_HANG);
+            }
+            return;
+        }
         boolean inWaterBody = isAttackForm() && com.foglurker.brain.SpotFinder.isInWaterBody(this);
         net.minecraft.core.BlockPos pos = this.blockPosition();
         boolean inVerticalSpill = this.level().getFluidState(pos.above()).is(net.minecraft.tags.FluidTags.WATER)
@@ -325,7 +353,7 @@ public class FogLurkerEntity extends PathfinderMob {
 
     private void tickClingAngle() {
         byte cling = this.entityData.get(DATA_CLING);
-        float target = cling == CLING_CEILING ? 180F : cling == CLING_WALL ? 90F : 0F;
+        float target = cling == CLING_CEILING || cling == CLING_HANG ? 180F : cling == CLING_WALL ? 90F : 0F;
         clientClingAnglePrev = clientClingAngle;
         clientClingAngle += net.minecraft.util.Mth.clamp(target - clientClingAngle, -22F, 22F); // a quick turn, not a snap
     }
@@ -346,6 +374,8 @@ public class FogLurkerEntity extends PathfinderMob {
                 this.yBodyRot = this.getYHeadRot(); // turn the whole body on the hop
             }
             tickClingAngle();
+            clientStandPrev = clientStand;
+            clientStand += net.minecraft.util.Mth.clamp((isStanding() ? 1F : 0F) - clientStand, -0.08F, 0.05F); // rises slowly, drops fast
             clientTicker.accept(this);
         } else {
             updateClimbingState();
@@ -410,6 +440,66 @@ public class FogLurkerEntity extends PathfinderMob {
             setFlag(FLAG_LYING, lying);
             refreshDimensions();
         }
+    }
+
+    // ------------------------------------------------------------------ standing up / hanging from a tree
+
+    public byte getForm() {
+        return this.entityData.get(DATA_FORM);
+    }
+
+    public void setForm(byte form) {
+        this.entityData.set(DATA_FORM, form);
+    }
+
+    public boolean isBig() {
+        return getForm() == FORM_BIG;
+    }
+
+    public boolean isStanding() {
+        return hasFlag(FLAG_STANDING);
+    }
+
+    /** Rises up (taller than the trees) or drops back onto all fours. The caller checks there is room. */
+    public void setStanding(boolean standing) {
+        if (standing != isStanding()) {
+            setFlag(FLAG_STANDING, standing);
+            refreshDimensions();
+        }
+    }
+
+    /** Would it fit standing up where it is (nothing in the way of a 9.5 block tall body)? */
+    public boolean roomToStand() {
+        return this.level().noCollision(this, net.minecraft.world.phys.AABB.ofSize(this.position().add(0, STANDING_HEIGHT / 2, 0),
+                0.9, STANDING_HEIGHT, 0.9));
+    }
+
+    private boolean hanging;
+
+    /** Client too: hanging upside down under a branch (drawn with its limbs gripping the wood and its neck hanging down). */
+    public boolean isHanging() {
+        return this.entityData.get(DATA_CLING) == CLING_HANG;
+    }
+
+    /** Server: grips the underside of the block above it and hangs there, perfectly still; false lets it drop. */
+    public void setHanging(boolean on) {
+        if (on == hanging) {
+            return;
+        }
+        hanging = on;
+        this.setNoGravity(on);
+        refreshDimensions();
+        if (!on && this.entityData.get(DATA_CLING) == CLING_HANG) {
+            this.entityData.set(DATA_CLING, CLING_NONE);
+        }
+    }
+
+    private float clientStand;
+    private float clientStandPrev;
+
+    /** Client: 0 on all fours, 1 fully risen (the renderer stretches it to its full height as it rises). */
+    public float standProgress(float partialTick) {
+        return net.minecraft.util.Mth.lerp(partialTick, clientStandPrev, clientStand);
     }
 
     public boolean isFlopped() {
@@ -693,7 +783,7 @@ public class FogLurkerEntity extends PathfinderMob {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (DATA_DISGUISE.equals(key) || DATA_FLAGS.equals(key)) {
+        if (DATA_DISGUISE.equals(key) || DATA_FLAGS.equals(key) || DATA_CLING.equals(key)) {
             this.refreshDimensions();
         }
     }
@@ -712,6 +802,12 @@ public class FogLurkerEntity extends PathfinderMob {
         if (isFlopped()) {
             return EntityDimensions.scalable(d.dimensions().width(), 0.2F); // a pancake has no tall invisible box
         }
+        if (d == Disguise.CRAWLER && (hanging || isHanging())) {
+            return EntityDimensions.scalable(0.9F, HANGING_HEIGHT); // from the branch down to its dangling head
+        }
+        if (d == Disguise.CRAWLER && isStanding()) {
+            return EntityDimensions.scalable(0.9F, STANDING_HEIGHT);
+        }
         if (d == Disguise.CRAWLER && isLying()) {
             return EntityDimensions.scalable(0.9F, 0.6F); // flat in the grass: no hitbox poking out
         }
@@ -726,7 +822,7 @@ public class FogLurkerEntity extends PathfinderMob {
             return pose == Pose.CROUCHING ? 1.27F : pose == Pose.SWIMMING ? 0.4F : 1.62F;
         }
         if (getDisguise() == Disguise.CRAWLER) {
-            return isLying() ? 0.5F : 0.95F; // the head hangs low and forward
+            return isStanding() ? STANDING_HEIGHT - 0.6F : isLying() ? 0.5F : 0.95F; // the head hangs low and forward
         }
         return dims.height() * 0.85F;
     }
@@ -913,7 +1009,7 @@ public class FogLurkerEntity extends PathfinderMob {
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (brain != null && player instanceof ServerPlayer sp) {
-            return brain.onInteract(sp) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+            return brain.onInteract(sp, hand) ? InteractionResult.SUCCESS : InteractionResult.PASS;
         }
         return InteractionResult.PASS;
     }

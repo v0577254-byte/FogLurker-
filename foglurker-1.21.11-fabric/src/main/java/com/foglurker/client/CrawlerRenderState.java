@@ -19,4 +19,10 @@ public class CrawlerRenderState extends LivingEntityRenderState {
     public boolean transforming;
     /** Turned onto a wall (90) or under a ceiling (180) while it climbs. */
     public float cling;
+    /** 0 on all fours, 1 risen up to its full height (the big one). */
+    public float stand;
+    /** Hanging upside down under a branch (the big one). */
+    public boolean hanging;
+    /** Which body: the old crawler, the bruised stray, or the big one. */
+    public byte form;
 }

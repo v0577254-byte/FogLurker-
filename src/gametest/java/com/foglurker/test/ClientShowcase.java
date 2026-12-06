@@ -98,7 +98,7 @@ public final class ClientShowcase {
             structuresScene(mc, server);
             return;
         }
-        if ("tower".equals(System.getProperty("foglurker.scene"))) {
+        if ("tower".equals(System.getProperty("foglurker.scene")) || "towerbig".equals(System.getProperty("foglurker.scene"))) {
             towerScene(mc, server);
             return;
         }
@@ -133,6 +133,10 @@ public final class ClientShowcase {
         }
         if (scene.equals("portrait")) {
             portraitScene(mc, server);
+            return;
+        }
+        if (scene.equals("newmodel")) {
+            newModelScene(mc, server);
             return;
         }
         if (scene.startsWith("fogattack")) {
@@ -566,6 +570,10 @@ public final class ClientShowcase {
             return;
         }
         int t = ticks;
+        if (t >= 800 && "towerbig".equals(System.getProperty("foglurker.scene"))) {
+            bigByTheTower(mc, server, t);
+            return;
+        }
         switch (t) {
             case 40 -> server.execute(() -> {
                 ServerPlayer p = sp(server);
@@ -649,6 +657,43 @@ public final class ClientShowcase {
             });
             case 1320 -> shot(mc, "foglurker_tower_6.png");
             case 1340 -> mc.stop();
+            default -> {
+            }
+        }
+    }
+
+    /** The big one standing up beside the lookout tower (23 blocks tall), to compare their heights. */
+    private static void bigByTheTower(Minecraft mc, MinecraftServer server, int t) {
+        switch (t) {
+            case 800 -> server.execute(() -> {
+                ServerPlayer p = sp(server);
+                ServerLevel level = p.serverLevel();
+                var at = tw(-6.5, 0, 4.5);
+                int gy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(at.x), (int) Math.floor(at.z));
+                FogLurkerEntity e = ModEntities.FOG_LURKER.get().create(level);
+                if (e != null) {
+                    e.setNoAi(true);
+                    e.setDisguise(Disguise.CRAWLER);
+                    e.setForm(FogLurkerEntity.FORM_BIG);
+                    e.moveTo(at.x, gy, at.z, 0F, 0F);
+                    e.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, tw(-4, 4, 30));
+                    e.setYBodyRot(e.getYRot());
+                    e.setYHeadRot(e.getYRot());
+                    level.addFreshEntity(e);
+                    e.setStanding(true);
+                }
+                towerCamera(p, tw(-1, 6, 36), tw(-1, 11, 4.5), true);
+            });
+            case 880 -> shot(mc, "foglurker_tower_big_1.png");
+            // from closer, at the foot of the tower, looking up at both
+            case 900 -> server.execute(() -> towerCamera(sp(server), tw(2, 1, 20), tw(-2.5, 10, 4.5), true));
+            case 960 -> shot(mc, "foglurker_tower_big_2.png");
+            case 980 -> server.execute(() -> {
+                sp(server).serverLevel().setDayTime(13400);
+                towerCamera(sp(server), tw(-1, 6, 36), tw(-1, 11, 4.5), true);
+            });
+            case 1060 -> shot(mc, "foglurker_tower_big_3.png");
+            case 1080 -> mc.stop();
             default -> {
             }
         }
@@ -1226,6 +1271,112 @@ public final class ClientShowcase {
     }
 
     /** The crawler's face against the open sky, for the faint picture shown in bed after sleep paralysis. */
+    // ------------------------------------------------------------------ the new model: crawling, standing, hanging from a tree
+    private static int nmX, nmY, nmZ;
+
+    private static void newModelScene(Minecraft mc, MinecraftServer server) {
+        switch (ticks) {
+            case 40 -> {
+                mc.options.hideGui = true;
+                mc.options.fov().set(70);
+                server.execute(() -> {
+                    ServerPlayer p = sp(server);
+                    ServerLevel level = p.serverLevel();
+                    level.setDayTime(6000);
+                    level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(false, server);
+                    p.setGameMode(GameType.SPECTATOR);
+                    nmX = p.getBlockX();
+                    nmZ = p.getBlockZ();
+                    nmY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, nmX, nmZ);
+                    for (int x = nmX - 22; x <= nmX + 22; x++) {
+                        for (int z = nmZ - 22; z <= nmZ + 22; z++) {
+                            level.setBlockAndUpdate(new BlockPos(x, nmY - 1, z), Blocks.GRASS_BLOCK.defaultBlockState());
+                            for (int dy = 0; dy < 16; dy++) {
+                                level.setBlockAndUpdate(new BlockPos(x, nmY + dy, z), Blocks.AIR.defaultBlockState());
+                            }
+                        }
+                    }
+                    // An oak: a 6 block trunk and a wide canopy from 4 blocks up.
+                    int tx = nmX + 7;
+                    int tz = nmZ - 6;
+                    for (int dy = 0; dy < 6; dy++) {
+                        level.setBlockAndUpdate(new BlockPos(tx, nmY + dy, tz), Blocks.OAK_LOG.defaultBlockState());
+                    }
+                    for (int dy = 4; dy <= 6; dy++) {
+                        int r = dy == 6 ? 1 : 3;
+                        for (int dx = -r; dx <= r; dx++) {
+                            for (int dz = -r; dz <= r; dz++) {
+                                BlockPos lp = new BlockPos(tx + dx, nmY + dy, tz + dz);
+                                if (level.getBlockState(lp).isAir()) {
+                                    level.setBlockAndUpdate(lp, Blocks.OAK_LEAVES.defaultBlockState()
+                                            .setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true));
+                                }
+                            }
+                        }
+                    }
+                    level.setBlockAndUpdate(new BlockPos(tx, nmY + 7, tz), Blocks.OAK_LEAVES.defaultBlockState()
+                            .setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true));
+                    // Crawling, side on.
+                    FogLurkerEntity crawl = nmSpawn(level, nmX - 0.5, nmY, nmZ + 3.5, 90F);
+                    crawl.setForm(FogLurkerEntity.FORM_BIG);
+                    // The old crawler (its attacking form) and the bruised stray, for comparison.
+                    nmSpawn(level, nmX + 4.5, nmY, nmZ + 3.5, 90F);
+                    FogLurkerEntity stray = nmSpawn(level, nmX + 8.5, nmY, nmZ + 3.5, 90F);
+                    stray.setForm(FogLurkerEntity.FORM_BRUISED);
+                    stray.setAggressive(false);
+                    // Standing up in the open, left of the tree: taller than it.
+                    FogLurkerEntity stand = nmSpawn(level, nmX - 11.5, nmY, nmZ - 6.5, 200F);
+                    stand.setForm(FogLurkerEntity.FORM_BIG);
+                    stand.setStanding(true);
+                    // Hanging under the edge of the canopy.
+                    FogLurkerEntity hang = nmSpawn(level, tx - 1.5, nmY + 4 - FogLurkerEntity.HANGING_HEIGHT - 0.01, tz + 1.5, 170F);
+                    hang.setForm(FogLurkerEntity.FORM_BIG);
+                    hang.setHanging(true);
+                    p.teleportTo(level, nmX + 0.5, nmY + 3.0, nmZ + 13.5, 180F, -6F);
+                });
+            }
+            case 200 -> shot(mc, "foglurker_newmodel_wide.png");
+            case 210 -> nmLook(server, nmX - 1.0, nmY + 1.0, nmZ + 9.5, nmX - 1.0, nmY + 0.9, nmZ + 3.5);
+            case 260 -> shot(mc, "foglurker_newmodel_crawl.png");
+            case 270 -> nmLook(server, nmX + 4.5, nmY + 0.6, nmZ + 1.5, nmX + 4.5, nmY + 2.4, nmZ - 3.5);
+            case 320 -> shot(mc, "foglurker_newmodel_hang.png");
+            case 330 -> nmLook(server, nmX + 1.5, nmY + 2.0, nmZ + 12.5, nmX - 3.0, nmY + 4.5, nmZ - 6.5);
+            case 380 -> shot(mc, "foglurker_newmodel_stand.png");
+            case 390 -> nmLook(server, nmX + 4.0, nmY + 1.0, nmZ + 12.5, nmX + 4.0, nmY + 0.8, nmZ + 3.5);
+            case 440 -> shot(mc, "foglurker_newmodel_forms.png");
+            case 450 -> server.execute(() -> {
+                sp(server).serverLevel().setDayTime(13200);
+                sp(server).teleportTo(sp(server).serverLevel(), nmX + 0.5, nmY + 3.0, nmZ + 13.5, 180F, -6F);
+            });
+            case 530 -> shot(mc, "foglurker_newmodel_dusk.png");
+            case 550 -> mc.stop();
+            default -> {
+            }
+        }
+    }
+
+    /** Puts the camera at one point, looking at another. */
+    private static void nmLook(MinecraftServer server, double x, double y, double z, double tx, double ty, double tz) {
+        server.execute(() -> {
+            double dx = tx - x, dy = ty - (y + 1.62), dz = tz - z;
+            float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+            float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
+            sp(server).teleportTo(sp(server).serverLevel(), x, y, z, yaw, pitch);
+        });
+    }
+
+    private static FogLurkerEntity nmSpawn(ServerLevel level, double x, double y, double z, float yaw) {
+        FogLurkerEntity l = ModEntities.FOG_LURKER.get().create(level);
+        l.moveTo(x, y, z, yaw, 0F);
+        l.setYHeadRot(yaw);
+        l.setYBodyRot(yaw);
+        l.setNoAi(true);
+        l.setDisguise(Disguise.CRAWLER);
+        l.setAggressive(true);
+        level.addFreshEntity(l);
+        return l;
+    }
+
     private static void portraitScene(Minecraft mc, MinecraftServer server) {
         switch (ticks) {
             case 40 -> {

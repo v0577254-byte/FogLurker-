@@ -1,4 +1,4 @@
-# Fog Lurker for Minecraft 1.21.1 (Fabric) — 1.2.8
+# Fog Lurker for Minecraft 1.21.1 (Fabric) — 1.3.0
 
 The whole Fog Lurker mod (the same one as the Forge 1.20.1 version in the folder above, public line), ported to
 **Fabric** and **Minecraft 1.21.1**: the creature and its disguises, the fog and mist, hauntings, sleep paralysis,
@@ -7,6 +7,23 @@ opt-in voice snippets. Every command and config option works the same; see the m
 
 The same mod as the 1.21.11 Fabric beta (`../foglurker-1.21.11-fabric`), for Minecraft 1.21.1, where many
 modpacks are. Use the jar that matches your Minecraft version.
+
+## New in 1.3.0 (same as Forge 1.10.0)
+
+- **A new, bigger Fog Lurker**: longer and thinner, a longer jaw, its pale skin covered in cuts, bloody hands, and
+  legs and feet red to the shins as if it walked through blood. A watcher in its real shape is sometimes the big one:
+  it **stands up taller than the trees** (about 9.5 blocks) and watches you, or **hangs upside down under the trees**,
+  climbing up only while you are not looking, and drops on you if you walk underneath. The old crawler stays: it is
+  still what comes to attack.
+- **Deathwish, rare: the stray** (`/foglurker force stray`): the old crawler, bruised and beaten up, limps up like a
+  hungry stray dog. Feed it meat (right click). Then it runs off in fear, because the big one is right behind you. It
+  follows you; walk, don't run: sprint, fall more than 5 blocks behind or hit it, and "RUN, FAST!!" (one bite kills).
+  Stay calm for 45 seconds and it loses interest.
+- **Deathwish, rare: the ground rumbles** (`/foglurker force meet-kick`): 1 in 5 night meetings that end in "RUN!"
+  go differently. The old one never comes; "The ground is rumbling", it looks to its right, confused, the big one runs
+  in and kicks it away, then "RUN, FAST!!": now the big one is after you. Get away and you get the usual 15 minutes of peace.
+- **The big one outside the lookout tower** (`/foglurker force tower`): 5% each time you go into a lookout tower, it
+  stands outside, stares in at you, then stomps off into the fog, the ground jolting under every step. It never attacks.
 
 ## New in 1.2.8 (same as Forge 1.9.0)
 
@@ -117,7 +134,7 @@ modpacks are. Use the jar that matches your Minecraft version.
 ## Installing
 
 1. Install **Fabric Loader 0.20.1 or newer** for Minecraft **1.21.1** (in Prism Launcher: a 1.21.1 instance with Fabric).
-2. Put **Fabric API** (0.116 or newer for 1.21.1) and `FogLurker-1.2.8-Fabric-1.21.1.jar` in `mods/`, on the server
+2. Put **Fabric API** (0.116 or newer for 1.21.1) and `FogLurker-1.3.0-Fabric-1.21.1.jar` in `mods/`, on the server
    and every client.
 3. Optional, for voices: **Simple Voice Chat** (Fabric, 1.21.1) on the server and every client.
 
@@ -138,7 +155,7 @@ The config files are the same as on Forge: `config/foglurker-common.toml` and `c
 Gradle runs on **Java 25** (Fabric Loom needs it); the mod is built for Java 21.
 
 ```bash
-./gradlew build               # -> build/libs/FogLurker-1.2.8-Fabric-1.21.1.jar
+./gradlew build               # -> build/libs/FogLurker-1.3.0-Fabric-1.21.1.jar
 ./gradlew runGametest         # all 52 in-game tests on a game-test server (build/gametest/junit.xml)
 ./gradlew runClient -Pshowcase   # dev check: makes a world, runs the commands, saves screenshots
 ```

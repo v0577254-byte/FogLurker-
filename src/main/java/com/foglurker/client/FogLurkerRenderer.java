@@ -17,10 +17,12 @@ import net.minecraft.world.phys.Vec3;
  */
 public class FogLurkerRenderer extends EntityRenderer<FogLurkerEntity> {
     private final CrawlerRenderer crawler;
+    private final BigLurkerRenderer big;
 
     public FogLurkerRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
         this.crawler = new CrawlerRenderer(ctx);
+        this.big = new BigLurkerRenderer(ctx);
         this.shadowRadius = 0.5F;
     }
 
@@ -70,7 +72,11 @@ public class FogLurkerRenderer extends EntityRenderer<FogLurkerEntity> {
         }
         if (showTrue) {
             // While it transforms it flickers between the stolen shape and the pale thing underneath.
-            crawler.render(lurker, yaw, partialTick, pose, buffers, light);
+            if (lurker.isBig()) {
+                big.render(lurker, yaw, partialTick, pose, buffers, light);
+            } else {
+                crawler.render(lurker, yaw, partialTick, pose, buffers, light);
+            }
         }
         if (transforming) {
             pose.popPose();

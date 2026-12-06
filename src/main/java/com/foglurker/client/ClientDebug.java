@@ -47,17 +47,19 @@ public final class ClientDebug {
         }
         try {
             mc.getEntityModels().bakeLayer(CrawlerModel.LAYER);
-            check("Fog Lurker model", true, "long limbs, jaw and teeth baked");
+            mc.getEntityModels().bakeLayer(BigLurkerModel.LAYER);
+            check("Fog Lurker models", true, "the crawler and the big one baked");
         } catch (Throwable t) {
             check("Fog Lurker model", false, t.toString());
         }
         List<String> missingTex = new ArrayList<>();
-        for (ResourceLocation tex : List.of(CrawlerRenderer.TEXTURE, CrawlerRenderer.EYES_TEXTURE)) {
+        for (ResourceLocation tex : List.of(CrawlerRenderer.TEXTURE, CrawlerRenderer.EYES_TEXTURE,
+                CrawlerRenderer.BRUISED_TEXTURE, BigLurkerRenderer.TEXTURE, BigLurkerRenderer.EYES_TEXTURE)) {
             if (mc.getResourceManager().getResource(tex).isEmpty()) {
                 missingTex.add(tex.getPath());
             }
         }
-        check("Textures", missingTex.isEmpty(), missingTex.isEmpty() ? "the Fog Lurker and its glowing eyes" : "missing " + missingTex);
+        check("Textures", missingTex.isEmpty(), missingTex.isEmpty() ? "the Fog Lurker's three looks and glowing eyes" : "missing " + missingTex);
         List<String> missingSounds = new ArrayList<>();
         for (String s : List.of("lurker.scream", "lurker.reveal", "lurker.whisper", "lurker.vanish", "lurker.heartbeat",
                 "lurker.hurt", "lurker.attack")) {

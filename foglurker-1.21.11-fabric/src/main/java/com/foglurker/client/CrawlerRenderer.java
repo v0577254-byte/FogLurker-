@@ -14,6 +14,8 @@ import net.minecraft.resources.Identifier;
 public class CrawlerRenderer extends LivingEntityRenderer<FogLurkerEntity, CrawlerRenderState, CrawlerModel> {
     public static final Identifier TEXTURE = FogLurkerMod.id("textures/entity/crawler.png");
     public static final Identifier EYES_TEXTURE = FogLurkerMod.id("textures/entity/crawler_eyes.png");
+    /** The same crawler beaten up: bruises, cuts and dried blood (the stray you can feed). */
+    public static final Identifier BRUISED_TEXTURE = FogLurkerMod.id("textures/entity/crawler_bruised.png");
     private static final RenderType EYES = RenderTypes.eyes(EYES_TEXTURE);
 
     public CrawlerRenderer(EntityRendererProvider.Context ctx) {
@@ -42,11 +44,12 @@ public class CrawlerRenderer extends LivingEntityRenderer<FogLurkerEntity, Crawl
         state.lying = lurker.isLying();
         state.transforming = lurker.isTransforming();
         state.cling = lurker.clingAngle(partialTick);
+        state.form = lurker.getForm();
     }
 
     @Override
     public Identifier getTextureLocation(CrawlerRenderState state) {
-        return TEXTURE;
+        return state.form == FogLurkerEntity.FORM_BRUISED ? BRUISED_TEXTURE : TEXTURE;
     }
 
     @Override

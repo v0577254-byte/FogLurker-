@@ -112,6 +112,18 @@ public final class FogLurkerCommands {
                                 .executes(cheats(ctx -> forceMeet(ctx, ctx.getSource().getPlayerOrException())))
                                 .then(Commands.argument("target", EntityArgument.player())
                                         .executes(cheats(ctx -> forceMeet(ctx, EntityArgument.getPlayer(ctx, "target"))))))
+                        .then(Commands.literal("meet-kick")
+                                .executes(cheats(ctx -> forceMeetKick(ctx, ctx.getSource().getPlayerOrException())))
+                                .then(Commands.argument("target", EntityArgument.player())
+                                        .executes(cheats(ctx -> forceMeetKick(ctx, EntityArgument.getPlayer(ctx, "target"))))))
+                        .then(Commands.literal("tower")
+                                .executes(cheats(ctx -> forceTower(ctx, ctx.getSource().getPlayerOrException())))
+                                .then(Commands.argument("target", EntityArgument.player())
+                                        .executes(cheats(ctx -> forceTower(ctx, EntityArgument.getPlayer(ctx, "target"))))))
+                        .then(Commands.literal("stray")
+                                .executes(cheats(ctx -> forceStray(ctx, ctx.getSource().getPlayerOrException())))
+                                .then(Commands.argument("target", EntityArgument.player())
+                                        .executes(cheats(ctx -> forceStray(ctx, EntityArgument.getPlayer(ctx, "target"))))))
                         .then(Commands.literal("sleep-paralysis")
                                 .executes(cheats(ctx -> forceSleepParalysis(ctx, ctx.getSource().getPlayerOrException())))
                                 .then(Commands.argument("target", EntityArgument.player())
@@ -356,6 +368,59 @@ public final class FogLurkerCommands {
         reply(ctx.getSource(), Component.literal("The Fog Lurker steps out in front of " + target.getGameProfile().name()
                 + " (" + Math.round(lurker.distanceTo(target)) + " blocks away). Will it keep its promise? "
                 + (attack ? "No." : "Yes.")).withStyle(ChatFormatting.GRAY));
+        return 1;
+    }
+
+    /** /foglurker force meet-kick [player]: the night meeting that ends with the big one kicking the old one away. */
+    private static int forceMeetKick(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
+        if (refuseAfk(ctx.getSource(), target)) {
+            return 0;
+        }
+        if (target.level().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL || target.isCreative() || target.isSpectator()) {
+            ctx.getSource().sendFailure(Component.literal("That one only happens to someone it could hurt (not on Peaceful, not in Creative)."));
+            return 0;
+        }
+        FogLurkerEntity lurker = LurkerDirector.spawnNightMeeting(target, true);
+        if (lurker == null || lurker.brain() == null) {
+            ctx.getSource().sendFailure(Component.literal("Nowhere dry for it to appear near " + target.getGameProfile().name() + "."));
+            return 0;
+        }
+        lurker.brain().forceKickScene(true);
+        reply(ctx.getSource(), Component.literal("The Fog Lurker steps out in front of " + target.getGameProfile().name()
+                + " (" + Math.round(lurker.distanceTo(target)) + " blocks away). After its \"RUN!\" the ground will start to rumble...")
+                .withStyle(ChatFormatting.GRAY));
+        return 1;
+    }
+
+    /** /foglurker force tower [player]: the big one standing outside, staring at them (as when they go into a lookout tower). */
+    private static int forceTower(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
+        if (refuseAfk(ctx.getSource(), target)) {
+            return 0;
+        }
+        FogLurkerEntity lurker = LurkerDirector.spawnTowerGazer(target,
+                com.foglurker.world.FogStructures.lookoutTowerAt(target.level(), target.blockPosition()));
+        if (lurker == null) {
+            ctx.getSource().sendFailure(Component.literal("Nowhere dry for it to stand near " + target.getGameProfile().name() + "."));
+            return 0;
+        }
+        reply(ctx.getSource(), Component.literal("The big one is standing outside, " + Math.round(lurker.distanceTo(target))
+                + " blocks from " + target.getGameProfile().name() + ", staring at them.").withStyle(ChatFormatting.GRAY));
+        return 1;
+    }
+
+    /** /foglurker force stray [player]: the beaten-up stray (feed it), and then the big one behind you. */
+    private static int forceStray(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
+        if (refuseAfk(ctx.getSource(), target)) {
+            return 0;
+        }
+        FogLurkerEntity lurker = LurkerDirector.spawnStray(target);
+        if (lurker == null) {
+            ctx.getSource().sendFailure(Component.literal("Nowhere dry for it to appear near " + target.getGameProfile().name() + "."));
+            return 0;
+        }
+        reply(ctx.getSource(), Component.literal("A beaten-up stray limps toward " + target.getGameProfile().name()
+                + " (" + Math.round(lurker.distanceTo(target)) + " blocks away). It looks hungry. Feed it meat... then walk, don't run.")
+                .withStyle(ChatFormatting.GRAY));
         return 1;
     }
 

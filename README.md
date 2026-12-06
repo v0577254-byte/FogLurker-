@@ -36,6 +36,13 @@ When the Fog Lurker stops pretending, its stolen shape flickers and peels away i
 |---|---|
 | ![The Fog Lurker, front](docs/images/crawler_front.jpg) | ![The Fog Lurker, side](docs/images/crawler_side.jpg) |
 
+That pale crawler is what comes to attack you. But there is **a bigger one**: even longer and thinner, its jaw longer, its pale skin covered in cuts as if something attacked it, its hands bloody and its legs and feet red to the shins as if it walked through blood. When a watcher shows its real shape out in the open it is sometimes the big one, and it does things the crawler never does:
+
+- **It stands up** on its hind legs and stretches until it is **taller than the trees** (about 9 and a half blocks), and just stands there, watching you.
+- **It hangs under the trees**: upside down from the underside of the leaves or a branch near you, perfectly still, its neck hanging down. It only climbs up there while you are not looking that way. Walk underneath it and it drops on you.
+
+And on Deathwish there is a third one: **the old crawler, beaten up**, all bruises, cuts and dried blood (see the stray, below).
+
 ## Hauntings
 
 Between appearances (after the grace period) one player gets a small scare every minute and a half to four minutes. They get rarer the longer a session goes on (up to 2.5 times further apart after about a dozen), so they stay unsettling instead of routine. None of these can hurt you.
@@ -84,6 +91,7 @@ Six places in the world belong to it. Their chests hold the mod's own items. **N
 What they change:
 - The lookout tower, the abandoned castle and the hunters' bunker are its **hotspots**: at night it is half again as likely to come when someone is in one, picks them first, and stalks more. Sleep in a bed in one and the chance of sleep paralysis is **25%** instead of 5%.
 - Up a lookout tower it shows itself out at the edge of the fog, 60 to 80 blocks away.
+- **Rarely (5% each time you go into a lookout tower), the big one is outside.** It stands up, nearly half as tall as the tower, and stares in at you until you have looked back at it for a couple of seconds. Then it turns and **stomps off into the fog**, the ground jolting under every step. It never attacks (`/foglurker force tower [player]`).
 - At night, while it is about, the villagers by a fog well, and those at a fortified castle's gate, run inside.
 - `/foglurker debugeverything` lists them, checks their loot and tells you where you are and the nearest of each.
 
@@ -303,6 +311,10 @@ It is a coin flip whether it means it. It is less likely to mean it for each tim
 
 **RUN!** also flashes above your hotbar. You get a **5 second head start**, then it comes, and **if it catches you, the bite takes a whole health bar** (good armour leaves you a little; a Totem of Undying saves you). If you get away (outrun it, water, soul fire, a bell, a scare burst from the Protector, or through a portal), it leaves you alone: **nothing comes for you on its own for 15 minutes**. Like the scare-burst fear and the bell cooldown, this is saved with the world, so quitting and coming back does not reset it. Try it with `/foglurker force meet [player]`.
 
+**Deathwish only, rare: the ground rumbles.** About 1 in 5 of the meetings that end in "RUN!" go differently. It never comes. Inside your head start **the ground starts rumbling** (it says so above your hotbar, and your screen shakes); the old one stops, confused, and turns its head to its right. Then **the big one runs in** from that side, **kicks the old one away**, and **"RUN, FAST!!"** flashes above your hotbar: now the big one is after you. If it catches you, the bite takes a whole health bar, like the meeting's; if you get away, it stops, and you get the same 15 minutes of peace. Try it with `/foglurker force meet-kick [player]`.
+
+**Deathwish only, rare: the stray.** At night, out in the open, now and then (about 1 appearance in 16) it is not hunting at all: **the old crawler limps out of the fog, bruised and beaten up**, like a stray dog. It whines, lies down at your feet, and looks hungry. **Feed it meat** (right click with any meat, even rotten flesh): it eats out of your hand, and hearts float up. (Hit it and it yelps and runs off, and that is the end of it.) Then, fed or not, after a while it whimpers and **runs off in fear**, because **the big one is right behind you**, towering over you. It follows you, close, with heavy steps, and your heartbeat speeds up the closer it is. **Walk. Don't run.** It does not attack, unless you **sprint**, **let it fall more than 5 blocks behind**, or **hit it**: then "RUN, FAST!!" and it comes for you (one bite kills). Keep calm for 45 seconds and it loses interest and is gone. Try it with `/foglurker force stray [player]`.
+
 ## The five modes
 
 | Mode | Attacks on | Damage per hit | Time between hits | Grace period (first start) | Notes |
@@ -350,6 +362,9 @@ Minecraft commands use spaces, so `foglurker→spawn` is typed `/foglurker spawn
 | `/foglurker force sleep-paralysis [player]` | cheats / op | The next time that player goes to sleep they get sleep paralysis: "Done! the next time you go to sleep you will experience sleep paralysis" |
 | `/foglurker force sleep-words [player]` | cheats / op | The next time that player goes to sleep, the red words show |
 | `/foglurker force meet [player]` | cheats / op | The Deathwish night meeting, right now: "hello", "please dont run", "i will not hurt you"... and a coin flip whether it means it |
+| `/foglurker force meet-kick [player]` | cheats / op | The night meeting that ends with the ground rumbling and the big one kicking the old one away |
+| `/foglurker force tower [player]` | cheats / op | The big one standing outside, staring at them, then stomping off (as in a lookout tower) |
+| `/foglurker force stray [player]` | cheats / op | The bruised stray: feed it... and then the big one is right behind you |
 | `/foglurker naturalspawning [on\|off]` | view: everyone · set: op / host | Whether it appears on its own. `off`: it only comes when you summon it with `spawn` or `force`, and the hauntings stop too. Saved with the world. Turning it back `on` starts a fresh 10-minute countdown |
 | `/foglurker spawntimer` | cheats / op | Time until the next spawn roll and whether it is guaranteed (or who it is hunting right now) |
 | `/foglurker setgeminiapikey <key>` | op / singleplayer host | Saves the Gemini API key (encrypted) and tests it. `clear` removes it |
@@ -458,7 +473,7 @@ What it learns about play style (movement habits, recent chat lines, your dog's 
 ## Installing
 
 1. Install **Minecraft Forge 1.20.1** (47.x).
-2. Put `FogLurker-1.9.0.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
+2. Put `FogLurker-1.10.0.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
 3. Optional, for voices: install **Simple Voice Chat** for Forge 1.20.1 on the server and every client.
 
 ## Configuration
@@ -514,7 +529,7 @@ The number lives in `mod_version` in `gradle.properties`.
 Requires Java 17.
 
 ```bash
-./gradlew build               # -> build/libs/FogLurker-1.9.0.jar
+./gradlew build               # -> build/libs/FogLurker-1.10.0.jar
 ./gradlew runGameTestServer   # boots a real server and runs the in-game tests
 ```
 
@@ -538,6 +553,7 @@ The in-game tests (`src/gametest`, never shipped in the jar) check:
 - a second bell within the cooldown does nothing, escaping with a bell adds +10% (capped at +30%), and a bite resets it
 - it never hunts one player twice at once and does not come straight back to the player it just left
 - groups: it picks the hurt player about half the time and the one at the edge about 40% of the time; mid-attack it switches to a much closer player and bites them, not the far one
+- the big one: standing it is 9.5 blocks tall (taller than an oak); it hangs under a branch without falling; the stray is the bruised old one, eats only meat (rotten flesh yes, bread no) and never attacks; after it eats the big one appears right behind you, the stray runs off, the big one only follows while you stand close, and sprinting or hitting it sets it off; at the rumbling meeting the old one never chases, the big one comes, kicks it flying and then hunts you; outside a lookout tower it stands outside the tower, stares, stomps off when hit or looked at, never hurts anyone and is gone
 - night: the fog multipliers per mode; the night meeting waits out "RUN!" and the full 5 second head start, then kills in one bite; when it means it, it leaves without a scratch; getting away gives 15 minutes of peace, which is saved with the world
 - killing it: 50/75/100/125/175 hearts per mode; ordinary hits are softened by its hide; the Protector does 10 (15 on a critical hit, with no potion effects), even through Protection armour it copied; a kill sends every other creature away and rests it for 30 minutes, which survives a restart; nothing drops unless a player lands the killing blow; while it flops away not even a creative player can hurt it; each mode's drop rates come out as listed (the stick never rarer than the ingot, the Deathwish ingot 1.5x Hard, the fog matching day or night) and none passes 75%
 - the Protector: hits like a wooden sword and never wears out from hitting; a scare burst uses one charge, reaches the creature hunting you, and either scares it off or weakens it; you and friends next to you are feared, a far player is not; an empty sword cannot burst; recharging works one fog item at a time, only with the sword in the middle, and never takes more fog than it is missing; it cannot be enchanted or merged on an anvil (renaming works); the 3x3 sword recipe is exact

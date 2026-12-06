@@ -33,6 +33,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -1217,6 +1218,7 @@ public final class FogLurkerGameTests {
                 p.setHealth(20F);
                 FogLurkerEntity l = LurkerDirector.spawnNightMeeting(p, true);
                 check(l != null, "no spot for the night meeting");
+                l.brain().forceKickScene(false); // (the rare kick ending is tested on its own)
                 check(l.brain().encounter().mode() == LurkerBrain.Mode.NIGHT_MEETING && l.getDisguise() == Disguise.CRAWLER,
                         "it should be the pale crawler, meeting them");
                 check(l.distanceTo(p) <= 14, "it should be right in front of them, it is " + l.distanceTo(p) + " away");
@@ -1270,6 +1272,7 @@ public final class FogLurkerGameTests {
                 p.setHealth(20F);
                 FogLurkerEntity l = LurkerDirector.spawnNightMeeting(p, true);
                 check(l != null, "no spot for the night meeting");
+                l.brain().forceKickScene(false); // (the rare kick ending is tested on its own)
                 h.runAfterDelay(LurkerBrain.MEETING_CHASE + 3, () -> logged(h, () -> {
                     check(l.brain().phase() == LurkerBrain.Phase.ATTACK, "the chase should have started");
                     l.brain().vanish(false); // as if it lost them
@@ -1278,6 +1281,184 @@ public final class FogLurkerGameTests {
                             "getting away should mean 15 minutes of peace, got " + left + " ticks");
                     check(!LurkerDirector.freeCandidates(server).contains(p), "nothing should come for them for 15 minutes");
                     h.succeed();
+                }));
+            }));
+        });
+    }
+
+    // ------------------------------------------------------------------ the big one, the stray and the kick
+
+    @GameTest(environment = "foglurker:bigone", maxTicks = 400)
+    public void theBigOneStandsTallerThanTreesAndHangsUnderThem(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 24);
+            MinecraftServer server = h.getLevel().getServer();
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            h.runAfterDelay(20, () -> logged(h, () -> {
+                FogLurkerEntity stander = LurkerDirector.spawnPale(p, LurkerDirector.Forced.HIDE);
+                check(stander != null, "no spot for a watcher");
+                check(stander.getForm() == FogLurkerEntity.FORM_OLD, "a plain watcher starts as the old crawler");
+                stander.brain().standForTests();
+                check(stander.isBig() && stander.isStanding(), "only the big one stands up tall");
+                check(Math.abs(stander.getBbHeight() - FogLurkerEntity.STANDING_HEIGHT) < 0.01F,
+                        "standing it should be " + FogLurkerEntity.STANDING_HEIGHT + " blocks tall, is " + stander.getBbHeight());
+                check(FogLurkerEntity.STANDING_HEIGHT > 8F, "taller than an oak");
+                stander.brain().vanish(true);
+
+                // A branch 6 blocks up, 6 blocks from them: it hangs under it, upside down, and stays there.
+                net.minecraft.core.BlockPos leaf = h.absolutePos(new net.minecraft.core.BlockPos(7, 6, 1));
+                h.getLevel().setBlock(leaf, net.minecraft.world.level.block.Blocks.OAK_LEAVES.defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true), 3);
+                FogLurkerEntity hanger = LurkerDirector.spawnPale(p, LurkerDirector.Forced.HIDE);
+                check(hanger != null, "no spot for a second watcher");
+                Vec3 spot = new Vec3(leaf.getX() + 0.5, leaf.getY() - FogLurkerEntity.HANGING_HEIGHT - 0.01, leaf.getZ() + 0.5);
+                hanger.brain().hangForTests(spot);
+                h.runAfterDelay(40, () -> logged(h, () -> {
+                    check(hanger.isBig() && hanger.isHanging(), "the big one should be hanging (" + hanger.brain().describe() + ")");
+                    check(Math.abs(hanger.getY() - spot.y) < 0.05, "it should not fall: y " + hanger.getY() + " vs " + spot.y);
+                    check(Math.abs(hanger.getBbHeight() - FogLurkerEntity.HANGING_HEIGHT) < 0.01F, "hanging hitbox");
+                    hanger.brain().vanish(true);
+                    h.succeed();
+                }));
+            }));
+        });
+    }
+
+    @GameTest(environment = "foglurker:stray", maxTicks = 800)
+    public void feedTheStrayThenTheBigOneFollowsAndSprintingSetsItOff(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 24);
+            MinecraftServer server = h.getLevel().getServer();
+            server.setDifficulty(Difficulty.NORMAL, true);
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            h.runAfterDelay(40, () -> logged(h, () -> {
+                p.setHealth(20F);
+                FogLurkerEntity stray = LurkerDirector.spawnStray(p);
+                check(stray != null, "no spot for the stray");
+                check(stray.getForm() == FogLurkerEntity.FORM_BRUISED, "the stray is the old one, bruised and beaten up");
+                check(stray.brain().encounter().mode() == LurkerBrain.Mode.STRAY && !stray.brain().encounter().willAttack(),
+                        "the stray itself never attacks");
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+                check(!stray.brain().onInteract(p, InteractionHand.MAIN_HAND), "it only eats meat");
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BEEF, 3));
+                check(stray.brain().onInteract(p, InteractionHand.MAIN_HAND), "it should eat the beef");
+                check(stray.brain().timesFed() == 1 && p.getMainHandItem().getCount() == 2, "one piece of beef eaten");
+                check(LurkerBrain.isMeat(new ItemStack(Items.ROTTEN_FLESH)) && !LurkerBrain.isMeat(new ItemStack(Items.BREAD)),
+                        "meat like a dog: rotten flesh yes, bread no");
+                h.runAfterDelay(LurkerBrain.STRAY_CONTENT + 5, () -> logged(h, () -> {
+                    FogLurkerEntity big = stray.brain().partner();
+                    check(big != null && !big.isRemoved(), "after it ate, the big one should be behind them");
+                    check(big.isBig() && big.brain().encounter().mode() == LurkerBrain.Mode.FOLLOWER, "the big one, following");
+                    check(big.distanceTo(p) < 8, "right behind them, " + big.distanceTo(p) + " away");
+                    h.runAfterDelay(70, () -> logged(h, () -> {
+                        check(stray.isRemoved() || stray.brain().isEnded() || stray.distanceTo(p) > 5,
+                                "the stray should have run off in fear");
+                        check(big.brain().phase() == LurkerBrain.Phase.LURK && p.getHealth() >= 20F,
+                                "standing still close to it, it only follows (" + big.brain().describe() + ")");
+                        p.setSprinting(true);
+                        h.runAfterDelay(3, () -> logged(h, () -> {
+                            check(big.brain().phase() == LurkerBrain.Phase.ATTACK, "sprinting sets it off (" + big.brain().describe() + ")");
+                            p.setSprinting(false);
+                            big.brain().vanish(true);
+                            h.succeed();
+                        }));
+                    }));
+                }));
+            }));
+        });
+    }
+
+    @GameTest(environment = "foglurker:stray2", maxTicks = 600)
+    public void hitTheBigOneAndItComesForYou(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 24);
+            MinecraftServer server = h.getLevel().getServer();
+            server.setDifficulty(Difficulty.NORMAL, true);
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            h.runAfterDelay(40, () -> logged(h, () -> {
+                FogLurkerEntity stray = LurkerDirector.spawnStray(p);
+                check(stray != null, "no spot for the stray");
+                FogLurkerEntity big = LurkerDirector.spawnBigBehind(p, stray);
+                check(big != null, "no room behind them");
+                h.runAfterDelay(60, () -> logged(h, () -> {
+                    check(big.brain().phase() == LurkerBrain.Phase.LURK, "it should still be following");
+                    big.hurtServer(h.getLevel(), big.damageSources().playerAttack(p), 1F);
+                    check(big.brain().phase() == LurkerBrain.Phase.ATTACK, "hitting it sets it off");
+                    big.brain().vanish(true);
+                    stray.brain().vanish(true);
+                    h.succeed();
+                }));
+            }));
+        });
+    }
+
+    @GameTest(environment = "foglurker:meetkick", maxTicks = 1200)
+    public void theGroundRumblesAndTheBigOneKicksTheOldOneAway(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 24);
+            MinecraftServer server = h.getLevel().getServer();
+            server.setDifficulty(Difficulty.NORMAL, true);
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            h.runAfterDelay(80, () -> logged(h, () -> {
+                p.setHealth(20F);
+                FogLurkerEntity old = LurkerDirector.spawnNightMeeting(p, true);
+                check(old != null, "no spot for the night meeting");
+                old.brain().forceKickScene(true);
+                check(old.brain().isKickScene() && old.getForm() == FogLurkerEntity.FORM_OLD, "the old one, at the meeting");
+                h.runAfterDelay(LurkerBrain.MEETING_RUN + LurkerBrain.KICK_RUMBLE + 3, () -> logged(h, () -> {
+                    FogLurkerEntity big = old.brain().partner();
+                    check(big != null && big.isBig() && big.brain().encounter().mode() == LurkerBrain.Mode.KICKER,
+                            "the ground rumbles: the big one should be on its way (" + old.brain().describe() + ")");
+                    check(old.brain().phase() == LurkerBrain.Phase.GREET && p.getHealth() >= 20F, "the old one stops: it never chases");
+                    h.runAfterDelay(LurkerBrain.MEETING_CHASE - LurkerBrain.MEETING_RUN, () -> logged(h, () -> {
+                        check(old.brain().phase() == LurkerBrain.Phase.GREET || old.brain().wasKicked(),
+                                "past the usual head start the old one still must not chase");
+                    }));
+                    h.succeedWhen(() -> {
+                        check(old.brain().wasKicked(), "the big one should have kicked the old one away");
+                        check(big.brain().phase() == LurkerBrain.Phase.ATTACK, "then it comes for them");
+                        check(old.getDeltaMovement().lengthSqr() > 0.01 || old.isRemoved() || old.isFlopped() || old.brain().isEnded(),
+                                "the old one goes flying");
+                        big.brain().vanish(true);
+                        old.brain().vanish(true);
+                    });
+                }));
+            }));
+        });
+    }
+
+    @GameTest(environment = "foglurker:towergaze", maxTicks = 600)
+    public void theBigOneStaresInAtTheTowerThenStompsOff(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 24);
+            MinecraftServer server = h.getLevel().getServer();
+            server.setDifficulty(Difficulty.NORMAL, true);
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            h.runAfterDelay(40, () -> logged(h, () -> {
+                p.setHealth(20F);
+                check(LurkerDirector.TOWER_SIGHTING_CHANCE == 0.05F, "5% per tower");
+                var box = net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(
+                        p.blockPosition().offset(-4, -1, -4), p.blockPosition().offset(4, 20, 4));
+                FogLurkerEntity big = LurkerDirector.spawnTowerGazer(p, box);
+                check(big != null, "no spot outside the tower");
+                check(big.isBig() && !big.brain().encounter().willAttack(), "the big one, and it never attacks");
+                check(!box.inflatedBy(2).isInside(big.blockPosition()), "it stands outside the tower, not in it");
+                h.runAfterDelay(30, () -> logged(h, () -> {
+                    check(big.isStanding(), "it should stand up tall, staring (" + big.brain().describe() + ")");
+                    check(!big.brain().isStompingAway(), "it stares a while first");
+                    Vec3 was = big.position();
+                    big.hurtServer(h.getLevel(), big.damageSources().playerAttack(p), 1F); // hitting it only makes it go
+                    h.runAfterDelay(60, () -> logged(h, () -> {
+                        check(big.isRemoved() || big.brain().isStompingAway() && big.position().distanceTo(was) > 2.0,
+                                "it should be stomping off (" + big.brain().describe() + ")");
+                        check(p.getHealth() >= 20F, "it never touches them");
+                        h.succeedWhen(() -> check(big.isRemoved(), "it is gone into the fog after a while"));
+                    }));
                 }));
             }));
         });
@@ -2960,6 +3141,7 @@ public final class FogLurkerGameTests {
                 p.setHealth(20F);
                 FogLurkerEntity l = LurkerDirector.spawnNightMeeting(p, true);
                 check(l != null, "no spot for the night meeting");
+                l.brain().forceKickScene(false); // (the rare kick ending is tested on its own)
                 h.runAfterDelay(LurkerBrain.MEETING_RUN + 2, () -> logged(h, () -> {
                     p.setGameMode(GameType.CREATIVE);
                     h.runAfterDelay(5, () -> logged(h, () -> {

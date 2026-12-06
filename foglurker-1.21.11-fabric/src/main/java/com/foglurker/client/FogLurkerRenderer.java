@@ -19,12 +19,15 @@ import org.jetbrains.annotations.Nullable;
  */
 public class FogLurkerRenderer extends EntityRenderer<FogLurkerEntity, FogLurkerRenderer.State> {
     private final CrawlerRenderer crawler;
+    private final BigLurkerRenderer big;
 
     /** Everything needed to draw one frame: its true form, and the puppet's own state when it wears a disguise. */
     public static class State extends EntityRenderState {
         @Nullable CrawlerRenderState crawler;
         @Nullable EntityRenderState disguise;
         boolean transforming;
+        /** Its real shape is the big one. */
+        boolean big;
         float jitterX;
         float jitterZ;
         float flop;
@@ -37,6 +40,7 @@ public class FogLurkerRenderer extends EntityRenderer<FogLurkerEntity, FogLurker
     public FogLurkerRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
         this.crawler = new CrawlerRenderer(ctx);
+        this.big = new BigLurkerRenderer(ctx);
         this.shadowRadius = 0.5F;
     }
 
@@ -86,7 +90,8 @@ public class FogLurkerRenderer extends EntityRenderer<FogLurkerEntity, FogLurker
             }
         }
         // While it transforms it flickers between the stolen shape and the pale thing underneath.
-        state.crawler = showTrue ? crawler.createRenderState(lurker, partialTick) : null;
+        state.big = lurker.isBig();
+        state.crawler = !showTrue ? null : state.big ? big.createRenderState(lurker, partialTick) : crawler.createRenderState(lurker, partialTick);
         state.offset = Vec3.ZERO;
         if (disguise == Disguise.PLAYER) {
             EntityRenderState copy = state.disguise;
@@ -133,7 +138,11 @@ public class FogLurkerRenderer extends EntityRenderer<FogLurkerEntity, FogLurker
             renderer.submit(state.disguise, pose, collector, camera);
         }
         if (state.crawler != null) {
-            crawler.submit(state.crawler, pose, collector, camera);
+            if (state.big) {
+                big.submit(state.crawler, pose, collector, camera);
+            } else {
+                crawler.submit(state.crawler, pose, collector, camera);
+            }
         }
         pose.popPose();
     }

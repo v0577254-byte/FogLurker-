@@ -48,6 +48,12 @@ public final class LurkerDirector {
     private static final java.util.Map<java.util.UUID, Long> LEFT_ALONE_UNTIL = new java.util.HashMap<>();
     /** Chance a Deathwish appearance at night, out in the open, is the night meeting. */
     public static final float NIGHT_MEETING_CHANCE = 0.3F;
+    /** Deathwish, at night, out in the open: the chance a visit is the beaten-up stray (and the big one behind it). */
+    public static final float STRAY_CHANCE = 0.06F;
+    /** Going into a lookout tower: the chance the big one is outside, staring in (once per tower per visit). */
+    public static final float TOWER_SIGHTING_CHANCE = 0.05F;
+    /** Which lookout tower (its start chunk) each player is in right now. */
+    private static final java.util.Map<java.util.UUID, Long> IN_TOWER = new java.util.HashMap<>();
     /** Game time until which bells do not work against an appearance aimed at that player. */
     private static final java.util.Map<java.util.UUID, Long> BELL_IMMUNE_UNTIL = new java.util.HashMap<>();
 
@@ -101,6 +107,9 @@ public final class LurkerDirector {
             }
         }
         safely("puppets", () -> server.getAllLevels().forEach(l -> Puppets.sweep(l, server.getTickCount())));
+        if (server.getTickCount() % 20 == 7) {
+            safely("tower sightings", () -> towerSightings(server, data));
+        }
         safely("voice copies", () -> com.foglurker.voice.VoiceClone.tick(server));
         if (naturalSpawnsPaused || !data.naturalSpawning() || data.inGrace() || isResting(server) || !rollsRunning(server)) {
             return; // busy with everyone it could go after: the clock waits
@@ -668,6 +677,9 @@ public final class LurkerDirector {
         if (lurker != null && what == Forced.ATTACK && lurker.brain() != null) {
             lurker.brain().huntNow();
         }
+        if (lurker != null && what == Forced.HIDE && lurker.brain() != null) {
+            lurker.brain().lieLow(); // "lie in tall grass or a bush and watch", as the command says
+        }
         return lurker;
     }
 
@@ -734,6 +746,10 @@ public final class LurkerDirector {
             // fear, like any other attack.
             return nightMeeting(target, diff, !peaceful
                     && r.nextDouble() < Math.min(1.0, 0.5 + escalation(targetProfile)) * fearFactor(target));
+        }
+        if (forced == null && forcedAttack == null && diff == LurkerDifficulty.DEATHWISH && level.isDarkOutside() && !peaceful
+                && SpotFinder.placeOf(level, target, null) == SpotFinder.Place.SURFACE && r.nextFloat() < STRAY_CHANCE) {
+            return stray(target, diff);
         }
         boolean willAttack = forcedAttack != null ? forcedAttack : !peaceful && r.nextDouble() < attackChance(diff, targetProfile, target);
 
@@ -1031,6 +1047,101 @@ public final class LurkerDirector {
         return new Encounter(target.getUUID(), LurkerBrain.Mode.NIGHT_MEETING, Disguise.CRAWLER, null, null, willAttack, diff, 0, null);
     }
 
+    /**
+     * Once a second: whoever just stepped into a lookout tower has a 5% chance that the big one is standing outside it,
+     * staring in at them. Only when it could come at all (natural spawning on, no grace, not resting) and nothing is
+     * after them already.
+     */
+    static void towerSightings(MinecraftServer server, FogLurkerSavedData data) {
+        boolean allowed = !naturalSpawnsPaused && data.naturalSpawning() && !data.inGrace() && !isResting(server);
+        java.util.Set<java.util.UUID> online = new java.util.HashSet<>();
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            online.add(p.getUUID());
+            var box = com.foglurker.world.FogStructures.lookoutTowerAt(p.level(), p.blockPosition());
+            Long key = box == null ? null : net.minecraft.world.level.ChunkPos.asLong(box.minX() >> 4, box.minZ() >> 4);
+            Long was = key == null ? IN_TOWER.remove(p.getUUID()) : IN_TOWER.put(p.getUUID(), key);
+            if (key == null || key.equals(was) || !allowed || !eligible(p) || isHunted(p.getUUID())) {
+                continue; // (only on the way in, and only for someone it could come for)
+            }
+            if (p.getRandom().nextFloat() < TOWER_SIGHTING_CHANCE) {
+                spawnTowerGazer(p, box);
+            }
+        }
+        IN_TOWER.keySet().retainAll(online);
+    }
+
+    /** The big one, standing outside the tower {@code box} (10 to 22 blocks from {@code target}), staring in. */
+    @Nullable
+    public static FogLurkerEntity spawnTowerGazer(ServerPlayer target, @Nullable net.minecraft.world.level.levelgen.structure.BoundingBox box) {
+        ServerLevel level = target.level();
+        RandomSource r = level.getRandom();
+        Encounter enc = new Encounter(target.getUUID(), LurkerBrain.Mode.TOWER_GAZER, Disguise.CRAWLER, null, null, false,
+                FogLurkerSavedData.get(level.getServer()).difficulty(), 0, null);
+        for (int i = 0; i < 6; i++) {
+            Vec3 spot = SpotFinder.findSpawn(level, target, 10, 22, null, false, false, r);
+            if (spot == null || !SpotFinder.isDry(level, BlockPos.containing(spot))
+                    || box != null && box.inflatedBy(2).isInside(BlockPos.containing(spot))) {
+                continue; // outside the tower, never in it
+            }
+            if (!level.noCollision(net.minecraft.world.phys.AABB.ofSize(spot.add(0, FogLurkerEntity.STANDING_HEIGHT / 2, 0),
+                    0.9, FogLurkerEntity.STANDING_HEIGHT, 0.9)) && i < 5) {
+                continue; // somewhere it can stand up (the last try takes what it gets)
+            }
+            return place(level, target, spot, enc);
+        }
+        return null;
+    }
+
+    /** The beaten-up stray (the big one comes after it, and that one can attack). */
+    public static Encounter stray(ServerPlayer target, LurkerDifficulty diff) {
+        return new Encounter(target.getUUID(), LurkerBrain.Mode.STRAY, Disguise.CRAWLER, null, null, false, diff, 0, null);
+    }
+
+    /** The stray limps up to {@code target} now (tests and /foglurker force stray). */
+    @Nullable
+    public static FogLurkerEntity spawnStray(ServerPlayer target) {
+        ServerLevel level = target.level();
+        Encounter enc = stray(target, LurkerDifficulty.DEATHWISH);
+        Vec3 pos = pickSpot(level, target, enc, level.getRandom());
+        return pos == null ? null : place(level, target, pos, enc);
+    }
+
+    /**
+     * The big one of a scene ({@code mode} FOLLOWER or KICKER) appears at {@code pos}, going after {@code target},
+     * with {@code partner} as the other creature of the scene. It can attack unless the world is on Peaceful.
+     */
+    @Nullable
+    public static FogLurkerEntity spawnPartner(ServerPlayer target, FogLurkerEntity partner, LurkerBrain.Mode mode, Vec3 pos) {
+        ServerLevel level = target.level();
+        boolean attack = level.getDifficulty() != Difficulty.PEACEFUL;
+        Encounter enc = new Encounter(target.getUUID(), mode, Disguise.CRAWLER, null, null, attack, LurkerDifficulty.DEATHWISH, 0, null);
+        FogLurkerEntity big = place(level, target, pos, enc);
+        if (big != null && big.brain() != null) {
+            big.brain().setPartner(partner);
+        }
+        return big;
+    }
+
+    /** The big one, right behind {@code target} (4 to 6 blocks, where they are not looking), after the stray. */
+    @Nullable
+    public static FogLurkerEntity spawnBigBehind(ServerPlayer target, FogLurkerEntity stray) {
+        ServerLevel level = target.level();
+        Vec3 back = target.getViewVector(1F).multiply(-1, 0, -1);
+        back = back.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : back.normalize();
+        for (double d : new double[]{4.5, 3.5, 5.5}) {
+            for (double turn : new double[]{0, 0.4, -0.4, 0.8, -0.8}) {
+                Vec3 dir = back.yRot((float) turn);
+                Vec3 at = target.position().add(dir.scale(d));
+                BlockPos g = SpotFinder.ground(level, net.minecraft.util.Mth.floor(at.x), net.minecraft.util.Mth.floor(at.z), target.getBlockY());
+                if (g != null && Math.abs(g.getY() - target.getY()) <= 2 && SpotFinder.isDry(level, g)
+                        && level.noCollision(net.minecraft.world.phys.AABB.ofSize(Vec3.atBottomCenterOf(g).add(0, 0.7, 0), 0.9, 1.3, 0.9))) {
+                    return spawnPartner(target, stray, LurkerBrain.Mode.FOLLOWER, Vec3.atBottomCenterOf(g));
+                }
+            }
+        }
+        return null;
+    }
+
     /** Starts a night meeting with {@code target} right now (tests and /foglurker force meet). */
     @Nullable
     public static FogLurkerEntity spawnNightMeeting(ServerPlayer target, boolean willAttack) {
@@ -1042,6 +1153,12 @@ public final class LurkerDirector {
 
     private static Vec3 pickSpot(ServerLevel level, ServerPlayer target, Encounter enc, RandomSource r) {
         switch (enc.mode()) {
+            case STRAY -> {
+                // Limping out of the fog ahead of you.
+                Vec3 ahead = target.getViewVector(1F).multiply(1, 0, 1);
+                Vec3 spot = SpotFinder.findSpawn(level, target, 12, 18, ahead.lengthSqr() < 1e-4 ? null : ahead, false, false, r);
+                return spot != null ? spot : SpotFinder.findSpawn(level, target, 8, 18, null, false, false, r);
+            }
             case NIGHT_MEETING -> {
                 // Right in front of you, a few steps away: you walk straight into it.
                 Vec3 ahead = target.getViewVector(1F).multiply(1, 0, 1);

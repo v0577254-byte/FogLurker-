@@ -87,6 +87,54 @@ public final class SpotFinder {
         return best;
     }
 
+    /**
+     * A place to hang upside down under a tree near the player: the underside of leaves or a log with room below it to
+     * hang and drop, 5 to 14 blocks away (in front of them more often than not). @return where its hitbox
+     * goes (its top against the wood), or null
+     */
+    @Nullable
+    public static Vec3 findHangSpot(ServerLevel level, ServerPlayer p, float height, RandomSource r) {
+        Vec3 look = p.getViewVector(1F).multiply(1, 0, 1);
+        for (int tries = 0; tries < 80; tries++) {
+            double ang = r.nextDouble() * Math.PI * 2;
+            double distance = 5 + r.nextDouble() * 9;
+            Vec3 off = new Vec3(Math.cos(ang) * distance, 0, Math.sin(ang) * distance);
+            if (tries < 50 && look.lengthSqr() > 1e-4 && off.normalize().dot(look.normalize()) < 0.2) {
+                continue; // first look ahead of them: that is where they will walk
+            }
+            int x = Mth.floor(p.getX() + off.x);
+            int z = Mth.floor(p.getZ() + off.z);
+            if (!loaded(level, x, z)) {
+                continue;
+            }
+            int base = Mth.floor(p.getY());
+            for (int y = base + 3; y <= base + 10; y++) {
+                BlockPos wood = new BlockPos(x, y, z);
+                BlockState s = level.getBlockState(wood);
+                if (!s.is(BlockTags.LEAVES) && !s.is(BlockTags.LOGS)) {
+                    continue;
+                }
+                boolean room = true;
+                for (int d = 1; d <= Mth.ceil(height) + 1; d++) { // (room to hang, and a block more to drop)
+                    BlockPos below = wood.below(d);
+                    if (!level.getBlockState(below).getCollisionShape(level, below).isEmpty()
+                            || !level.getFluidState(below).isEmpty()) {
+                        room = false;
+                        break;
+                    }
+                }
+                if (!room) {
+                    continue;
+                }
+                Vec3 at = new Vec3(x + 0.5, y - height - 0.01, z + 0.5);
+                if (level.noCollision(net.minecraft.world.phys.AABB.ofSize(at.add(0, height / 2, 0), 0.9, height, 0.9))) {
+                    return at;
+                }
+            }
+        }
+        return null;
+    }
+
     public static boolean loaded(ServerLevel level, int x, int z) {
         return level.hasChunk(x >> 4, z >> 4);
     }

@@ -27,6 +27,7 @@ public final class ClientSetup implements ClientModInitializer {
         FogLurkerEntity.clientTicker = DisguiseCache::tick;
 
         EntityModelLayerRegistry.registerModelLayer(CrawlerModel.LAYER, CrawlerModel::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(BigLurkerModel.LAYER, BigLurkerModel::createBodyLayer);
         EntityRendererRegistry.register(ModEntities.FOG_LURKER.get(), FogLurkerRenderer::new);
 
         // Under everything (so "RUN!" and the chat stay readable): the fog veil and the dark edges (GuiMixin).

@@ -42,6 +42,7 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(CrawlerModel.LAYER, CrawlerModel::createBodyLayer);
+        event.registerLayerDefinition(BigLurkerModel.LAYER, BigLurkerModel::createBodyLayer);
     }
 
     @SubscribeEvent

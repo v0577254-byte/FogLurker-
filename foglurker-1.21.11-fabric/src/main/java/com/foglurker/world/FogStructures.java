@@ -105,6 +105,33 @@ public final class FogStructures {
         return out;
     }
 
+    /** Game tests: the lookout tower a position is in (or null). Null in real play. */
+    @Nullable
+    public static volatile java.util.function.Function<BlockPos, net.minecraft.world.level.levelgen.structure.BoundingBox> testLookout;
+
+    /** The whole lookout tower {@code pos} is in (inside one of its pieces), or null. Never loads a chunk. */
+    @Nullable
+    public static net.minecraft.world.level.levelgen.structure.BoundingBox lookoutTowerAt(ServerLevel level, BlockPos pos) {
+        var test = testLookout;
+        if (test != null) {
+            return test.apply(pos);
+        }
+        if (!level.isLoaded(pos)) {
+            return null;
+        }
+        Registry<Structure> registry = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
+        for (StructureStart start : loadedStarts(level, new ChunkPos(pos), s -> registry.wrapAsHolder(s).is(LOOKOUT_TOWER))) {
+            if (start.getBoundingBox().isInside(pos)) {
+                for (StructurePiece piece : start.getPieces()) {
+                    if (piece.getBoundingBox().isInside(pos)) {
+                        return start.getBoundingBox();
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
     public static boolean inHotspot(ServerLevel level, BlockPos pos) {
         return inside(level, pos, LURKER_HOTSPOTS);
     }

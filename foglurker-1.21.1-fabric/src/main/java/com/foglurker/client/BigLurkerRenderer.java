@@ -1,0 +1,62 @@
+package com.foglurker.client;
+
+import com.foglurker.FogLurkerMod;
+import com.foglurker.entity.FogLurkerEntity;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.layers.EyesLayer;
+import net.minecraft.resources.ResourceLocation;
+
+/** Draws the big one: scarred, bloody-handed, rising taller than the trees or hanging under them. */
+public class BigLurkerRenderer extends LivingEntityRenderer<FogLurkerEntity, BigLurkerModel> {
+    public static final ResourceLocation TEXTURE = FogLurkerMod.id("textures/entity/big_lurker.png");
+    public static final ResourceLocation EYES_TEXTURE = FogLurkerMod.id("textures/entity/big_lurker_eyes.png");
+    private static final RenderType EYES = RenderType.eyes(EYES_TEXTURE);
+
+    public BigLurkerRenderer(EntityRendererProvider.Context ctx) {
+        super(ctx, new BigLurkerModel(ctx.bakeLayer(BigLurkerModel.LAYER)), 0.9F);
+        this.addLayer(new EyesLayer<>(this) {
+            @Override
+            public RenderType renderType() {
+                return EYES;
+            }
+        });
+    }
+
+    @Override
+    public ResourceLocation getTextureLocation(FogLurkerEntity entity) {
+        return TEXTURE;
+    }
+
+    @Override
+    protected void scale(FogLurkerEntity entity, PoseStack pose, float partialTick) {
+        // Rising onto its hind legs it also stretches, until it stands taller than the trees (three times its size).
+        float k = 1.05F * (1F + entity.standProgress(partialTick) * 2.0F);
+        pose.scale(k, k, k);
+    }
+
+    /** On a wall it turns to face up it (90 degrees); against a ceiling or under a branch it hangs upside down (180). */
+    @Override
+    protected void setupRotations(FogLurkerEntity entity, PoseStack pose, float ageInTicks, float bodyYaw, float partialTick, float scale) {
+        super.setupRotations(entity, pose, ageInTicks, bodyYaw, partialTick, scale);
+        float cling = entity.clingAngle(partialTick);
+        if (cling > 0.01F) {
+            float pivot = entity.getBbHeight() * 0.5F;
+            pose.translate(0, pivot, 0);
+            pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(cling));
+            pose.translate(0, -pivot, 0);
+        }
+    }
+
+    @Override
+    protected boolean isShaking(FogLurkerEntity entity) {
+        return entity.isTransforming();
+    }
+
+    @Override
+    protected boolean shouldShowName(FogLurkerEntity entity) {
+        return false;
+    }
+}
