@@ -337,9 +337,11 @@ public class BigLurkerModel extends HierarchicalModel<FogLurkerEntity> {
         leftFoot.setRotation(-0.1F, 0F, 0F);
         // The neck points straight "up" here: straight down toward whoever walks beneath, its face level, jaw gaping.
         neck.setPos(0F, -10.5F, -11.0F);
-        neck.setRotation(-1.45F + sway, 0F, sway * 2F);
+        // (Hanging, the neck points down: turning it about its own length swings the face toward you. The flip that
+        // hangs it upside down mirrors left and right, hence the minus.)
+        neck.setRotation(-1.45F + sway, -Mth.clamp(netHeadYaw * Mth.DEG_TO_RAD * 0.8F, -1.0F, 1.0F), sway * 2F);
         head.xRot = 1.4F;
-        head.yRot = Mth.clamp(netHeadYaw * Mth.DEG_TO_RAD * 0.8F, -1.0F, 1.0F);
+        head.yRot = 0F;
         head.zRot = 0.35F + Mth.sin(ageInTicks * 0.03F) * 0.1F;
         jaw.xRot = 0.9F + Mth.sin(ageInTicks * 0.09F) * 0.08F;
     }

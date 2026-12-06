@@ -405,7 +405,7 @@ public final class FogLurkerCommands {
         FogLurkerEntity lurker = LurkerDirector.spawnTowerGazer(target,
                 com.foglurker.world.FogStructures.lookoutTowerAt(target.serverLevel(), target.blockPosition()));
         if (lurker == null) {
-            ctx.getSource().sendFailure(Component.literal("Nowhere dry for it to stand near " + target.getGameProfile().getName() + "."));
+            ctx.getSource().sendFailure(Component.literal("No dry ground outside for it to stand on near " + target.getGameProfile().getName() + "."));
             return 0;
         }
         reply(ctx.getSource(), Component.literal("The big one is standing outside, " + Math.round(lurker.distanceTo(target))
@@ -623,6 +623,9 @@ public final class FogLurkerCommands {
             return 0;
         }
         FogLurkerEntity lurker = LurkerDirector.spawn(target, disguise, attack);
+        if (lurker != null && disguise == Disguise.CRAWLER) {
+            lurker.setForm(FogLurkerEntity.FORM_BIG); // asked for its real shape by name: the big one
+        }
         if (lurker == null || lurker.brain() == null) {
             src.sendFailure(Component.literal("Could not find anywhere for it to appear near " + target.getGameProfile().getName()
                     + " (it needs dry, loaded ground nearby, away from water)."));

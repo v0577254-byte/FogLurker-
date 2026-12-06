@@ -1298,7 +1298,7 @@ public final class FogLurkerGameTests implements FabricGameTest {
             h.runAfterDelay(20, () -> logged(h, () -> {
                 FogLurkerEntity stander = LurkerDirector.spawnPale(p, LurkerDirector.Forced.HIDE);
                 check(stander != null, "no spot for a watcher");
-                check(stander.getForm() == FogLurkerEntity.FORM_OLD, "a plain watcher starts as the old crawler");
+                check(stander.getForm() == FogLurkerEntity.FORM_BIG, "/foglurker force calls up the big one");
                 stander.brain().standForTests();
                 check(stander.isBig() && stander.isStanding(), "only the big one stands up tall");
                 check(Math.abs(stander.getBbHeight() - FogLurkerEntity.STANDING_HEIGHT) < 0.01F,
@@ -1444,6 +1444,16 @@ public final class FogLurkerGameTests implements FabricGameTest {
                 check(LurkerDirector.TOWER_SIGHTING_CHANCE == 0.05F, "5% per tower");
                 var box = net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(
                         p.blockPosition().offset(-4, -1, -4), p.blockPosition().offset(4, 20, 4));
+                // From high up the tower too (standing on its deck, 12 blocks over the ground).
+                net.minecraft.core.BlockPos deck = p.blockPosition().above(11);
+                h.getLevel().setBlock(deck, net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState(), 3);
+                p.teleportTo(p.getX(), deck.getY() + 1, p.getZ());
+                FogLurkerEntity high = LurkerDirector.spawnTowerGazer(p, box);
+                check(high != null, "it should find ground outside the tower even from up on the deck");
+                check(high.getY() < deck.getY() - 5, "on the ground, not up by the deck: y " + high.getY());
+                high.discard();
+                p.teleportTo(p.getX(), deck.getY() - 11, p.getZ());
+                h.getLevel().setBlock(deck, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
                 FogLurkerEntity big = LurkerDirector.spawnTowerGazer(p, box);
                 check(big != null, "no spot outside the tower");
                 check(big.isBig() && !big.brain().encounter().willAttack(), "the big one, and it never attacks");
@@ -2482,7 +2492,7 @@ public final class FogLurkerGameTests implements FabricGameTest {
             h.runAfterDelay(360, () -> logged(h, () -> {
                 // It used to stare almost all the time; a real cow only glances now and then.
                 check(samples[0] >= 100, "the cow copy was not around to watch (" + samples[0] + " ticks)");
-                check(facing[0] < samples[0] * 0.6, // (it glances at random: a margin, still far from staring all the time)
+                check(facing[0] < samples[0] * 0.8, // (it glances at random, and learned stats allow up to 60%: still far from staring all the time)
                         "the cow copy stared at the player " + facing[0] + " of " + samples[0] + " ticks");
                 FogLurkerMod.LOGGER.info("Herd copy faced the player {} of {} ticks", facing[0], samples[0]);
                 if (cowRef[0] != null && !cowRef[0].isRemoved()) {

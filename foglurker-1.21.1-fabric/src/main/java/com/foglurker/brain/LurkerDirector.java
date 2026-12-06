@@ -681,6 +681,9 @@ public final class LurkerDirector {
             return null;
         }
         FogLurkerEntity lurker = place(level, target, pos, enc);
+        if (lurker != null) {
+            lurker.setForm(FogLurkerEntity.FORM_BIG); // what the force commands call up is the big one
+        }
         if (lurker != null && what == Forced.ATTACK && lurker.brain() != null) {
             lurker.brain().huntNow();
         }
@@ -1077,17 +1080,65 @@ public final class LurkerDirector {
         RandomSource r = level.getRandom();
         Encounter enc = new Encounter(target.getUUID(), LurkerBrain.Mode.TOWER_GAZER, Disguise.CRAWLER, null, null, false,
                 FogLurkerSavedData.get(target.server).difficulty(), 0, null);
-        for (int i = 0; i < 6; i++) {
-            Vec3 spot = SpotFinder.findSpawn(level, target, 10, 22, null, false, false, r);
-            if (spot == null || !SpotFinder.isDry(level, BlockPos.containing(spot))
-                    || box != null && box.inflatedBy(2).isInside(BlockPos.containing(spot))) {
-                continue; // outside the tower, never in it
+        // Around the tower (or the player), out on the ground, whatever height they are at: a dry spot outside the
+        // tower, ideally with room to stand up and in sight of them.
+        Vec3 center = box != null ? Vec3.atCenterOf(box.getCenter()) : target.position();
+        double inner = box != null ? Math.max(box.getXSpan(), box.getZSpan()) / 2.0 + 3 : 8;
+        Vec3 best = null;
+        int bestScore = Integer.MIN_VALUE;
+        for (int i = 0; i < 80; i++) {
+            double ang = r.nextDouble() * Math.PI * 2;
+            double rad = inner + r.nextDouble() * 14;
+            int x = net.minecraft.util.Mth.floor(center.x + Math.cos(ang) * rad);
+            int z = net.minecraft.util.Mth.floor(center.z + Math.sin(ang) * rad);
+            if (!level.hasChunk(x >> 4, z >> 4)) {
+                continue;
             }
-            if (!level.noCollision(net.minecraft.world.phys.AABB.ofSize(spot.add(0, FogLurkerEntity.STANDING_HEIGHT / 2, 0),
-                    0.9, FogLurkerEntity.STANDING_HEIGHT, 0.9)) && i < 5) {
-                continue; // somewhere it can stand up (the last try takes what it gets)
+            BlockPos feet = groundIn(level, x, z, target.getBlockY() + 24, target.getBlockY() - 48);
+            if (feet == null || !level.getFluidState(feet.below()).isEmpty() || !level.getFluidState(feet).isEmpty()
+                    || !SpotFinder.isDry(level, feet) || box != null && box.inflatedBy(1).isInside(feet)) {
+                continue;
             }
-            return place(level, target, spot, enc);
+            Vec3 spot = Vec3.atBottomCenterOf(feet);
+            int score = r.nextInt(3);
+            if (level.noCollision(net.minecraft.world.phys.AABB.ofSize(spot.add(0, FogLurkerEntity.STANDING_HEIGHT / 2 + 0.05, 0),
+                    0.9, FogLurkerEntity.STANDING_HEIGHT, 0.9))) {
+                score += 10; // room to stand up
+            }
+            if (SpotFinder.canSee(target, spot.add(0, 5, 0))) {
+                score += 5; // where they can see it
+            }
+            if (score > bestScore) {
+                bestScore = score;
+                best = spot;
+            }
+        }
+        if (best != null) {
+            return place(level, target, best, enc);
+        }
+        return null;
+    }
+
+    /**
+     * The first place to stand going down this column from {@code fromY} to {@code toY}: solid ground (not leaves) with
+     * two blocks of room above it. Works from the top of a tower as well as in a cave.
+     */
+    @Nullable
+    private static BlockPos groundIn(ServerLevel level, int x, int z, int fromY, int toY) {
+        fromY = Math.min(fromY, level.getMaxBuildHeight() - 2);
+        toY = Math.max(toY, level.getMinBuildHeight() + 1);
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, fromY, z);
+        for (int y = fromY; y >= toY; y--) {
+            p.setY(y - 1);
+            var below = level.getBlockState(p);
+            if (below.isAir() || below.is(net.minecraft.tags.BlockTags.LEAVES) || below.getCollisionShape(level, p).isEmpty()) {
+                continue;
+            }
+            p.setY(y);
+            if (level.getBlockState(p).getCollisionShape(level, p).isEmpty()
+                    && level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()) {
+                return p.immutable();
+            }
         }
         return null;
     }
