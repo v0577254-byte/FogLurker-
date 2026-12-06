@@ -501,7 +501,9 @@ public final class LurkerBrain {
             meetingHeartbeat(t, bigOne ? mob.distanceTo(t) : dist); // the closer it is, the faster your heart
         } else if (beatGap != 0) {
             beatGap = 0; // its heartbeat stops (running away, after someone else now, or the big one has your heart now)
-            sendFog(t);
+            if (!(kickScene && partner != null)) {
+                sendFog(t); // (not while the big one is coming: its own fog and heartbeat are what you get)
+            }
         }
         switch (phase) {
             case STALK -> stalk(t, dist);
@@ -1629,7 +1631,9 @@ public final class LurkerBrain {
     }
 
     private void nightMeeting(ServerPlayer t, double dist) {
-        fog(t, 0.6F);
+        if (!(kickScene && partner != null)) {
+            fog(t, 0.6F);
+        }
         halt();
         mob.setLying(false);
         stare(t);
@@ -1685,6 +1689,8 @@ public final class LurkerBrain {
     private FogLurkerEntity partner;
     /** This night meeting ends with the big one kicking it away. */
     private boolean kickScene;
+    /** The ground has started rumbling (the big one was sent for). */
+    private boolean rumbled;
     /** The old one was kicked: it flies, lands and is gone. */
     private boolean kicked;
     private int kickedAt;
@@ -1857,7 +1863,8 @@ public final class LurkerBrain {
         if (since < KICK_RUMBLE) {
             return true; // standing there after its "RUN!"
         }
-        if (since == KICK_RUMBLE) {
+        if (!rumbled) {
+            rumbled = true;
             t.displayClientMessage(Component.literal("The ground is rumbling").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC), true);
             ModNetwork.send(t, new ScarePacket(80));
             mob.playSound(SoundEvents.WARDEN_DIG, 2.0F, 0.5F);
@@ -1877,7 +1884,7 @@ public final class LurkerBrain {
                 return false;
             }
         }
-        if (partner == null || partner.isRemoved()) {
+        if (partner == null || partner.isRemoved() || partner.brain() == null || partner.brain().isEnded()) {
             kickScene = false; // the big one never made it: the chase goes on as usual (with its heartbeat)
             partner = null;
             return false;
@@ -2445,6 +2452,9 @@ public final class LurkerBrain {
         if (ended) {
             return;
         }
+        if (flee && waitingForTheKick()) {
+            meetingChase = false; // it never chased: driving it off now is no escape (the big one answers for itself)
+        }
         if (flee) {
             mob.playSound(ModSounds.SCREAM.get(), 2.0F, 1.5F);
             if (phase == Phase.TRANSFORM) {
@@ -2481,6 +2491,12 @@ public final class LurkerBrain {
     /** A bell rung nearby: whatever it was doing, it runs. */
     public void onBell() {
         if (ended || phase == Phase.FLEE) {
+            return;
+        }
+        if (waitingForTheKick()) {
+            meetingChase = false; // it never chased: no escape, no 15 minutes (the big one answers the bell for itself)
+            mob.playSound(ModSounds.SCREAM.get(), 2.0F, 1.3F);
+            setPhase(Phase.FLEE);
             return;
         }
         if (phase == Phase.ATTACK || phase == Phase.TRANSFORM || meetingChase) { // (a bell in the RUN! head start too)
