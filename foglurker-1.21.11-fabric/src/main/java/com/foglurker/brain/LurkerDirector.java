@@ -1201,14 +1201,20 @@ public final class LurkerDirector {
         ServerLevel level = target.level();
         Vec3 back = target.getViewVector(1F).multiply(-1, 0, -1);
         back = back.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : back.normalize();
-        for (double d : new double[]{4.5, 3.5, 5.5}) {
-            for (double turn : new double[]{0, 0.4, -0.4, 0.8, -0.8}) {
-                Vec3 dir = back.yRot((float) turn);
-                Vec3 at = target.position().add(dir.scale(d));
-                BlockPos g = SpotFinder.ground(level, net.minecraft.util.Mth.floor(at.x), net.minecraft.util.Mth.floor(at.z), target.getBlockY());
-                if (g != null && Math.abs(g.getY() - target.getY()) <= 2 && SpotFinder.isDry(level, g)
-                        && level.noCollision(net.minecraft.world.phys.AABB.ofSize(Vec3.atBottomCenterOf(g).add(0, 0.7, 0), 0.9, 1.3, 0.9))) {
-                    return spawnPartner(target, stray, LurkerBrain.Mode.FOLLOWER, Vec3.atBottomCenterOf(g));
+        // First where it has room to stand up behind them (taller than the trees), then anywhere it fits.
+        for (boolean tall : new boolean[]{true, false}) {
+            for (double d : new double[]{4.5, 3.5, 5.5}) {
+                for (double turn : new double[]{0, 0.4, -0.4, 0.8, -0.8}) {
+                    Vec3 dir = back.yRot((float) turn);
+                    Vec3 at = target.position().add(dir.scale(d));
+                    BlockPos g = SpotFinder.ground(level, net.minecraft.util.Mth.floor(at.x), net.minecraft.util.Mth.floor(at.z), target.getBlockY());
+                    if (g == null || Math.abs(g.getY() - target.getY()) > 2 || !SpotFinder.isDry(level, g)) {
+                        continue;
+                    }
+                    double h = tall ? FogLurkerEntity.STANDING_HEIGHT : 1.3;
+                    if (level.noCollision(net.minecraft.world.phys.AABB.ofSize(Vec3.atBottomCenterOf(g).add(0, h / 2 + 0.05, 0), 0.9, h, 0.9))) {
+                        return spawnPartner(target, stray, LurkerBrain.Mode.FOLLOWER, Vec3.atBottomCenterOf(g));
+                    }
                 }
             }
         }

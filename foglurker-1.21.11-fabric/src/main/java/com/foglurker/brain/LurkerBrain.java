@@ -1875,7 +1875,8 @@ public final class LurkerBrain {
         }
         boolean canHunt = enc.willAttack() && canAttack(t);
         if (noticedAt < 0) {
-            boolean moved = t.position().distanceTo(stillFrom) >= STILL_MOVE;
+            // (Across the ground only: jumping on the spot, stepping up or bobbing in water is not walking away.)
+            boolean moved = Math.hypot(t.getX() - stillFrom.x, t.getZ() - stillFrom.z) >= STILL_MOVE;
             if (moved || facesIt(t)) {
                 noticedAt = age; // it saw that
                 mob.playSound(ModSounds.WHISPER.get(), 1.4F, 0.4F);
@@ -1894,7 +1895,7 @@ public final class LurkerBrain {
             return;
         }
         // Smaller now, still, staring. Run, or get more than 5 blocks away, and it comes; or after 15 seconds anyway.
-        farTicks = dist > leash ? farTicks + 1 : 0;
+        farTicks = Math.hypot(t.getX() - mob.getX(), t.getZ() - mob.getZ()) > leash ? farTicks + 1 : 0;
         if (t.isSprinting() || farTicks > 10 || age - shrankAt >= CHARGE_TICKS) {
             if (canHunt) {
                 bigChase(t);
@@ -1908,8 +1909,11 @@ public final class LurkerBrain {
     private boolean facesIt(ServerPlayer t) {
         Vec3 to = mob.position().subtract(t.position()).multiply(1, 0, 1);
         Vec3 look = t.getViewVector(1F).multiply(1, 0, 1);
-        if (to.lengthSqr() < 1e-4 || look.lengthSqr() < 1e-4) {
-            return true; // right on top of it, or looking straight up or down at it
+        if (to.lengthSqr() < 1e-4) {
+            return true; // right on top of it
+        }
+        if (look.lengthSqr() < 1e-4) {
+            return false; // looking straight down at your feet (or up at the sky) is not turning round
         }
         return look.normalize().dot(to.normalize()) > 0.65;
     }
@@ -2279,6 +2283,8 @@ public final class LurkerBrain {
             if (t != null && attacker == t && enc.willAttack() && canAttack(t)) {
                 lastStruckAt = age;
                 bigChase(t); // you hit it
+            } else if (t != null && attacker == t && enc.mode() == Mode.FOLLOWER) {
+                vanish(false); // it cannot come for you (Peaceful, Creative): it just goes
             }
             return;
         }
@@ -2365,7 +2371,8 @@ public final class LurkerBrain {
             }
         }
         ServerLevel level = level();
-        if (!screaming && mob.isAttackForm() && mob.onGround() && !SpotFinder.isInWaterBody(mob) && enc.mode() != Mode.TOWER_GAZER) {
+        boolean quietly = enc.mode() == Mode.TOWER_GAZER || enc.mode() == Mode.FOLLOWER && phase == Phase.LURK; // (it just melts away)
+        if (!screaming && mob.isAttackForm() && mob.onGround() && !SpotFinder.isInWaterBody(mob) && !quietly) {
             // Spotted in its real shape: it does not run. It flops flat on the ground like a pancake.
             VoiceBridge.stop(mob);
             if (breaking != null) {
