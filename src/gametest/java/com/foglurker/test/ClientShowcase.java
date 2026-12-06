@@ -1349,7 +1349,10 @@ public final class ClientShowcase {
                 sp(server).teleportTo(sp(server).serverLevel(), nmX + 0.5, nmY + 3.0, nmZ + 13.5, 180F, -6F);
             });
             case 530 -> shot(mc, "foglurker_newmodel_dusk.png");
-            case 550 -> mc.stop();
+            // its face, head on (its two eyes glowing at dusk)
+            case 535 -> nmLook(server, nmX - 4.0, nmY - 0.5, nmZ + 3.5, nmX - 2.2, nmY + 0.9, nmZ + 3.5);
+            case 575 -> shot(mc, "foglurker_newmodel_face.png");
+            case 590 -> mc.stop();
             default -> {
             }
         }

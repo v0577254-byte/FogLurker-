@@ -225,12 +225,15 @@ def paint():
     x, y, w, h = f["front"]
     for xx in range(x, x + w):
         px[xx, y] = jit(GRAY)
+    # Two separate eyes, one pixel each, with a dark bridge of bone between them (never touching).
     for cy in (1, 2):
-        for cx in (1, 2, w - 3, w - 2):
+        for cx in range(w):
+            px[x + cx, y + cy] = jit(DARK_GRAY, 5)
+        for cx in (0, w - 1):  # at the outer corners, wide apart (the snout covers the middle of this face)
             px[x + cx, y + cy] = EYE + (255,)
             ex[x + cx, y + cy] = EYE + (255,)
-        for cx in (0, 3, w - 4, w - 1):
-            px[x + cx, y + cy] = jit(DARK_GRAY, 5)
+    for cx in range(2, w - 2):
+        px[x + cx, y + 1] = jit(GRAY, 5)  # the bridge between them
     for yy in range(y + 3, y + h):
         for xx in range(x, x + w):
             px[xx, yy] = jit(BLOOD_DARK if yy >= y + 4 else BLOOD, 6)
