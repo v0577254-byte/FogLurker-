@@ -1468,7 +1468,7 @@ public final class FogLurkerGameTests {
                 p.teleportTo(p.getX(), deck.getY() + 1, p.getZ());
                 FogLurkerEntity high = LurkerDirector.spawnTowerGazer(p, box);
                 check(high != null, "it should find ground outside the tower even from up on the deck");
-                check(high.getY() < deck.getY() - 5, "on the ground, not up by the deck: y " + high.getY());
+                check(high.getY() < deck.getY() - 5, "on the ground, not up by the deck: y " + high.getY() + " at " + high.blockPosition().toShortString() + ", deck " + deck.toShortString() + ", player " + p.blockPosition().toShortString() + ", box " + box + ", below " + h.getLevel().getBlockState(high.blockPosition().below()));
                 high.discard();
                 p.teleportTo(p.getX(), deck.getY() - 11, p.getZ());
                 h.getLevel().setBlock(deck, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);

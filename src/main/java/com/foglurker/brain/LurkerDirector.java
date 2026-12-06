@@ -1120,7 +1120,11 @@ public final class LurkerDirector {
                 top = level.dimensionType().hasCeiling() ? target.getBlockY() + 12 : Math.min(surface, target.getBlockY() + 24);
                 bottom = target.getBlockY() - 48;
             }
-            BlockPos feet = groundIn(level, x, z, top, bottom);
+            // Around a tower, look at the level of its foot first (under any roof or overhang), then from the top down.
+            BlockPos feet = box != null ? groundIn(level, x, z, box.minY() + 4, box.minY() - 16) : null;
+            if (feet == null) {
+                feet = groundIn(level, x, z, top, bottom);
+            }
             if (feet == null || !level.getFluidState(feet.below()).isEmpty() || !level.getFluidState(feet).isEmpty()
                     || !SpotFinder.isDry(level, feet) || box != null && box.inflatedBy(1).isInside(feet)) {
                 continue;
