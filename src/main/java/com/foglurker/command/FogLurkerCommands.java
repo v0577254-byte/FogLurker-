@@ -402,13 +402,13 @@ public final class FogLurkerCommands {
         if (refuseAfk(ctx.getSource(), target)) {
             return 0;
         }
-        FogLurkerEntity lurker = LurkerDirector.spawnTowerGazer(target,
-                com.foglurker.world.FogStructures.lookoutTowerAt(target.serverLevel(), target.blockPosition()));
+        var towerBox = com.foglurker.world.FogStructures.lookoutTowerAt(target.serverLevel(), target.blockPosition());
+        FogLurkerEntity lurker = LurkerDirector.spawnTowerGazer(target, towerBox);
         if (lurker == null) {
             ctx.getSource().sendFailure(Component.literal("No dry ground outside for it to stand on near " + target.getGameProfile().getName() + "."));
             return 0;
         }
-        reply(ctx.getSource(), Component.literal("The big one is standing outside, " + Math.round(lurker.distanceTo(target))
+        reply(ctx.getSource(), Component.literal("The big one is standing " + (towerBox != null ? "outside the tower, " : "out there, ") + Math.round(lurker.distanceTo(target))
                 + " blocks from " + target.getGameProfile().getName() + ", staring at them.").withStyle(ChatFormatting.GRAY));
         return 1;
     }

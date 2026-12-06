@@ -1068,6 +1068,7 @@ public final class LurkerDirector {
             Long key = box == null ? null : net.minecraft.world.level.ChunkPos.asLong(box.minX() >> 4, box.minZ() >> 4);
             Long was = key == null ? IN_TOWER.remove(p.getUUID()) : IN_TOWER.put(p.getUUID(), key);
             if (key == null || key.equals(was) || !allowed || !eligible(p) || isHunted(p.getUUID())
+                    || ACTIVE.size() >= FogLurkerConfig.COMMON.maxConcurrent.get()
                     || com.foglurker.world.AfkTracker.isAfk(p) || leftAloneTicks(p) > 0) {
                 continue; // (only on the way in, and only for someone it could come for)
             }
@@ -1106,13 +1107,17 @@ public final class LurkerDirector {
             if (!level.hasChunk(x >> 4, z >> 4)) {
                 continue;
             }
-            BlockPos feet = groundIn(level, x, z, target.getBlockY() + 24, target.getBlockY() - 48);
+            // From the surface down (the top of the ground, under the trees), or near them where there is a roof
+            // over the world (the Nether) or no sky above them (a cave, a test room).
+            int surface = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            int top = level.dimensionType().hasCeiling() ? target.getBlockY() + 12 : Math.min(surface, target.getBlockY() + 64);
+            BlockPos feet = groundIn(level, x, z, top, target.getBlockY() - 48);
             if (feet == null || !level.getFluidState(feet.below()).isEmpty() || !level.getFluidState(feet).isEmpty()
                     || !SpotFinder.isDry(level, feet) || box != null && box.inflatedBy(1).isInside(feet)) {
                 continue;
             }
             Vec3 spot = Vec3.atBottomCenterOf(feet);
-            int score = r.nextInt(3);
+            int score = r.nextInt(3) - Math.abs(feet.getY() - target.getBlockY()) / 8; // (near their own level beats a cave far above)
             if (level.noCollision(net.minecraft.world.phys.AABB.ofSize(spot.add(0, FogLurkerEntity.STANDING_HEIGHT / 2 + 0.05, 0),
                     0.9, FogLurkerEntity.STANDING_HEIGHT, 0.9))) {
                 score += 10; // room to stand up
@@ -1143,7 +1148,9 @@ public final class LurkerDirector {
         for (int y = fromY; y >= toY; y--) {
             p.setY(y - 1);
             var below = level.getBlockState(p);
-            if (below.isAir() || below.is(net.minecraft.tags.BlockTags.LEAVES) || below.getCollisionShape(level, p).isEmpty()) {
+            if (below.isAir() || below.is(net.minecraft.tags.BlockTags.LEAVES) || below.getCollisionShape(level, p).isEmpty()
+                    || below.is(net.minecraft.tags.BlockTags.PLANKS) || below.is(net.minecraft.tags.BlockTags.SLABS)
+                    || below.is(net.minecraft.tags.BlockTags.STAIRS) || below.is(net.minecraft.tags.BlockTags.FENCES)) {
                 continue;
             }
             p.setY(y);

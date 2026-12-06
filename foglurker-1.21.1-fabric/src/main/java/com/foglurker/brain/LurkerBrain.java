@@ -2059,6 +2059,13 @@ public final class LurkerBrain {
         mob.getMoveControl().setWantedPosition(stompTo.x, mob.getY(), stompTo.z, speedFor(3.2));
         mob.getLookControl().setLookAt(stompTo.x, mob.getEyeY(), stompTo.z);
         int since = age - stompFrom;
+        Vec3 ahead = mob.position().add(stompTo.subtract(mob.position()).multiply(1, 0, 1).normalize().scale(1.5));
+        BlockPos aheadPos = BlockPos.containing(ahead);
+        if (mob.isInLava() || mob.isInWater() || level().getFluidState(aheadPos).is(net.minecraft.tags.FluidTags.LAVA)
+                || level().getFluidState(aheadPos.below()).is(net.minecraft.tags.FluidTags.LAVA)) {
+            vanish(false); // never into lava or water: it is simply gone into the fog there
+            return;
+        }
         if (since % 11 == 0) {
             mob.playSound(SoundEvents.RAVAGER_STEP, 3.0F, 0.4F + random.nextFloat() * 0.1F);
             for (ServerPlayer p : level().players()) {
