@@ -45,7 +45,7 @@ public class BigLurkerRenderer extends LivingEntityRenderer<FogLurkerEntity, Big
         if (cling > 0.01F) {
             float pivot = entity.getBbHeight() * 0.5F;
             pose.translate(0, pivot, 0);
-            pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(cling));
+            pose.mulPose((entity.isHanging() ? com.mojang.math.Axis.ZP : com.mojang.math.Axis.XP).rotationDegrees(cling)); // (hanging: flipped so it still faces forward)
             pose.translate(0, -pivot, 0);
         }
     }

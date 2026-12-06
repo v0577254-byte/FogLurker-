@@ -1010,6 +1010,9 @@ public class FogLurkerEntity extends PathfinderMob {
 
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (this.level().isClientSide() && getForm() == FORM_BRUISED && com.foglurker.brain.LurkerBrain.isMeat(player.getItemInHand(hand))) {
+            return InteractionResult.SUCCESS; // the stray takes it: the client must not also eat it or try the other hand
+        }
         if (brain != null && player instanceof ServerPlayer sp) {
             return brain.onInteract(sp, hand) ? InteractionResult.sidedSuccess(this.level().isClientSide) : InteractionResult.PASS;
         }

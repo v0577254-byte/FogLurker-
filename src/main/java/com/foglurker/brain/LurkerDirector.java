@@ -59,6 +59,9 @@ public final class LurkerDirector {
     public static final float TOWER_SIGHTING_CHANCE = 0.05F;
     /** Which lookout tower (its start chunk) each player is in right now. */
     private static final java.util.Map<java.util.UUID, Long> IN_TOWER = new java.util.HashMap<>();
+    /** The last tower each player rolled for, and when: stepping in and out of the door does not roll again. */
+    private static final java.util.Map<java.util.UUID, long[]> TOWER_ROLLED = new java.util.HashMap<>();
+    private static final long TOWER_REROLL_TICKS = 20L * 60 * 10;
     /** Game time until which bells do not work against an appearance aimed at that player. */
     private static final java.util.Map<java.util.UUID, Long> BELL_IMMUNE_UNTIL = new java.util.HashMap<>();
 
@@ -199,6 +202,10 @@ public final class LurkerDirector {
     }
 
     public static void onRemoved(FogLurkerEntity lurker) {
+        if (lurker.brain() != null && lurker.brain().encounter().mode() == LurkerBrain.Mode.TOWER_GAZER) {
+            ACTIVE.remove(lurker); // the tower glimpse does not reset the spawn clock or count as a visit
+            return;
+        }
         boolean was = ACTIVE.remove(lurker);
         if (was && lurker.brain() != null && lurker.getServer() != null) {
             LAST_VISIT.put(lurker.brain().targetId(), lurker.getServer().overworld().getGameTime());
@@ -1057,14 +1064,22 @@ public final class LurkerDirector {
             var box = com.foglurker.world.FogStructures.lookoutTowerAt(p.serverLevel(), p.blockPosition());
             Long key = box == null ? null : net.minecraft.world.level.ChunkPos.asLong(box.minX() >> 4, box.minZ() >> 4);
             Long was = key == null ? IN_TOWER.remove(p.getUUID()) : IN_TOWER.put(p.getUUID(), key);
-            if (key == null || key.equals(was) || !allowed || !eligible(p) || isHunted(p.getUUID())) {
+            if (key == null || key.equals(was) || !allowed || !eligible(p) || isHunted(p.getUUID())
+                    || com.foglurker.world.AfkTracker.isAfk(p) || leftAloneTicks(p) > 0) {
                 continue; // (only on the way in, and only for someone it could come for)
             }
+            long now = server.overworld().getGameTime();
+            long[] last = TOWER_ROLLED.get(p.getUUID());
+            if (last != null && last[0] == key && now - last[1] < TOWER_REROLL_TICKS) {
+                continue; // same tower, just in and out of the door: one roll per visit
+            }
+            TOWER_ROLLED.put(p.getUUID(), new long[]{key, now});
             if (p.getRandom().nextFloat() < TOWER_SIGHTING_CHANCE) {
                 spawnTowerGazer(p, box);
             }
         }
         IN_TOWER.keySet().retainAll(online);
+        TOWER_ROLLED.keySet().retainAll(online);
     }
 
     /** The big one, standing outside the tower {@code box} (10 to 22 blocks from {@code target}), staring in. */

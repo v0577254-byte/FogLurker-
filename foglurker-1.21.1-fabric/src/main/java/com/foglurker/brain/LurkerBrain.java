@@ -315,7 +315,7 @@ public final class LurkerBrain {
             default -> mob.setForm(FogLurkerEntity.FORM_OLD);
         }
         if (enc.mode() == Mode.STRAY) {
-            lifetime = Math.min(lifetime, 20 * 150);
+            lifetime = 20 * 150; // (always long enough for the wait, the meal and the big one, whatever encounterMaxMinutes says)
         }
         if (enc.mode() == Mode.TOWER_GAZER) {
             lifetime = Math.min(lifetime, GAZE_MAX + STOMP_TICKS + 40);
@@ -768,7 +768,7 @@ public final class LurkerBrain {
                 if (roll < HANG_CHANCE) {
                     hangSpot = SpotFinder.findHangSpot(level(), t, FogLurkerEntity.HANGING_HEIGHT, mob.getRandom());
                 }
-                standTall = hangSpot == null && roll < HANG_CHANCE + STAND_CHANCE && mob.roomToStand();
+                standTall = hangSpot == null && roll >= HANG_CHANCE && roll < HANG_CHANCE + STAND_CHANCE && mob.roomToStand();
                 if (hangSpot != null || standTall) {
                     mob.setForm(FogLurkerEntity.FORM_BIG); // only the big one stands up like that, or hangs in the trees
                 }
@@ -834,6 +834,9 @@ public final class LurkerBrain {
     private void hangFromTree(ServerPlayer t, double dist) {
         if (!mob.isHanging()) {
             if (isLookedAtBy(t) || looksToward(t, hangSpot)) {
+                if (phaseAge > 200) {
+                    hangSpot = null; // watched the whole time: it watches from cover instead
+                }
                 return; // it gets up there while nobody is looking
             }
             if (!level().noCollision(mob, net.minecraft.world.phys.AABB.ofSize(hangSpot.add(0, FogLurkerEntity.HANGING_HEIGHT / 2, 0),
@@ -842,8 +845,8 @@ public final class LurkerBrain {
                 return;
             }
             halt();
+            mob.setHanging(true); // (first: growing its hitbox recentres it, so it is moved into place after)
             mob.moveTo(hangSpot.x, hangSpot.y, hangSpot.z, mob.getYRot(), 0F);
-            mob.setHanging(true);
         }
         stare(t);
         double flat = Math.hypot(t.getX() - mob.getX(), t.getZ() - mob.getZ());
@@ -895,8 +898,8 @@ public final class LurkerBrain {
         postureChosen = true;
         mob.setForm(FogLurkerEntity.FORM_BIG);
         hangSpot = at;
-        mob.moveTo(at.x, at.y, at.z, mob.getYRot(), 0F);
         mob.setHanging(true);
+        mob.moveTo(at.x, at.y, at.z, mob.getYRot(), 0F);
     }
 
     /** For the game tests: stand up tall right away (if there is room). */
@@ -1764,8 +1767,9 @@ public final class LurkerBrain {
     /** Feeding the stray: it eats out of your hand. */
     private boolean feed(ServerPlayer player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (!isMeat(stack) || strayRunsOff || partner != null) {
-            return false;
+        if (!isMeat(stack) || strayRunsOff || partner != null || phase != Phase.LURK
+                || !player.getUUID().equals(enc.targetId())) {
+            return false; // (only the one it came to, and not once it is running off)
         }
         if (!player.getAbilities().instabuild) {
             stack.shrink(1);
@@ -1818,11 +1822,12 @@ public final class LurkerBrain {
         if (phaseAge == 50) {
             mob.setStanding(false);
         }
-        if (dist < FOLLOW_LEASH - 1) {
+        boolean moving = phaseAge >= 70; // (not while it stands there towering over you, nor right as it sets off)
+        if (moving && dist < FOLLOW_LEASH - 1) {
             followClose = true;
         }
         boolean ran = t.isSprinting() && phaseAge > 10;
-        farTicks = followClose && dist > FOLLOW_LEASH ? farTicks + 1 : 0;
+        farTicks = moving && followClose && dist > FOLLOW_LEASH ? farTicks + 1 : 0;
         if ((ran || farTicks > 20) && enc.willAttack() && canAttack(t)) {
             bigChase(t);
             return;
@@ -1869,8 +1874,16 @@ public final class LurkerBrain {
             }
         }
         if (partner == null || partner.isRemoved()) {
-            kickScene = false;
+            kickScene = false; // the big one never made it: the chase goes on as usual (with its heartbeat)
+            partner = null;
             return false;
+        }
+        if (partner.brain() != null && partner.brain().phase() != Phase.LURK) {
+            // The big one went for them already (they hit it) or was driven off: the old one slinks away. It was
+            // never really chasing, so this is no escape and no 15 minutes of peace.
+            meetingChase = false;
+            vanish(false);
+            return true;
         }
         // Confused: it stops, turns its head to its right, toward the rumbling.
         halt();
@@ -1897,17 +1910,23 @@ public final class LurkerBrain {
     private void kicker(ServerPlayer t, double dist) {
         fog(t, 0.6F);
         FogLurkerEntity old = partner;
-        if (old == null || old.isRemoved() || !old.isAlive()) {
-            if (enc.willAttack() && canAttack(t)) {
-                bigChase(t);
-            } else {
-                vanish(false);
-            }
+        if (old == null || old.isRemoved() || !old.isAlive() || old.brain() == null || old.brain().isEnded()) {
+            // The old one is gone without being kicked (driven off by a bell or a scare burst, or killed): the big
+            // one goes too. (A kicked one comes for you from kick() below.)
+            vanish(false);
             return;
         }
         double d = mob.distanceTo(old);
         if (phaseAge % 7 == 0) {
             mob.playSound(SoundEvents.RAVAGER_STEP, 2.0F, 0.45F);
+        }
+        if (d >= 4.0 && phaseAge > 160) {
+            // Stuck (a river, a cliff): no kick from across the field. The old one's chase goes on as usual.
+            if (old.brain() != null) {
+                old.brain().cancelKick();
+            }
+            vanish(false);
+            return;
         }
         if (d < 2.6 || phaseAge > 160) {
             kick(old);
@@ -1961,8 +1980,23 @@ public final class LurkerBrain {
         }
     }
 
+    /** The night meeting goes on without the kick (the big one could not get to it). */
+    public void cancelKick() {
+        kickScene = false;
+        partner = null;
+    }
+
+    /** At the meeting, after "RUN!", standing confused while the big one is on its way. */
+    private boolean waitingForTheKick() {
+        return kickScene && partner != null && !partner.isRemoved() && phase == Phase.GREET;
+    }
+
     /** The big one comes for you: "RUN, FAST!!" (a moment to get going before it can bite). */
     private void bigChase(ServerPlayer t) {
+        if (LurkerDirector.leftAloneTicks(t) > 0) {
+            vanish(false); // they earned their peace (a scare burst, or they got away): it leaves them be
+            return;
+        }
         mob.setStanding(false);
         huntNow();
         meetingChase = true; // getting away from it earns the same 15 minutes of peace as the night meeting
@@ -2149,6 +2183,10 @@ public final class LurkerBrain {
         if (ended || phase == Phase.FLEE || kicked) {
             return;
         }
+        if (waitingForTheKick()) {
+            mob.playSound(ModSounds.HURT.get(), 1.0F, 1.2F); // it flinches, still staring off to its right
+            return;
+        }
         if (enc.mode() == Mode.TOWER_GAZER) {
             if (stompFrom < 0) {
                 stompFrom = age; // it does not even flinch: it just turns and goes
@@ -2200,7 +2238,8 @@ public final class LurkerBrain {
         if (enc.mode() == Mode.STRAY) {
             return feed(player, hand);
         }
-        if (enc.mode() == Mode.FOLLOWER || enc.mode() == Mode.KICKER || enc.mode() == Mode.TOWER_GAZER || kicked) {
+        if (enc.mode() == Mode.FOLLOWER || enc.mode() == Mode.KICKER || enc.mode() == Mode.TOWER_GAZER || kicked
+                || waitingForTheKick()) {
             return false;
         }
         if (mob.getDisguise() == Disguise.DOG && player.getUUID().equals(enc.copiedId())) {
@@ -2235,9 +2274,11 @@ public final class LurkerBrain {
             return;
         }
         ended = true;
+        double tallH = mob.getBbHeight(); // (the smoke covers all of it, even standing up)
         mob.setHanging(false); // (it lets go of the branch)
         mob.setStanding(false);
         Puppets.dismiss(level(), mob);
+        if (enc.mode() != Mode.TOWER_GAZER) // (a glimpse outside a tower is not a visit: the spawn clock is untouched)
         LurkerDirector.noteLeft(targetId()); // at once: a flop lies there a moment, and nothing else may roll onto them
         if (meetingChase) {
             ServerPlayer survivor = target();
@@ -2264,7 +2305,7 @@ public final class LurkerBrain {
             mob.beginFlop();
             return;
         }
-        double h = mob.getBbHeight();
+        double h = Math.max(tallH, mob.getBbHeight());
         level.sendParticles(ParticleTypes.LARGE_SMOKE, mob.getX(), mob.getY() + h / 2, mob.getZ(),
                 40, mob.getBbWidth() / 2, h / 2, mob.getBbWidth() / 2, 0.02);
         level.sendParticles(ParticleTypes.SQUID_INK, mob.getX(), mob.getY() + h / 2, mob.getZ(),
