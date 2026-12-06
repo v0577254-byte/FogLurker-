@@ -384,6 +384,7 @@ public class BigLurkerModel extends EntityModel<CrawlerRenderState> {
         }
         if (s.stand > 0.15F) {
             standUp(s.ageInTicks, s.yRot, 0F, 0F); // (the renderer stretches it as it rises)
+            jaw.xRot = 0.6F + Mth.sin(s.ageInTicks * 0.07F) * 0.1F; // its jaw hangs open up there too
             stride(s.walkAnimationPos, s.walkAnimationSpeed); // upright and walking: long, heavy strides
             return;
         }

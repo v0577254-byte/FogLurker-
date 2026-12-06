@@ -392,6 +392,7 @@ public class BigLurkerModel extends HierarchicalModel<FogLurkerEntity> {
         }
         if (e.standProgress(ageInTicks - e.tickCount) > 0.15F) {
             standUp(ageInTicks, netHeadYaw, 0F, 0F); // (the renderer stretches it as it rises)
+            jaw.xRot = 0.6F + Mth.sin(ageInTicks * 0.07F) * 0.1F; // its jaw hangs open up there too
             stride(limbSwing, limbSwingAmount); // upright and walking: long, heavy strides
             return;
         }

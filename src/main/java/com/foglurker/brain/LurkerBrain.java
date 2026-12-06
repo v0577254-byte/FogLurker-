@@ -1405,7 +1405,8 @@ public final class LurkerBrain {
             mob.playSound(ModSounds.SCREAM.get(), 2.0F, 0.55F);
         }
         // Claws still reach you from the shore if you only waded in.
-        double reachSqr = 2.3 * 2.3;
+        double reach = mob.isBig() ? 2.7 : 2.3; // (the big one's jaw is longer)
+        double reachSqr = reach * reach;
         if (!warded && !windingUp && mob.distanceToSqr(t) <= reachSqr && attackCooldown == 0 && mob.canAttackNow() && mob.hasLineOfSight(t)
                 && !Wards.isWarded(t)) { // (checked fresh: it never bites anyone who has just stepped into a ward)
             // Raised and facing it. (Vanilla checks the shield before damage immunity, so a raised, facing shield

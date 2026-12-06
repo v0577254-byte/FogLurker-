@@ -45,7 +45,15 @@ public class CrawlerRenderer extends LivingEntityRenderer<FogLurkerEntity, Crawl
         if (cling > 0.01F) {
             float pivot = entity.getBbHeight() * 0.5F;
             pose.translate(0, pivot, 0);
-            pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(cling)); // (the model is drawn mirrored after this: + turns it up the wall)
+            // Up a wall it tips back 90 degrees; past that it rolls over onto the ceiling (or under a branch) face first,
+            // so upside down it still looks and walks forward.
+            if (cling <= 90F) {
+                pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(cling));
+            } else {
+                float k = (cling - 90F) / 90F;
+                pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(180F * k));
+                pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(90F * (1F - k)));
+            }
             pose.translate(0, -pivot, 0);
         }
     }

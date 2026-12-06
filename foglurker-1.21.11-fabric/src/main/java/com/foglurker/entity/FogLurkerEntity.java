@@ -826,6 +826,9 @@ public class FogLurkerEntity extends PathfinderMob {
         if (getDisguise() == Disguise.PLAYER) {
             return pose == Pose.CROUCHING ? 1.27F : pose == Pose.SWIMMING ? 0.4F : 1.62F;
         }
+        if (isFlopped()) {
+            return 0.15F; // sunk into the ground
+        }
         if (getDisguise() == Disguise.CRAWLER) {
             return isStanding() ? STANDING_HEIGHT - 0.6F : isLying() ? 0.5F : 0.95F; // the head hangs low and forward
         }
