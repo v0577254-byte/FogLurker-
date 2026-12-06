@@ -61,6 +61,9 @@ public final class DepthFog {
         if (camera.getFluidInCamera() != net.minecraft.world.level.material.FogType.NONE) {
             return; // under water or lava Minecraft's own fog is the right one
         }
+        if (SHADER_PACK_MOD) {
+            return; // a shader pack draws its own world: wisps drawn over it float in front of everything (as on Forge)
+        }
         // The wisps of mist, on top of the finished world.
         FogWisps.render(camera, buffers, pose, partialTick, f);
     }
