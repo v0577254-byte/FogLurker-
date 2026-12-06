@@ -13,8 +13,9 @@ modpacks are. Use the jar that matches your Minecraft version.
 - **A new, bigger Fog Lurker**: longer and thinner, a longer jaw, its pale skin covered in cuts, bloody hands, and
   legs and feet red to the shins as if it walked through blood. A watcher in its real shape is sometimes the big one:
   it **stands up taller than the trees** (about 9.5 blocks) and watches you, or **hangs upside down under the trees**,
-  climbing up only while you are not looking, and drops on you if you walk underneath. The old crawler stays: it is
-  still what comes to attack.
+  climbing up only while you are not looking, and drops on you if you walk underneath. It is now its real shape
+  everywhere (attacks, watchers, the night meeting, the force commands); the old crawler only turns up beaten up as
+  the stray, and as the one the big one kicks away.
 - **Deathwish, rare: the stray** (`/foglurker force stray`): the old crawler, bruised and beaten up, limps up like a
   hungry stray dog. Feed it meat (right click). Then it runs off in fear, because the big one is right behind you. It
   follows you; walk, don't run: sprint, fall more than 5 blocks behind or hit it, and "RUN, FAST!!" (one bite kills).

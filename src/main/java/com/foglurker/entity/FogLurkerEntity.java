@@ -159,7 +159,7 @@ public class FogLurkerEntity extends PathfinderMob {
         this.entityData.define(DATA_VARIANT, 0);
         this.entityData.define(DATA_FLAGS, (byte) 0);
         this.entityData.define(DATA_CLING, CLING_NONE);
-        this.entityData.define(DATA_FORM, FORM_OLD);
+        this.entityData.define(DATA_FORM, FORM_BIG); // its real shape is the big one (the old crawler only turns up in two rare scenes)
     }
 
     @Override

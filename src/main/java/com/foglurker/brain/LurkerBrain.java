@@ -314,7 +314,7 @@ public final class LurkerBrain {
         switch (enc.mode()) {
             case STRAY -> mob.setForm(FogLurkerEntity.FORM_BRUISED);
             case FOLLOWER, KICKER, TOWER_GAZER -> mob.setForm(FogLurkerEntity.FORM_BIG);
-            default -> mob.setForm(FogLurkerEntity.FORM_OLD);
+            default -> mob.setForm(FogLurkerEntity.FORM_BIG); // its real shape, attacking, watching or meeting you
         }
         if (enc.mode() == Mode.STRAY) {
             lifetime = 20 * 150; // (always long enough for the wait, the meal and the big one, whatever encounterMaxMinutes says)
@@ -324,6 +324,9 @@ public final class LurkerBrain {
         }
         // Now and then at a night meeting it means "RUN!"... and then something bigger turns up.
         kickScene = enc.mode() == Mode.NIGHT_MEETING && enc.willAttack() && random.nextFloat() < KICK_CHANCE;
+        if (kickScene) {
+            mob.setForm(FogLurkerEntity.FORM_OLD); // the one the big one kicks away is the old crawler
+        }
         nextVoiceAt = 60;
         if (t != null) {
             lastTargetY = t.getY();
@@ -1680,6 +1683,7 @@ public final class LurkerBrain {
     /** Tests and /foglurker force meet-kick: this night meeting ends with the kick (if it attacks at all). */
     public void forceKickScene(boolean on) {
         this.kickScene = on && enc.mode() == Mode.NIGHT_MEETING && enc.willAttack();
+        mob.setForm(kickScene ? FogLurkerEntity.FORM_OLD : FogLurkerEntity.FORM_BIG);
     }
 
     public boolean isKickScene() {

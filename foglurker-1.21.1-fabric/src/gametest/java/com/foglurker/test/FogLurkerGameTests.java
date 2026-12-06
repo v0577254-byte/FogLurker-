@@ -1305,6 +1305,15 @@ public final class FogLurkerGameTests implements FabricGameTest {
                         "standing it should be " + FogLurkerEntity.STANDING_HEIGHT + " blocks tall, is " + stander.getBbHeight());
                 check(FogLurkerEntity.STANDING_HEIGHT > 8F, "taller than an oak");
                 stander.brain().vanish(true);
+                // Everything that shows its real shape is the big one now (only the stray and the kicked one are old).
+                FogLurkerEntity plain = LurkerDirector.spawn(p, Disguise.CRAWLER, Boolean.FALSE);
+                check(plain != null && plain.getForm() == FogLurkerEntity.FORM_BIG, "a plain appearance should be the big one");
+                plain.discard();
+                FogLurkerEntity meet = LurkerDirector.spawnNightMeeting(p, true);
+                check(meet != null, "no spot for a night meeting");
+                meet.brain().forceKickScene(false);
+                check(meet.getForm() == FogLurkerEntity.FORM_BIG, "the night meeting is the big one (unless it ends with the kick)");
+                meet.discard();
 
                 // A branch 6 blocks up, 6 blocks from them: it hangs under it, upside down, and stays there.
                 net.minecraft.core.BlockPos leaf = h.absolutePos(new net.minecraft.core.BlockPos(7, 6, 1));

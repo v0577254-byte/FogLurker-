@@ -36,12 +36,12 @@ When the Fog Lurker stops pretending, its stolen shape flickers and peels away i
 |---|---|
 | ![The Fog Lurker, front](docs/images/crawler_front.jpg) | ![The Fog Lurker, side](docs/images/crawler_side.jpg) |
 
-That pale crawler is what comes to attack you. But there is **a bigger one**: even longer and thinner, its jaw longer, its pale skin covered in cuts as if something attacked it, its hands bloody and its legs and feet red to the shins as if it walked through blood. When a watcher shows its real shape out in the open it is sometimes the big one, and it does things the crawler never does:
+That was the old pale crawler. Now its real shape is **a bigger one**, and that is what watches you, meets you and comes to attack you: even longer and thinner, its jaw longer, its pale skin covered in cuts as if something attacked it, its hands bloody and its legs and feet red to the shins as if it walked through blood. And it does things the old crawler never did:
 
 - **It stands up** on its hind legs and stretches until it is **taller than the trees** (about 9 and a half blocks), and just stands there, watching you.
 - **It hangs under the trees**: upside down from the underside of the leaves or a branch near you, perfectly still, its neck hanging down. It only climbs up there while you are not looking that way. Walk underneath it and it drops on you.
 
-And on Deathwish there is a third one: **the old crawler, beaten up**, all bruises, cuts and dried blood (see the stray, below).
+The old crawler only turns up in two rare Deathwish scenes: **beaten up**, all bruises, cuts and dried blood, as the stray, and as the one the big one kicks away when the ground rumbles (see below).
 
 ## Hauntings
 
