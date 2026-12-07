@@ -42,6 +42,7 @@ public class FogLurkerRenderer extends EntityRenderer<FogLurkerEntity> {
         this.shadowRadius = lurker.isBig() && lurker.getDisguise() == com.foglurker.entity.Disguise.CRAWLER && !lurker.isLying() && !lurker.isFlopped()
                 ? (lurker.isStanding() ? 1.6F : 1.0F) // the big one throws a big shadow
                 : Math.max(0.3F, lurker.getBbWidth() * 0.7F);
+        big.shadow(this.shadowRadius); // (the big one is drawn through its own renderer, which draws the shadow)
         float flop = lurker.flopProgress(partialTick);
         if (flop > 0F) {
             // It digs itself into the ground: nose down into the earth, scrabbling, sinking out of sight (the

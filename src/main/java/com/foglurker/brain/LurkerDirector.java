@@ -175,7 +175,8 @@ public final class LurkerDirector {
             // Slept through a visit night (sleeping jumps to the morning): it comes in the first minute of the
             // morning instead. The usual rolls go on as well.
             long lastNight = day - 1;
-            if (time < 1200 && isVisitNight(lastNight) && data.nightVisited() < lastNight && trySpawnNaturally(server, data)) {
+            if (time < 1200 && time % 200 == 0 && nightPlannedFor == lastNight && data.nightVisited() < lastNight
+                    && trySpawnNaturally(server, data)) {
                 data.setNightVisited(lastNight);
                 data.setGuaranteedNext(false);
             }
@@ -789,6 +790,12 @@ public final class LurkerDirector {
     /** How likely the upright sighting is among the other things it can come as (the copied friend is 80). */
     public static final int UPRIGHT_WEIGHT = 30;
 
+    /** The upright sighting only out in the open (not in a cave or a house, nor high up a lookout tower): somewhere they can turn and see it. */
+    private static boolean uprightFits(ServerLevel level, ServerPlayer target) {
+        return SpotFinder.placeOf(level, target, null) == SpotFinder.Place.SURFACE
+                && !com.foglurker.world.FogStructures.highInLookout(level, target.blockPosition());
+    }
+
     /** /foglurker force upright: its real shape standing upright at its normal size, staring at them. */
     @Nullable
     public static FogLurkerEntity spawnUpright(ServerPlayer target, boolean attack) {
@@ -798,8 +805,12 @@ public final class LurkerDirector {
         Encounter enc = new Encounter(target.getUUID(), LurkerBrain.Mode.UPRIGHT, Disguise.CRAWLER, null, null, attack,
                 data.difficulty(), 0, null);
         Vec3 pos = pickSpot(level, target, enc, r);
-        if (pos == null) {
-            pos = SpotFinder.findSpawn(level, target, 10, 24, null, false, false, r);
+        for (int i = 0; pos == null && i < 8; i++) { // (asked for by name: anywhere near with room to stand)
+            Vec3 p = SpotFinder.findSpawn(level, target, 8, 24, null, false, false, r);
+            if (p != null && level.noCollision(net.minecraft.world.phys.AABB.ofSize(p.add(0, FogLurkerEntity.UPRIGHT_HEIGHT / 2 + 0.05, 0),
+                    0.9, FogLurkerEntity.UPRIGHT_HEIGHT, 0.9))) {
+                pos = p;
+            }
         }
         if (pos == null || !SpotFinder.isDry(level, BlockPos.containing(pos))) {
             return null;
@@ -880,7 +891,9 @@ public final class LurkerDirector {
         } else {
             if (!willAttack && r.nextDouble() < diff.pureWatchChance()) {
                 options.add(new Option(LurkerBrain.Mode.WATCHER, Disguise.CRAWLER, 1));
-                options.add(new Option(LurkerBrain.Mode.UPRIGHT, Disguise.CRAWLER, 1));
+                if (uprightFits(level, target)) {
+                    options.add(new Option(LurkerBrain.Mode.UPRIGHT, Disguise.CRAWLER, 1));
+                }
             } else {
                 // Copying a player is its favourite trick: a friend if one is online, otherwise you.
                 if (friend != null) {
@@ -925,7 +938,9 @@ public final class LurkerDirector {
                 options.add(new Option(LurkerBrain.Mode.WATCHER, Disguise.CRAWLER, willAttack ? 0 : 6));
                 // Its real shape risen up at its normal size out in the open, staring: look straight at it (or wait
                 // 30 seconds) and it comes for you, or, the kind that never attacks, it is gone.
-                options.add(new Option(LurkerBrain.Mode.UPRIGHT, Disguise.CRAWLER, UPRIGHT_WEIGHT));
+                if (uprightFits(level, target)) {
+                    options.add(new Option(LurkerBrain.Mode.UPRIGHT, Disguise.CRAWLER, UPRIGHT_WEIGHT));
+                }
             }
         }
         Option pick = weighted(options, r);
@@ -1412,20 +1427,16 @@ public final class LurkerDirector {
                 return SpotFinder.findSpawn(level, target, 22, 34, null, false, true, r);
             }
             case UPRIGHT -> {
-                // Out in the open where it can stand, 18 to 32 blocks off, appearing where they are not looking.
-                Vec3 fallback = null;
-                for (int i = 0; i < 6; i++) {
-                    Vec3 p = SpotFinder.findSpawn(level, target, 18, 32, null, true, false, r);
-                    if (p == null) {
-                        continue;
-                    }
-                    fallback = fallback == null ? p : fallback;
-                    if (level.noCollision(net.minecraft.world.phys.AABB.ofSize(p.add(0, FogLurkerEntity.UPRIGHT_HEIGHT / 2 + 0.05, 0),
+                // Out in the open where it has room to stand, 18 to 32 blocks off, behind them: they turn round and
+                // there it is.
+                for (int i = 0; i < 10; i++) {
+                    Vec3 p = SpotFinder.findSpawn(level, target, 18, 32, null, true, i < 6, r);
+                    if (p != null && level.noCollision(net.minecraft.world.phys.AABB.ofSize(p.add(0, FogLurkerEntity.UPRIGHT_HEIGHT / 2 + 0.05, 0),
                             0.9, FogLurkerEntity.UPRIGHT_HEIGHT, 0.9))) {
                         return p;
                     }
                 }
-                return fallback;
+                return null;
             }
         }
         return null;

@@ -497,5 +497,14 @@ public class BigLurkerModel extends EntityModel<CrawlerRenderState> {
                 jaw.xRot = Mth.lerp(s.attackTime / 0.35F, 1.2F, jaw.xRot); // gape wide right before it snaps
             }
         }
+        // On all fours (no room to stand up for it): the kick is a swipe of its long arm, back and then through.
+        float crawlKick = s.kick;
+        if (crawlKick >= 0F) {
+            float swipe = crawlKick < 0.35F ? crawlKick / 0.35F * 0.9F
+                    : crawlKick < 0.6F ? Mth.lerp((crawlKick - 0.35F) / 0.25F, 0.9F, -1.6F)
+                    : Mth.lerp((crawlKick - 0.6F) / 0.4F, -1.6F, 0F);
+            rightArm.xRot += swipe;
+            rightForearm.xRot = Math.min(rightForearm.xRot, 0.1F);
+        }
     }
 }

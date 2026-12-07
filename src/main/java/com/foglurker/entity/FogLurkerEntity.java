@@ -411,6 +411,7 @@ public class FogLurkerEntity extends PathfinderMob {
             clientKickStart = this.tickCount;
         } else if (id == EVENT_TUMBLE) {
             clientTumbleStart = this.tickCount;
+            clientTumbleLand = -1;
         } else {
             super.handleEntityEvent(id);
         }
@@ -435,11 +436,19 @@ public class FogLurkerEntity extends PathfinderMob {
     /** Client: how far over it has turned (degrees), tumbling through the air after the kick; 0 once it has landed. */
     public float tumbleAngle(float partialTick) {
         float t = this.tickCount - clientTumbleStart + partialTick;
-        if (t < 0F || t > 60F || t > 4F && this.onGround()) {
+        if (t < 0F) {
             return 0F;
         }
-        return t * 32F;
+        if (clientTumbleLand < 0) {
+            return t * 32F;
+        }
+        // Landed: it rolls the rest of the way over (or back) onto its feet in a few ticks, no snap.
+        float at = ((clientTumbleLand - clientTumbleStart) * 32F) % 360F;
+        float k = net.minecraft.util.Mth.clamp((this.tickCount - clientTumbleLand + partialTick) / 6F, 0F, 1F);
+        return k >= 1F ? 0F : net.minecraft.util.Mth.lerp(k, at, at > 180F ? 360F : 0F);
     }
+
+    private int clientTumbleLand = -1;
 
     /** Client: how far it is turned onto the wall (90) or ceiling (180), eased, for the renderer. */
     public float clingAngle(float partialTick) {
@@ -473,6 +482,10 @@ public class FogLurkerEntity extends PathfinderMob {
             }
             tickClingAngle();
             faceTheWall();
+            if (clientTumbleLand < 0 && this.tickCount - clientTumbleStart > 4 && this.tickCount - clientTumbleStart < 200
+                    && (this.onGround() || this.tickCount - clientTumbleStart >= 60)) {
+                clientTumbleLand = this.tickCount; // (down: from here it eases upright)
+            }
             clientStandPrev = clientStand;
             clientStand += net.minecraft.util.Mth.clamp((isStanding() ? 1F : 0F) - clientStand, -0.08F, 0.05F); // rises slowly, drops fast
             clientUprightPrev = clientUpright;

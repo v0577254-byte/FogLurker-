@@ -864,7 +864,8 @@ public final class LurkerBrain {
                 return;
             }
             halt();
-            lifetime = Math.max(lifetime, HANG_TICKS + 40); // (a watcher's two minutes: hanging, it waits three)
+            hangSince = age;
+            lifetime = Math.max(lifetime, age + HANG_TICKS + 40); // (a watcher's two minutes: hanging, it waits three)
             mob.setHanging(true); // (first: growing its hitbox recentres it, so it is moved into place after)
             mob.moveTo(hangSpot.x, hangSpot.y, hangSpot.z, mob.getYRot(), 0F);
         }
@@ -881,13 +882,15 @@ public final class LurkerBrain {
         } else if (age % 4 == 0 && lookedAt > 0) {
             lookedAt--;
         }
-        if (lookedAt > 60 || dist > 48 || phaseAge > HANG_TICKS) {
+        if (lookedAt > 60 || dist > 48 || age - hangSince > HANG_TICKS) {
             vanish(false); // seen for too long, or they never came near
         }
     }
 
     /** How long it hangs in the tree waiting for them to walk beneath (three minutes). */
     public static final int HANG_TICKS = 20 * 180;
+    /** When it got up into the tree (its age then). */
+    private int hangSince;
 
     /** It lets go of the branch right above them: a scream, a jolt, and then it attacks (or runs). */
     private void dropOn(ServerPlayer t) {
@@ -923,7 +926,8 @@ public final class LurkerBrain {
 
     /** Hangs from the tree right away, at this spot (its hitbox position): /foglurker spawn tree-hang. */
     public void hangAt(Vec3 at) {
-        lifetime = Math.max(lifetime, HANG_TICKS + 40);
+        hangSince = age;
+        lifetime = Math.max(lifetime, age + HANG_TICKS + 40);
         postureChosen = true;
         mob.setForm(FogLurkerEntity.FORM_BIG);
         hangSpot = at;
@@ -2027,7 +2031,7 @@ public final class LurkerBrain {
                 }
             }
         }
-        if (d >= 4.0 && phaseAge > 200 || phaseAge > 300) {
+        if (d >= 4.0 && phaseAge > 200 || phaseAge > 300 && d >= KICK_REACH + 1.0) {
             // Stuck (a river, a cliff): no kick from across the field. The old one's chase goes on as usual.
             if (old.brain() != null) {
                 old.brain().cancelKick();

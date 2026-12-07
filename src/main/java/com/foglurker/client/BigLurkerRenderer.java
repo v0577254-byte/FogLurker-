@@ -25,6 +25,11 @@ public class BigLurkerRenderer extends LivingEntityRenderer<FogLurkerEntity, Big
         });
     }
 
+    /** The shadow FogLurkerRenderer works out for it (it draws the big one through this renderer). */
+    void shadow(float radius) {
+        this.shadowRadius = radius;
+    }
+
     @Override
     public ResourceLocation getTextureLocation(FogLurkerEntity entity) {
         return TEXTURE;
