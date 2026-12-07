@@ -68,7 +68,8 @@ public final class FogLurkerCommands {
                     "castle", structureKey("fortified_castle"),
                     "castle-abandoned", structureKey("abandoned_castle"),
                     "bunker", structureKey("hunters_bunker"),
-                    "well", structureKey("fog_well"));
+                    "well", structureKey("fog_well"),
+                    "tower-destroyed", structureKey("tower_destroyed"));
 
     private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.structure.Structure> structureKey(String path) {
         return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE, FogLurkerMod.id(path));

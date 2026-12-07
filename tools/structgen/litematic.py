@@ -2,8 +2,8 @@
 
 usage: python litematic.py <in.litematic> <out.nbt> [--loot TABLE] [--keep-air] [--info]
 
-  --loot TABLE  every chest and barrel in it gets this loot table instead of what was put in it by hand
-                (so a written book's author, title and pages come from the loot table, not from whoever built it)
+  --loot TABLE  every chest and barrel that was filled by hand gets this loot table instead of its items (so a written
+                book's author, title and pages come from the loot table, not from whoever built it); empty ones stay empty
   --keep-air    keep the air blocks (they then clear the terrain inside the box when it is placed);
                 by default air is left out, so grass, flowers and trees round the ruin stay where they are
   --info        only print what is in it: size, block counts, block entities, and the ground layer
@@ -86,8 +86,8 @@ def convert(path, out, loot=None, keep_air=False):
             palette.append(Compound(state))
         b = Compound({"pos": List[Int]([Int(x), Int(y), Int(z)]), "state": Int(index[key])})
         if nbt is not None:
-            n = Compound({k: v for k, v in nbt.items() if k not in ("x", "y", "z")})
-            if loot and name in CONTAINERS:
+            n = Compound({k: v for k, v in nbt.items() if k not in ("x", "y", "z", "ForgeCaps")})
+            if loot and name in CONTAINERS and n.get("Items"):
                 n.pop("Items", None)
                 n["LootTable"] = String(loot)
             b["nbt"] = n

@@ -3613,7 +3613,8 @@ public final class FogLurkerGameTests {
                     "abandoned_castle", com.foglurker.registry.ModItems.TEETH_OF_THE_LURKER.get(),
                     "fortified_castle", com.foglurker.registry.ModItems.PROTECTOR_OF_THE_FOG.get(),
                     "hunters_bunker", com.foglurker.registry.ModItems.TEETH_OF_THE_LURKER.get(),
-                    "fog_well", com.foglurker.registry.ModItems.FOG_OF_THE_NIGHT.get());
+                    "fog_well", com.foglurker.registry.ModItems.FOG_OF_THE_NIGHT.get(),
+                    "tower_destroyed", com.foglurker.registry.ModItems.ASCENSION_FROM_THE_FOG_SMITHING_TEMPLATE.get());
             for (String n : com.foglurker.world.FogStructures.ALL) {
                 var table = server.getLootData().getLootTable(fid("chests/" + n));
                 check(table != net.minecraft.world.level.storage.loot.LootTable.EMPTY, "loot table chests/" + n + " not found");
@@ -3622,8 +3623,12 @@ public final class FogLurkerGameTests {
                     var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(h.getLevel())
                             .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.ZERO)
                             .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
-                    for (ItemStack st : table.getRandomItems(params, seed)) {
+                    var rolled = table.getRandomItems(params, seed);
+                    for (ItemStack st : rolled) {
                         seen.add(st.getItem());
+                    }
+                    if (n.equals("tower_destroyed")) {
+                        checkDestroyedTowerChest(rolled);
                     }
                 }
                 check(seen.contains(must.get(n)), "chests/" + n + " never gave " + must.get(n) + " in 40 rolls: " + seen);
@@ -3633,7 +3638,7 @@ public final class FogLurkerGameTests {
             for (String n : List.of("lookout_tower", "abandoned_campfire", "hunters_bunker", "fog_well", "fog_well_village",
                     "abandoned_castle/courtyard_keep", "abandoned_castle/gatehouse", "abandoned_castle/wall_segment",
                     "abandoned_castle/corner_tower", "fortified_castle/main_keep", "fortified_castle/gatehouse",
-                    "fortified_castle/wall_segment", "fortified_castle/corner_tower")) {
+                    "fortified_castle/wall_segment", "fortified_castle/corner_tower", "tower_destroyed")) {
                 var t = templates.get(fid(n));
                 check(t.isPresent() && t.get().getSize().getX() > 0, "template " + n + " did not load");
             }
@@ -3641,9 +3646,22 @@ public final class FogLurkerGameTests {
         });
     }
 
+    /** The destroyed tower's chest: always the spyglass, the note signed UNKNOWN and the Ascension template, nothing else. */
+    private static void checkDestroyedTowerChest(java.util.List<ItemStack> items) {
+        java.util.List<String> got = items.stream().map(s -> s.getItem().toString()).sorted().toList();
+        check(items.size() == 3 && items.stream().anyMatch(s -> s.is(net.minecraft.world.item.Items.SPYGLASS))
+                && items.stream().anyMatch(s -> s.is(com.foglurker.registry.ModItems.ASCENSION_FROM_THE_FOG_SMITHING_TEMPLATE.get())),
+                "the destroyed tower's chest should hold the spyglass, the note and the Ascension template, got " + got);
+        ItemStack book = items.stream().filter(s -> s.is(net.minecraft.world.item.Items.WRITTEN_BOOK)).findFirst().orElse(ItemStack.EMPTY);
+        String author = book.getTag() == null ? "" : book.getTag().getString("author");
+        String title = book.getTag() == null ? "" : book.getTag().getString("title");
+        check(author.equals("UNKNOWN") && title.equals("Its weakness..."),
+                "the destroyed tower's note should be \"Its weakness...\" by UNKNOWN, got \"" + title + "\" by \"" + author + "\"");
+    }
+
     /** Each structure's ground (first air above it), in blocks above the bottom of its first piece (as in gen.py). */
     private static final java.util.Map<String, Integer> GROUND_DEPTH = java.util.Map.of("lookout_tower", 0,
-            "abandoned_campfire", 1, "abandoned_castle", 5, "fortified_castle", 5, "fog_well", 13);
+            "abandoned_campfire", 1, "abandoned_castle", 5, "fortified_castle", 5, "fog_well", 13, "tower_destroyed", 1);
 
     /** The top of the natural ground here (first air above it), skipping trees, plants and snow layers. */
     private static int naturalSurface(ServerLevel level, int x, int z, int fromY) {

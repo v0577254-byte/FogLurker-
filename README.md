@@ -77,7 +77,7 @@ Only while you sleep (about one sleep in three, after the grace period): a momen
 
 ## Structures
 
-Six places in the world belong to it. Their chests hold the mod's own items. **None of them is ever built on water:** before one is built, the ground under every part of it (and 3 blocks round) is checked, and if any of it is sea, river or lake, it is built somewhere else instead. **They also stand level on the ground:** each is set at the middle height of the ground under all of it (not just the spot under its middle), a little way off if the ground there is too steep, and the land round it is shaped to meet its floor, so nothing floats over a slope or sinks into a hill.
+Seven places in the world belong to it. Their chests hold the mod's own items. **None of them is ever built on water:** before one is built, the ground under every part of it (and 3 blocks round) is checked, and if any of it is sea, river or lake, it is built somewhere else instead. **They also stand level on the ground:** each is set at the middle height of the ground under all of it (not just the spot under its middle), a little way off if the ground there is too steep, and the land round it is shaped to meet its floor, so nothing floats over a slope or sinks into a hill.
 
 | Structure | Where | What is there |
 | --- | --- | --- |
@@ -87,6 +87,7 @@ Six places in the world belong to it. Their chests hold the mod's own items. **N
 | **Fortified castle** (very rare) | plains, meadows, forests | The same castle kept up and warded: a stepped roof over the hall, roofed corner turrets, towers with pointed roofs and spires, wide arched doors, soul lanterns along the walls, banners, a lord's seat and long tables, armour stands, villagers and an iron golem living in it. A full Protector of the Fog, diamond and iron gear, golden apples, emeralds. |
 | **Hunters' bunker** (uncommon) | hills, mountains, taigas | A dugout deep under the grass: a stone-lined, railed trench of twelve steps down to an arched door, a lantern post and a skull on a stake at the top, a hearth whose chimney pokes out of the ground, and inside a bunk, books, a workbench - and a hole clawed through one wall. Its teeth, a Protector of the Fog nearly spent, and a note on how to recharge it. |
 | **Fog-choked well** (rare) | plains, taigas, savannas, and now and then in their villages | A roofed well with a winch and its rope hanging into the dark, lantern posts and a bench, whose shaft is choked with cobwebs and grey powder, and a hidden chamber at the bottom with someone's bones. Fog of the Night, a Foggy Stick, bones. |
+| **Destroyed lookout tower** (uncommon) | forests, taigas, windswept hills | What it left of a lookout tower: the stumps of its legs still standing, the tallest 7 blocks high, and the rest of it a heap of dark oak logs, planks and beams thrown across the grass. Three chests lie in the wreck; two are empty. The third holds a spyglass, the Ascension From The Fog smithing template, and a note someone managed to hide from it: "Its weakness..." by UNKNOWN. |
 
 What they change:
 - The lookout tower, the abandoned castle and the hunters' bunker are its **hotspots**: at night it is half again as likely to come when someone is in one, picks them first, and stalks more. Sleep in a bed in one and the chance of sleep paralysis is **25%** instead of 5%.
@@ -187,7 +188,7 @@ The Fog Lurker has its own advancement tab:
 | **The Ascension From The Fog** (challenge) | Wear a full set of Armour of the Fog |
 | **Off the Map** | Find any of the places it haunts |
 | **Lookout**, **Cold Ashes**, **Fallen Keep**, **Last Light**, **Dug In**, **Something in the Well** | Find a lookout tower, abandoned campfire, abandoned castle, fortified castle, hunters' bunker, fog-choked well |
-| **Mapped the Fog** (challenge) | Find all six |
+| **Mapped the Fog** (challenge) | Find all six of those (the destroyed tower is not needed) |
 
 They are written by `tools/advancements.py` (the same tab for every Minecraft version).
 
@@ -351,7 +352,7 @@ Minecraft commands use spaces, so `foglurker→spawn` is typed `/foglurker spawn
 |---|---|---|
 | `/foglurker spawn [player] [disguise] [attack\|watch]` | cheats / op | Spawns it now. Disguises: `player`, `dog`, `cow`, `sheep`, `pig`, `chicken`, `wolf`, `horse`, `donkey`, `llama`, `goat`, `rabbit`, `fox`, `cat`, `mooshroom`, `villager`, `baby_villager`, `wandering_trader` (also `merchant`), `zombie`, `skeleton`, `creeper`, `spider`, `husk`, `stray`, `enderman`, `witch`, `pillager`, `crawler` (itself), `random` |
 | `/foglurker force spawn [disguise] [attack\|watch\|random] [player]` | cheats / op | The same as `spawn`, with the other `force` commands |
-| `/foglurker locate <tower\|campfire\|castle\|castle-abandoned\|bunker\|well>` | op | Finds the nearest of the mod's structures, like `/locate` (click the coordinates to teleport there) |
+| `/foglurker locate <tower\|tower-destroyed\|campfire\|castle\|castle-abandoned\|bunker\|well>` | op | Finds the nearest of the mod's structures, like `/locate` (click the coordinates to teleport there) |
 | `/foglurker gracetimer` | everyone | Time left in the grace period |
 | `/foglurker endgrace` | cheats / op | Ends the grace period right now (stays ended even if you switch to a mode with a longer one). The first spawn roll comes `spawnRollMinutes` (10 by default) later |
 | `/foglurker force hide [player]` | cheats / op | The Fog Lurker appears in its real shape, finds tall grass or a bush and lies down in it, watching. Never attacks |
@@ -473,7 +474,7 @@ What it learns about play style (movement habits, recent chat lines, your dog's 
 ## Installing
 
 1. Install **Minecraft Forge 1.20.1** (47.x).
-2. Put `FogLurker-2.0.0.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
+2. Put `FogLurker-2.1.0.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
 3. Optional, for voices: install **Simple Voice Chat** for Forge 1.20.1 on the server and every client.
 
 ## Configuration
@@ -529,7 +530,7 @@ The number lives in `mod_version` in `gradle.properties`.
 Requires Java 17.
 
 ```bash
-./gradlew build               # -> build/libs/FogLurker-2.0.0.jar
+./gradlew build               # -> build/libs/FogLurker-2.1.0.jar
 ./gradlew runGameTestServer   # boots a real server and runs the in-game tests
 ```
 

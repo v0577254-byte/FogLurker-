@@ -9,26 +9,18 @@ place in the wilderness set, chest loot). Without the file nothing changes.
 - Select the **whole build, from one layer of ground under it up to the top of the highest block** (a selection only
   one block high saves just the ground). Include the ground layer: the converter finds it and stands the structure on
   the world's ground at that level.
-- Leave the chest empty or fill it, either way: the chest gets the structure's loot table instead.
+- Fill the chest that should have loot (any items): it gets the structure's loot table instead of them. Chests left
+  empty stay empty.
 - Check it before using it: `python tools/structgen/litematic.py <file> --info` (size, blocks per layer, chests;
   it warns when only one layer has blocks in it).
 
-## tower_destroyed (the destroyed lookout tower)
+## tower_destroyed (the destroyed lookout tower), added in 2.1.0
 
-Drop the file in as `tools/structgen/litematics/tower_destroyed.litematic`, then:
-
-1. `gen.py` for each build's resources: Forge 1.20.1 and the private build (`1.20.1`), Fabric `1.21.1`, Fabric `1.21.11`.
-2. Java, in all four builds:
-   - `FogStructures.ALL` gets `tower_destroyed`
-   - `/foglurker locate tower-destroyed`
-   - the game test that loads every template gets it, plus a test that its chest rolls the three items
-3. README: a row in the structures table.
-4. Build, test, then deliver the jars.
-
-What it is:
+`litematics/tower_destroyed.litematic` (31 x 11 x 21, ground layer at the bottom). Wired in all four builds:
+`FogStructures.ALL`, `/foglurker locate tower-destroyed`, the structure game tests (registered, off water, level on the
+ground, template loads, chest loot) and the README. To change it, replace the file and run `gen.py` for each build's
+resources (`1.20.1` for Forge and the private build, `1.21.1`, `1.21.11`).
 
 - Same biomes as the lookout tower, in the wilderness set with weight 2 (campfire 5, tower 3, bunker 3).
-- Its chest always holds:
-  - a spyglass
-  - the written book "Its Weakness." by UNKNOWN, with the note
-  - the Ascension From The Fog smithing template
+- The filled chest always holds: a spyglass, the written book "Its weakness..." by UNKNOWN with the note, and the
+  Ascension From The Fog smithing template. The other two chests are empty.

@@ -559,7 +559,7 @@ public final class DebugCommand {
             var reg = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
             List<String> missing = com.foglurker.world.FogStructures.ALL.stream()
                     .filter(n -> reg.get(FogLurkerMod.id(n)) == null).toList();
-            rep.check(what, missing.isEmpty(), missing.isEmpty() ? "all 6 structures" : "missing: " + missing);
+            rep.check(what, missing.isEmpty(), missing.isEmpty() ? "all 7 structures" : "missing: " + missing);
         });
         r.run("Loot tables", (rep, what) -> {
             List<String> empty = new java.util.ArrayList<>();
@@ -570,7 +570,7 @@ public final class DebugCommand {
                     empty.add(n);
                 }
             }
-            rep.check(what, empty.isEmpty(), empty.isEmpty() ? "all 6 chest loot tables load" : "not found: " + empty);
+            rep.check(what, empty.isEmpty(), empty.isEmpty() ? "all 7 chest loot tables load" : "not found: " + empty);
         });
         r.run("Village wells", (rep, what) -> {
             StringBuilder sb = new StringBuilder();

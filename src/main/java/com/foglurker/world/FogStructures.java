@@ -33,9 +33,9 @@ public final class FogStructures {
     public static final TagKey<Structure> FOG_WELLS = TagKey.create(Registries.STRUCTURE, FogLurkerMod.id("fog_wells"));
     public static final ResourceKey<Structure> LOOKOUT_TOWER = ResourceKey.create(Registries.STRUCTURE, FogLurkerMod.id("lookout_tower"));
 
-    /** All six, for the debug command and the tests. */
+    /** All seven, for the debug command and the tests. */
     public static final List<String> ALL = List.of("lookout_tower", "abandoned_campfire", "abandoned_castle", "fortified_castle",
-            "hunters_bunker", "fog_well");
+            "hunters_bunker", "fog_well", "tower_destroyed");
 
     /** Game tests: pretend a position is (or is not) inside structures with this tag. Null in real play. */
     @Nullable

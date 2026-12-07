@@ -11,6 +11,10 @@
     {
       "structure": "foglurker:hunters_bunker",
       "weight": 3
+    },
+    {
+      "structure": "foglurker:tower_destroyed",
+      "weight": 2
     }
   ],
   "placement": {

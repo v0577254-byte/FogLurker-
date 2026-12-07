@@ -161,7 +161,7 @@ for _name, (_biomes, _slope, _weight, _) in LITEMATICS.items():
         SETS["wilderness"][0].append((_name, _weight))
 HAND_BUILT = [n for n in LITEMATICS if n in STRUCTURES]
 
-# The note hidden in the destroyed tower's chest (written in the game by the mod's owner; keep it as it is).
+# The note hidden in the destroyed tower's chest, as written in the game (only the author is changed, to UNKNOWN).
 TOWER_DESTROYED_NOTE = ["It destroyed my tower.\nI managed to hide this message from it.\n"
                         "I managed to find ONE weakness in it.\n\nUSE WA...\n\nPLAYER FOUND DECEASED"]
 
@@ -308,7 +308,7 @@ def loot(res, version, loot_dir):
         # always the same three things: the spyglass, the hidden note, and the Ascension From The Fog template
         tables["tower_destroyed"] = table(
             p(1, item("minecraft:spyglass")),
-            p(1, item("minecraft:written_book", extra=book(version, "Its Weakness.", "UNKNOWN", TOWER_DESTROYED_NOTE))),
+            p(1, item("minecraft:written_book", extra=book(version, "Its weakness...", "UNKNOWN", TOWER_DESTROYED_NOTE))),
             p(1, item(F + "ascension_from_the_fog_smithing_template")))
     for name, entries in bonus.items():
         empty = 100 - sum(e["weight"] for e in entries)
