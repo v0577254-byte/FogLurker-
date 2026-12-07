@@ -8,6 +8,7 @@ import os
 import shutil
 import sys
 
+import litematic
 import structures as S
 
 VERSIONS = {
@@ -146,6 +147,25 @@ TAGS = {
 }
 
 
+# Hand-built in the game and saved with Litematica: litematics/<name>.litematic. Each is only added to the mod (template,
+# worldgen, loot) once its file is there; without it nothing here changes.
+HERE = os.path.dirname(os.path.abspath(__file__))
+LITEMATICS = {
+    # name: (biomes, max slope, wilderness weight, chest loot table)
+    "tower_destroyed": (STRUCTURES["lookout_tower"][4], 8, 2, "foglurker:chests/tower_destroyed"),
+}
+for _name, (_biomes, _slope, _weight, _) in LITEMATICS.items():
+    if os.path.exists(os.path.join(HERE, "litematics", _name + ".litematic")):
+        STRUCTURES[_name] = (f"foglurker:{_name}/start", 1, "beard_thin", 0, _biomes)
+        GROUND[_name] = (litematic.ground_level(os.path.join(HERE, "litematics", _name + ".litematic")), _slope)
+        SETS["wilderness"][0].append((_name, _weight))
+HAND_BUILT = [n for n in LITEMATICS if n in STRUCTURES]
+
+# The note hidden in the destroyed tower's chest (written in the game by the mod's owner; keep it as it is).
+TOWER_DESTROYED_NOTE = ["It destroyed my tower.\nI managed to hide this message from it.\n"
+                        "I managed to find ONE weakness in it.\n\nUSE WA...\n\nPLAYER FOUND DECEASED"]
+
+
 def pool(elements):
     return {"fallback": "minecraft:empty", "elements": [
         {"weight": w, "element": {"element_type": "minecraft:single_pool_element", "location": loc,
@@ -172,7 +192,7 @@ def worldgen(res, version):
         write_json(os.path.join(d, "worldgen", "structure", name + ".json"), outer)
         write_json(os.path.join(d, "tags", "worldgen", "biome", "has_structure", name + ".json"),
                    {"replace": False, "values": biomes})
-    for name in ("lookout_tower", "abandoned_campfire", "hunters_bunker", "fog_well"):
+    for name in ("lookout_tower", "abandoned_campfire", "hunters_bunker", "fog_well", *HAND_BUILT):
         write_json(os.path.join(d, "worldgen", "template_pool", name, "start.json"), pool([("foglurker:" + name, 1)]))
     for kind in ("abandoned_castle", "fortified_castle"):
         main = "courtyard_keep" if kind == "abandoned_castle" else "main_keep"
@@ -284,6 +304,12 @@ def loot(res, version, loot_dir):
         "hunters_bunker": [item(F + "teeth_of_the_lurker", 2), item(F + "protector_of_the_fog", 2, damage=(0.1, 0.3))],
         "fog_well": [item(F + "fog_of_the_night", 2), item(F + "foggy_stick", 2)],
     }
+    if "tower_destroyed" in HAND_BUILT:
+        # always the same three things: the spyglass, the hidden note, and the Ascension From The Fog template
+        tables["tower_destroyed"] = table(
+            p(1, item("minecraft:spyglass")),
+            p(1, item("minecraft:written_book", extra=book(version, "Its Weakness.", "UNKNOWN", TOWER_DESTROYED_NOTE))),
+            p(1, item(F + "ascension_from_the_fog_smithing_template")))
     for name, entries in bonus.items():
         empty = 100 - sum(e["weight"] for e in entries)
         tables[name]["pools"].append(p(1, *entries, {"type": "minecraft:empty", "weight": empty}))
@@ -303,6 +329,10 @@ def main():
         path = os.path.join(base, name + ".nbt")
         os.makedirs(os.path.dirname(path), exist_ok=True)
         tmpl.save(path, data_version, entity_fix(version))
+    for name in HAND_BUILT:
+        size, n, _ = litematic.convert(os.path.join(HERE, "litematics", name + ".litematic"),
+                                       os.path.join(base, name + ".nbt"), loot=LITEMATICS[name][3])
+        print(f"{name}: from its litematic, size {size}, {n} blocks, ground at y {GROUND[name][0]}")
     worldgen(res, version)
     loot(res, version, loot_dir)
     # Hand-made files (built in the game or by hand, not by this script) replace what was generated for them:
