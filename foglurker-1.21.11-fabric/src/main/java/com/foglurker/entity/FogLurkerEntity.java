@@ -355,6 +355,11 @@ public class FogLurkerEntity extends PathfinderMob {
         if (this.entityData.get(DATA_CLING) != cling) {
             this.entityData.set(DATA_CLING, cling);
         }
+        // Back on the ground a moment (not just stepping off the wall): it forgets which wall it was on.
+        groundedTicks = cling == CLING_NONE && this.onGround() ? groundedTicks + 1 : 0;
+        if (groundedTicks > 10 && this.entityData.get(DATA_WALL) >= 0) {
+            this.entityData.set(DATA_WALL, (byte) -1);
+        }
         if (cling == CLING_WALL) {
             byte wall = wallSide();
             if (this.entityData.get(DATA_WALL) != wall) {
@@ -362,6 +367,8 @@ public class FogLurkerEntity extends PathfinderMob {
             }
         }
     }
+
+    private int groundedTicks;
 
     /** Which side of it the wall it climbs is on (the one it faces most, if it touches two), as a 2D direction value. */
     private byte wallSide() {

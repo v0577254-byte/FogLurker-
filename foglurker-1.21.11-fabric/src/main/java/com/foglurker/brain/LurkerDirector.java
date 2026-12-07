@@ -163,9 +163,16 @@ public final class LurkerDirector {
         long day = Math.floorDiv(dayTime, 24000L);
         int time = (int) Math.floorMod(dayTime, 24000L);
         if (time < NIGHT_START || time >= NIGHT_END) {
+            // Slept through a visit night (sleeping jumps to the morning): it comes in the first minute of the
+            // morning instead. The usual rolls go on as well.
+            long lastNight = day - 1;
+            if (time < 1200 && isVisitNight(lastNight) && data.nightVisited() < lastNight && trySpawnNaturally(server, data)) {
+                data.setNightVisited(lastNight);
+                data.setGuaranteedNext(false);
+            }
             return false;
         }
-        if (!isVisitNight(day) || data.nightVisited() == day) {
+        if (!isVisitNight(day) || data.nightVisited() >= day) {
             return true; // a night between, or it already came tonight
         }
         if (nightPlannedFor != day) {
@@ -176,6 +183,7 @@ public final class LurkerDirector {
         if (time >= nightVisitAt) {
             if (trySpawnNaturally(server, data)) {
                 data.setNightVisited(day);
+                data.setGuaranteedNext(false); // (a roll owed from the evening is paid by tonight's visit)
             } else {
                 nightVisitAt = time + 600; // nobody it could come for right now, or no room: again in 30 seconds
             }
@@ -225,6 +233,8 @@ public final class LurkerDirector {
         FEAR_UNTIL.clear();
         BELL_IMMUNE_UNTIL.clear();
         naturalSpawnsPaused = false;
+        nightPlannedFor = Long.MIN_VALUE; // (a world opened next must not inherit tonight's plan)
+        nightVisitAt = -1;
         RecentChat.clear();
         Hauntings.reset();
     }

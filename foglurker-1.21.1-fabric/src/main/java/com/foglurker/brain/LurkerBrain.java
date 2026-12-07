@@ -352,6 +352,10 @@ public final class LurkerBrain {
         }
         phase = p;
         phaseAge = 0;
+        if (p != Phase.LURK) {
+            mob.setUpright(false); // (the upright one stands only while it stares: hit, scared off or hunting, it drops)
+        }
+        kickStartedAt = -1;
         mob.setFlag(FogLurkerEntity.FLAG_GRAZING, false); // a sheep never keeps its head down into the next phase
         mob.setFlag(FogLurkerEntity.FLAG_SITTING, false); // a dog never stays sitting into the next phase
         bestApproach = Double.MAX_VALUE;
@@ -860,6 +864,7 @@ public final class LurkerBrain {
                 return;
             }
             halt();
+            lifetime = Math.max(lifetime, HANG_TICKS + 40); // (a watcher's two minutes: hanging, it waits three)
             mob.setHanging(true); // (first: growing its hitbox recentres it, so it is moved into place after)
             mob.moveTo(hangSpot.x, hangSpot.y, hangSpot.z, mob.getYRot(), 0F);
         }
@@ -876,10 +881,13 @@ public final class LurkerBrain {
         } else if (age % 4 == 0 && lookedAt > 0) {
             lookedAt--;
         }
-        if (lookedAt > 60 || dist > 48 || phaseAge > 20 * 180) {
+        if (lookedAt > 60 || dist > 48 || phaseAge > HANG_TICKS) {
             vanish(false); // seen for too long, or they never came near
         }
     }
+
+    /** How long it hangs in the tree waiting for them to walk beneath (three minutes). */
+    public static final int HANG_TICKS = 20 * 180;
 
     /** It lets go of the branch right above them: a scream, a jolt, and then it attacks (or runs). */
     private void dropOn(ServerPlayer t) {
@@ -915,6 +923,7 @@ public final class LurkerBrain {
 
     /** Hangs from the tree right away, at this spot (its hitbox position): /foglurker spawn tree-hang. */
     public void hangAt(Vec3 at) {
+        lifetime = Math.max(lifetime, HANG_TICKS + 40);
         postureChosen = true;
         mob.setForm(FogLurkerEntity.FORM_BIG);
         hangSpot = at;
@@ -2018,7 +2027,7 @@ public final class LurkerBrain {
                 }
             }
         }
-        if (d >= 4.0 && phaseAge > 200) {
+        if (d >= 4.0 && phaseAge > 200 || phaseAge > 300) {
             // Stuck (a river, a cliff): no kick from across the field. The old one's chase goes on as usual.
             if (old.brain() != null) {
                 old.brain().cancelKick();
@@ -2027,7 +2036,7 @@ public final class LurkerBrain {
             return;
         }
         // Close enough (and, upright, risen to its full height): it kicks.
-        if (d < KICK_REACH && (!mob.isStanding() || phaseAge >= 22) || phaseAge > 200) {
+        if (d < KICK_REACH && (!mob.isStanding() || phaseAge >= 22) || phaseAge > 200 && d < KICK_REACH + 1.0) {
             halt();
             float yaw = (float) (Mth.atan2(old.getZ() - mob.getZ(), old.getX() - mob.getX()) * Mth.RAD_TO_DEG) - 90F;
             mob.setYRot(yaw);
@@ -2054,7 +2063,8 @@ public final class LurkerBrain {
     private void kickSwing(ServerPlayer t, @Nullable FogLurkerEntity old) {
         int since = phaseAge - kickStartedAt;
         halt();
-        if (since == FogLurkerEntity.KICK_HIT && old != null && !old.isRemoved() && old.isAlive()) {
+        if (since == FogLurkerEntity.KICK_HIT && old != null && !old.isRemoved() && old.isAlive()
+                && Math.sqrt(mob.distanceToSqr(old.getX(), mob.getY(), old.getZ())) <= KICK_REACH + 1.0) { // (its foot must reach it)
             kick(old);
         }
         if (since < FogLurkerEntity.KICK_TICKS) {

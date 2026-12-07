@@ -415,6 +415,10 @@ public final class FogLurkerCommands {
         if (refuseAfk(ctx.getSource(), target)) {
             return 0;
         }
+        if (target.isCreative() || target.isSpectator()) {
+            ctx.getSource().sendFailure(Component.literal("It does not come for someone in Creative or spectator mode."));
+            return 0;
+        }
         net.minecraft.world.phys.Vec3 at = null;
         for (int i = 0; i < 4 && at == null; i++) {
             at = com.foglurker.brain.SpotFinder.findHangSpot(target.serverLevel(), target, FogLurkerEntity.HANGING_HEIGHT,
@@ -438,6 +442,10 @@ public final class FogLurkerCommands {
     /** /foglurker force upright[-passive] [player]: risen up at its normal size, staring at them. */
     private static int forceUpright(CommandContext<CommandSourceStack> ctx, ServerPlayer target, boolean attack) {
         if (refuseAfk(ctx.getSource(), target)) {
+            return 0;
+        }
+        if (target.isCreative() || target.isSpectator()) {
+            ctx.getSource().sendFailure(Component.literal("It does not come for someone in Creative or spectator mode."));
             return 0;
         }
         FogLurkerEntity lurker = LurkerDirector.spawnUpright(target, attack);
