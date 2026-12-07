@@ -2632,6 +2632,7 @@ public final class FogLurkerGameTests {
             var friend = data.profile(ghost);
             friend.lastKnownName = "GhostFriend";
             friend.addChat("lol come here");
+            friend.lastSeenMillis = System.currentTimeMillis(); // plays here, just not right now
             check(com.foglurker.brain.Hauntings.ghostFriend(p, data, r), "an offline friend should be able to haunt");
 
             // Sounds, the apparition request and the random picker must all run cleanly.

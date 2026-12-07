@@ -1564,8 +1564,8 @@ public final class FogLurkerGameTests implements FabricGameTest {
         }
     }
 
-    @GameTest(template = "empty", batch = "treehang", timeoutTicks = 200)
-    public static void treeHangNeedsATreeThenHangsFromIt(GameTestHelper h) {
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "treehang", timeoutTicks = 200)
+    public void treeHangNeedsATreeThenHangsFromIt(GameTestHelper h) {
         logged(h, () -> {
             flatten(h, 24);
             MinecraftServer server = h.getLevel().getServer();
@@ -1616,8 +1616,8 @@ public final class FogLurkerGameTests implements FabricGameTest {
         });
     }
 
-    @GameTest(template = "empty", batch = "upright", timeoutTicks = 400)
-    public static void theUprightOneComesWhenLookedAtThroughYourOwnEyes(GameTestHelper h) {
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "upright", timeoutTicks = 400)
+    public void theUprightOneComesWhenLookedAtThroughYourOwnEyes(GameTestHelper h) {
         logged(h, () -> {
             flatten(h, 36); // (it stands up to 32 blocks off: all of it inside the field)
             MinecraftServer server = h.getLevel().getServer();
@@ -1657,8 +1657,8 @@ public final class FogLurkerGameTests implements FabricGameTest {
         });
     }
 
-    @GameTest(template = "empty", batch = "upright2", timeoutTicks = 900)
-    public static void theUprightOneThatNeverAttacksIsGoneAfterThirtySeconds(GameTestHelper h) {
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "upright2", timeoutTicks = 900)
+    public void theUprightOneThatNeverAttacksIsGoneAfterThirtySeconds(GameTestHelper h) {
         logged(h, () -> {
             flatten(h, 36); // (it stands up to 32 blocks off: all of it inside the field)
             MinecraftServer server = h.getLevel().getServer();
@@ -1684,8 +1684,8 @@ public final class FogLurkerGameTests implements FabricGameTest {
         });
     }
 
-    @GameTest(template = "empty", batch = "nights", timeoutTicks = 200)
-    public static void itComesOnceOnEveryOtherNight(GameTestHelper h) {
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "nights", timeoutTicks = 200)
+    public void itComesOnceOnEveryOtherNight(GameTestHelper h) {
         logged(h, () -> {
             flatten(h, 24);
             MinecraftServer server = h.getLevel().getServer();
@@ -1735,8 +1735,8 @@ public final class FogLurkerGameTests implements FabricGameTest {
         });
     }
 
-    @GameTest(template = "empty", batch = "whispers", timeoutTicks = 200)
-    public static void itWhispersInYourEar(GameTestHelper h) {
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "whispers", timeoutTicks = 200)
+    public void itWhispersInYourEar(GameTestHelper h) {
         logged(h, () -> {
             flatten(h, 24);
             MinecraftServer server = h.getLevel().getServer();
@@ -3000,6 +3000,7 @@ public final class FogLurkerGameTests implements FabricGameTest {
             var friend = data.profile(ghost);
             friend.lastKnownName = "GhostFriend";
             friend.addChat("lol come here");
+            friend.lastSeenMillis = System.currentTimeMillis(); // plays here, just not right now
             check(com.foglurker.brain.Hauntings.ghostFriend(p, data, r), "an offline friend should be able to haunt");
 
             // Sounds, the apparition request and the random picker must all run cleanly.
