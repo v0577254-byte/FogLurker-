@@ -312,7 +312,7 @@ It is a coin flip whether it means it. It is less likely to mean it for each tim
 
 **RUN!** also flashes above your hotbar. You get a **5 second head start**, then it comes, and **if it catches you, the bite takes a whole health bar** (good armour leaves you a little; a Totem of Undying saves you). If you get away (outrun it, water, soul fire, a bell, a scare burst from the Protector, or through a portal), it leaves you alone: **nothing comes for you on its own for 15 minutes**. Like the scare-burst fear and the bell cooldown, this is saved with the world, so quitting and coming back does not reset it. Try it with `/foglurker force meet [player]`.
 
-**Deathwish only, rare: the ground rumbles.** About 1 in 5 of the meetings that end in "RUN!" go differently. It never comes. Inside your head start **the ground starts rumbling** (it says so above your hotbar, and your screen shakes); the old one stops, confused, and turns its head to its right. Then **the big one runs in** from that side, **kicks the old one away**, and **"RUN, FAST!!"** flashes above your hotbar: now the big one is after you. If it catches you, the bite takes a whole health bar, like the meeting's; if you get away, it stops, and you get the same 15 minutes of peace. Try it with `/foglurker force meet-kick [player]`.
+**Deathwish only, rare: the ground rumbles.** About 1 in 5 of the meetings that end in "RUN!" go differently. It never comes. Inside your head start **the ground starts rumbling** (it says so above your hotbar, and your screen shakes); the old one stops, confused, and turns its head to its right. Then **the big one comes striding in** from that side, risen up to its full height (taller than the trees, the ground jolting under every step), draws back its leg and **kicks the old one away**: it goes flying, tumbling head over heels, a dozen blocks through the air, and digs itself into the ground where it lands. Then the big one drops onto all fours and **"RUN, FAST!!"** flashes above your hotbar: now the big one is after you. If it catches you, the bite takes a whole health bar, like the meeting's; if you get away, it stops, and you get the same 15 minutes of peace. Try it with `/foglurker force meet-kick [player]`.
 
 **Deathwish only, rare: the stray.** At night, out in the open, now and then (about 1 appearance in 16) it is not hunting at all: **the old crawler limps out of the fog, bruised and beaten up**, like a stray dog. It whines, lies down at your feet, and looks hungry. **Feed it meat** (right click with any meat, even rotten flesh): it eats out of your hand, and hearts float up. (Hit it and it yelps and runs off, and that is the end of it.) Then, fed or not, after a while it whimpers and **runs off in fear**, because **the big one is right behind you**, standing up, perfectly still, only its head turning to stare at you. *"Dont move, Dont even look. Just stay still."* **Keep perfectly still for 10 seconds** (don't move, don't turn round) **and it leaves you alone.** Turn round to face it, or move half a block, and it has noticed you: it stares at you for a few seconds, then sinks down, smaller. Now **if you run** (sprint), get more than 5 blocks away, or hit it, "RUN, FAST!!" and it comes for you (one bite kills); and if you don't, **after 15 seconds it charges anyway**. Try it with `/foglurker force stray [player]`.
 
@@ -474,7 +474,7 @@ What it learns about play style (movement habits, recent chat lines, your dog's 
 ## Installing
 
 1. Install **Minecraft Forge 1.20.1** (47.x).
-2. Put `FogLurker-2.1.0.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
+2. Put `FogLurker-2.1.1.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
 3. Optional, for voices: install **Simple Voice Chat** for Forge 1.20.1 on the server and every client.
 
 ## Configuration
@@ -530,7 +530,7 @@ The number lives in `mod_version` in `gradle.properties`.
 Requires Java 17.
 
 ```bash
-./gradlew build               # -> build/libs/FogLurker-2.1.0.jar
+./gradlew build               # -> build/libs/FogLurker-2.1.1.jar
 ./gradlew runGameTestServer   # boots a real server and runs the in-game tests
 ```
 

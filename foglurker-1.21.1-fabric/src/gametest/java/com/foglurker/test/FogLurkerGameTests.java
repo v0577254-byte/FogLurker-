@@ -1436,11 +1436,20 @@ public final class FogLurkerGameTests implements FabricGameTest {
                         check(old.brain().phase() == LurkerBrain.Phase.GREET || old.brain().wasKicked(),
                                 "past the usual head start the old one still must not chase");
                     }));
+                    Vec3[] kickedFrom = {null};
+                    boolean[] stoodToKick = {false};
                     h.succeedWhen(() -> {
+                        if (kickedFrom[0] == null && old.brain().wasKicked()) {
+                            kickedFrom[0] = old.position();
+                            stoodToKick[0] = big.isStanding();
+                        }
                         check(old.brain().wasKicked(), "the big one should have kicked the old one away");
+                        check(stoodToKick[0], "it kicks standing up, taller than the trees");
+                        check(old.brain().isEnded() || old.isRemoved(), "the old one flies, lands and digs itself away");
+                        double flown = Math.sqrt(old.position().subtract(kickedFrom[0]).horizontalDistanceSqr());
+                        check(flown >= 6.0, "kicked, not shoved: it should fly at least 6 blocks, went " + String.format("%.1f", flown));
                         check(big.brain().phase() == LurkerBrain.Phase.ATTACK, "then it comes for them");
-                        check(old.getDeltaMovement().lengthSqr() > 0.01 || old.isRemoved() || old.isFlopped() || old.brain().isEnded(),
-                                "the old one goes flying");
+                        com.foglurker.FogLurkerMod.LOGGER.info("Kicked {} blocks", String.format("%.1f", flown));
                         big.brain().vanish(true);
                         old.brain().vanish(true);
                     });

@@ -25,4 +25,8 @@ public class CrawlerRenderState extends LivingEntityRenderState {
     public boolean hanging;
     /** Which body: the old crawler, the bruised stray, or the big one. */
     public byte form;
+    /** The big one's kick, 0 to 1 while its leg swings, -1 otherwise. */
+    public float kick = -1F;
+    /** Kicked: how far it has turned over, tumbling through the air (degrees). */
+    public float tumble;
 }

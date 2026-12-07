@@ -56,6 +56,14 @@ public class CrawlerRenderer extends LivingEntityRenderer<FogLurkerEntity, Crawl
             }
             pose.translate(0, -pivot, 0);
         }
+        // Kicked by the big one: head over heels through the air.
+        float tumble = entity.tumbleAngle(partialTick);
+        if (tumble != 0F) {
+            float pivot = entity.getBbHeight() * 0.5F;
+            pose.translate(0, pivot, 0);
+            pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-tumble));
+            pose.translate(0, -pivot, 0);
+        }
     }
 
     @Override

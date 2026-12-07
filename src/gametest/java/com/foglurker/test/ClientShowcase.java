@@ -74,6 +74,14 @@ public final class ClientShowcase {
             snowScene(mc, server);
             return;
         }
+        if ("kick".equals(System.getProperty("foglurker.scene"))) {
+            kickScene(mc, server);
+            return;
+        }
+        if ("climbside".equals(System.getProperty("foglurker.scene"))) {
+            climbSideScene(mc, server);
+            return;
+        }
         if ("climbdig".equals(System.getProperty("foglurker.scene"))) {
             climbDigScene(mc, server);
             return;
@@ -856,9 +864,19 @@ public final class ClientShowcase {
                     climber.setYBodyRot(0F);
                     climber.setYHeadRot(0F);
                     level.addFreshEntity(climber);
-                    p.teleportTo(level, stageX + 4.5, stageY + 2.5, stageZ + 1.5, 35F, 10F);
+                    // the old crawler beside it, to compare
+                    var old = ModEntities.FOG_LURKER.get().create(level);
+                    old.setForm(FogLurkerEntity.FORM_OLD);
+                    old.setNoAi(true);
+                    old.setNoGravity(true);
+                    old.moveTo(stageX + 3.5, stageY + 1.2, stageZ + 6.4, 0F, 0F);
+                    old.setYBodyRot(0F);
+                    old.setYHeadRot(0F);
+                    level.addFreshEntity(old);
+                    p.teleportTo(level, stageX + 9.5, stageY + 2.5, stageZ + 5.5, 90F, 5F);
                 });
             }
+            case 55 -> shot(mc, "foglurker_climb_none.png");
             case 60 -> setClientCling(mc, FogLurkerEntity.CLING_WALL);
             case 90 -> shot(mc, "foglurker_climb_wall.png");
             case 95 -> server.execute(() -> climber.moveTo(stageX + 1.5, stageY + 4.1 - 1.3, stageZ + 5.0, 0F, 0F));
@@ -878,6 +896,144 @@ public final class ClientShowcase {
             case 200 -> mc.stop();
             default -> {
             }
+        }
+    }
+
+    private static FogLurkerEntity kickOld;
+    private static volatile int kickSeenAt = -1;
+    private static int kickShots;
+
+    /** Dev check: the night meeting with the kick, the camera on the two of them, shots through the kick. */
+    private static void kickScene(Minecraft mc, MinecraftServer server) {
+        if (ticks == 40) {
+            mc.options.hideGui = true;
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                ServerLevel level = p.serverLevel();
+                level.setDayTime(6000);
+                server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+                p.setGameMode(GameType.SURVIVAL);
+                int x = p.getBlockX();
+                int z = p.getBlockZ();
+                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                for (BlockPos b : BlockPos.betweenClosed(x - 30, y - 1, z - 30, x + 30, y + 14, z + 30)) {
+                    level.setBlock(b, b.getY() == y - 1 ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
+                }
+                p.teleportTo(level, x + 0.5, y, z + 0.5, 0F, 0F);
+                kickOld = com.foglurker.brain.LurkerDirector.spawnNightMeeting(p, true);
+                if (kickOld != null) {
+                    kickOld.brain().forceKickScene(true);
+                }
+            });
+        }
+        if (ticks > 45 && ticks % 2 == 0) {
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                FogLurkerEntity old = kickOld;
+                if (old == null) {
+                    return;
+                }
+                p.setHealth(20F);
+                FogLurkerEntity big = old.brain() == null ? null : old.brain().partner();
+                net.minecraft.world.phys.Vec3 at = old.position();
+                if (big != null && big.distanceTo(old) < 30) {
+                    at = at.add(big.position()).scale(0.5);
+                    if (kickSeenAt < 0 && big.distanceTo(old) < 3.2) {
+                        kickSeenAt = ticks;
+                    }
+                }
+                double dx = at.x - p.getX();
+                double dz = at.z - p.getZ();
+                float yaw = (float) (Math.atan2(dz, dx) * 180 / Math.PI) - 90F;
+                p.connection.teleport(p.getX(), p.getY(), p.getZ(), yaw, -12F);
+            });
+        }
+        if (ticks == 300) {
+            shot(mc, "foglurker_kick_0_meeting.png");
+        }
+        int k = kickSeenAt;
+        if (k > 0 && ticks - k >= 0 && ticks - k <= 40 && (ticks - k) % 3 == 0) {
+            shot(mc, String.format("foglurker_kick_%02d.png", ++kickShots));
+        }
+        if (k > 0 && ticks - k > 42 || ticks > 900) {
+            mc.stop();
+        }
+    }
+
+    /** Dev check: the big one and then the old crawler on a plain wall, seen side-on, before and after they turn onto it. */
+    private static void climbSideScene(Minecraft mc, MinecraftServer server) {
+        switch (ticks) {
+            case 40 -> {
+                mc.options.hideGui = true;
+                server.execute(() -> {
+                    ServerPlayer p = sp(server);
+                    ServerLevel level = p.serverLevel();
+                    level.setDayTime(6000);
+                    p.setGameMode(GameType.SPECTATOR);
+                    stageX = p.getBlockX();
+                    stageZ = p.getBlockZ();
+                    stageY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, stageX, stageZ);
+                    for (BlockPos b : BlockPos.betweenClosed(stageX - 8, stageY - 1, stageZ - 4, stageX + 12, stageY + 14, stageZ + 12)) {
+                        level.setBlock(b, b.getY() == stageY - 1 ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
+                    }
+                    for (BlockPos b : BlockPos.betweenClosed(stageX - 2, stageY, stageZ + 7, stageX + 2, stageY + 12, stageZ + 7)) {
+                        level.setBlock(b, Blocks.STONE.defaultBlockState(), 2);
+                    }
+                    climber = ModEntities.FOG_LURKER.get().create(level);
+                    climber.setNoAi(true);
+                    climber.setNoGravity(true);
+                    climber.moveTo(stageX + 0.5, stageY + 2.0, stageZ + 6.3, 0F, 0F); // facing the wall (+z)
+                    climber.setYBodyRot(0F);
+                    climber.setYHeadRot(0F);
+                    level.addFreshEntity(climber);
+                    p.teleportTo(level, stageX + 9.5, stageY + 3.0, stageZ + 4.5, 90F, 5F);
+                });
+            }
+            case 60 -> shot(mc, "foglurker_side_big_none.png");
+            case 62 -> {
+                setClientCling(mc, FogLurkerEntity.CLING_WALL);
+                setClientWallFacingAway(mc);
+            }
+            case 90 -> shot(mc, "foglurker_side_big_wall.png");
+            case 95 -> server.execute(() -> {
+                climber.discard();
+                climber = ModEntities.FOG_LURKER.get().create(sp(server).serverLevel());
+                climber.setForm(FogLurkerEntity.FORM_OLD);
+                climber.setNoAi(true);
+                climber.setNoGravity(true);
+                climber.moveTo(stageX + 0.5, stageY + 2.0, stageZ + 6.3, 0F, 0F);
+                climber.setYBodyRot(0F);
+                climber.setYHeadRot(0F);
+                sp(server).serverLevel().addFreshEntity(climber);
+            });
+            case 110 -> shot(mc, "foglurker_side_old_none.png");
+            case 112 -> {
+                setClientCling(mc, FogLurkerEntity.CLING_WALL);
+                setClientWallFacingAway(mc);
+            }
+            case 140 -> shot(mc, "foglurker_side_old_wall.png");
+            case 150 -> mc.stop();
+            default -> {
+            }
+        }
+    }
+
+    /** (Showcase only) the wall is to the south (+z), but its head (and so Minecraft's body turn) looks back north. */
+    @SuppressWarnings("unchecked")
+    private static void setClientWallFacingAway(Minecraft mc) {
+        try {
+            var f = FogLurkerEntity.class.getDeclaredField("DATA_WALL");
+            f.setAccessible(true);
+            var key = (net.minecraft.network.syncher.EntityDataAccessor<Byte>) f.get(null);
+            for (var e : mc.level.entitiesForRendering()) {
+                if (e instanceof FogLurkerEntity l) {
+                    l.getEntityData().set(key, (byte) net.minecraft.core.Direction.SOUTH.get2DDataValue());
+                    l.setYHeadRot(180F);
+                    l.setYBodyRot(180F);
+                }
+            }
+        } catch (ReflectiveOperationException e) {
+            FogLurkerMod.LOGGER.warn("Showcase: could not set the wall: {}", e.toString());
         }
     }
 

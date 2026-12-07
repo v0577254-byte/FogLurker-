@@ -46,6 +46,7 @@ public class CrawlerRenderer extends LivingEntityRenderer<FogLurkerEntity, Crawl
         state.transforming = lurker.isTransforming();
         state.cling = lurker.clingAngle(partialTick);
         state.form = lurker.getForm();
+        state.tumble = lurker.tumbleAngle(partialTick);
     }
 
     @Override
@@ -74,6 +75,13 @@ public class CrawlerRenderer extends LivingEntityRenderer<FogLurkerEntity, Crawl
                 pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(90F * (1F - k))); // (the roll comes after the tip back,
                 pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(180F * k));      //  so the head stays in line mid-roll)
             }
+            pose.translate(0, -pivot, 0);
+        }
+        // Kicked by the big one: head over heels through the air.
+        if (state.tumble != 0F) {
+            float pivot = state.boundingBoxHeight * 0.5F / scale;
+            pose.translate(0, pivot, 0);
+            pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-state.tumble));
             pose.translate(0, -pivot, 0);
         }
     }

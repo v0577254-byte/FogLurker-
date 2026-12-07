@@ -348,6 +348,40 @@ public class BigLurkerModel extends HierarchicalModel<FogLurkerEntity> {
         jaw.xRot = 0.9F + Mth.sin(ageInTicks * 0.09F) * 0.08F;
     }
 
+    /**
+     * The kick, {@code p} 0 to 1: the right leg draws back with the knee bent, swings through low and up (a punt: the
+     * foot sweeps through about two blocks in front of it, a little over the ground), follows through, and comes back
+     * down. Its arms fling back at the strike and its jaw gapes.
+     */
+    private void kickPose(float p) {
+        float leg;
+        float shin;
+        if (p < 0.35F) {
+            float k = p / 0.35F;
+            leg = Mth.lerp(k, -0.35F, 0.75F);
+            shin = Mth.lerp(k, 0.8F, 1.4F);
+        } else if (p < 0.55F) {
+            float k = (p - 0.35F) / 0.2F;
+            leg = Mth.lerp(k, 0.75F, -1.5F);
+            shin = Mth.lerp(k, 1.4F, 0.05F);
+        } else if (p < 0.7F) {
+            leg = -1.5F;
+            shin = 0.05F;
+        } else {
+            float k = (p - 0.7F) / 0.3F;
+            leg = Mth.lerp(k, -1.5F, -0.35F);
+            shin = Mth.lerp(k, 0.05F, 0.8F);
+        }
+        rightLeg.xRot = leg;
+        rightShin.xRot = shin;
+        rightFoot.xRot = -0.45F + Math.max(0F, -leg - 0.35F) * 0.3F;
+        float strike = p >= 0.35F && p < 0.8F ? Mth.sin((p - 0.35F) / 0.45F * Mth.PI) : 0F;
+        rightArm.xRot += strike * 0.6F;
+        leftArm.xRot += strike * 0.4F;
+        body.xRot += strike * 0.12F;
+        jaw.xRot = 0.6F + strike * 0.5F;
+    }
+
     /** Rears up on its hind legs and does the Macarena with its far-too-long arms. */
     private void dance(float t) {
         float countF = t / MacarenaDance.TICKS_PER_COUNT;
@@ -396,6 +430,10 @@ public class BigLurkerModel extends HierarchicalModel<FogLurkerEntity> {
             standUp(ageInTicks, netHeadYaw, 0F, 0F); // (the renderer stretches it as it rises)
             jaw.xRot = 0.6F + Mth.sin(ageInTicks * 0.07F) * 0.1F; // its jaw hangs open up there too
             stride(limbSwing, limbSwingAmount); // upright and walking: long, heavy strides
+            float kick = e.kickProgress(ageInTicks - e.tickCount);
+            if (kick >= 0F) {
+                kickPose(kick);
+            }
             return;
         }
         if (e.isHanging()) {

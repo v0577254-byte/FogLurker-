@@ -1967,21 +1967,43 @@ public final class LurkerBrain {
         return new Vec3(-f.z, 0, f.x);
     }
 
-    /** The big one runs in, kicks the old one away, then comes for you. */
+    /** When the big one's kick started (its phase age), or -1. */
+    private int kickStartedAt = -1;
+
+    /**
+     * The big one comes in upright, taller than the trees (on all fours only where there is no room), stomping, and
+     * kicks the old one away: its leg draws back and swings through, and the old one goes flying. Then it comes for you.
+     */
     private void kicker(ServerPlayer t, double dist) {
         fog(t, 0.6F);
         FogLurkerEntity old = partner;
+        if (kickStartedAt >= 0) {
+            kickSwing(t, old);
+            return;
+        }
         if (old == null || old.isRemoved() || !old.isAlive() || old.brain() == null || old.brain().isEnded()) {
             // The old one is gone without being kicked (driven off by a bell or a scare burst, or killed): the big
             // one goes too. (A kicked one comes for you from kick() below.)
             vanish(false);
             return;
         }
-        double d = mob.distanceTo(old);
-        if (phaseAge % 7 == 0) {
-            mob.playSound(SoundEvents.RAVAGER_STEP, 2.0F, 0.45F);
+        if (!mob.isStanding() && mob.roomToStand()) {
+            mob.setStanding(true);
+        } else if (mob.isStanding() && !mob.roomToStand()) {
+            mob.setStanding(false); // (ducking under the branches)
         }
-        if (d >= 4.0 && phaseAge > 160) {
+        double d = Math.sqrt(mob.distanceToSqr(old.getX(), mob.getY(), old.getZ()));
+        if (phaseAge % (mob.isStanding() ? 9 : 7) == 0) {
+            mob.playSound(SoundEvents.RAVAGER_STEP, mob.isStanding() ? 3.0F : 2.0F, 0.45F);
+            if (mob.isStanding()) {
+                for (ServerPlayer p : level().players()) {
+                    if (p.distanceTo(mob) < 24) {
+                        ModNetwork.send(p, new ScarePacket(4)); // the ground jolts under every step
+                    }
+                }
+            }
+        }
+        if (d >= 4.0 && phaseAge > 200) {
             // Stuck (a river, a cliff): no kick from across the field. The old one's chase goes on as usual.
             if (old.brain() != null) {
                 old.brain().cancelKick();
@@ -1989,27 +2011,67 @@ public final class LurkerBrain {
             vanish(false);
             return;
         }
-        if (d < 2.6 || phaseAge > 160) {
-            kick(old);
-            if (enc.willAttack() && canAttack(t)) {
-                bigChase(t);
-            } else {
-                vanish(false);
-            }
+        // Close enough (and, upright, risen to its full height): it kicks.
+        if (d < KICK_REACH && (!mob.isStanding() || phaseAge >= 22) || phaseAge > 200) {
+            halt();
+            float yaw = (float) (Mth.atan2(old.getZ() - mob.getZ(), old.getX() - mob.getX()) * Mth.RAD_TO_DEG) - 90F;
+            mob.setYRot(yaw);
+            mob.setYBodyRot(yaw);
+            mob.setYHeadRot(yaw);
+            mob.startKick();
+            mob.playSound(SoundEvents.RAVAGER_ROAR, 1.6F, 0.6F);
+            kickStartedAt = phaseAge;
             return;
         }
         mob.getLookControl().setLookAt(old, 30F, 30F);
-        goTo(old, speedFor(11.0));
+        if (mob.isStanding()) {
+            // Upright, too tall for a path under the trees: it strides straight at it.
+            mob.getMoveControl().setWantedPosition(old.getX(), old.getY(), old.getZ(), speedFor(9.0));
+        } else {
+            goTo(old, speedFor(11.0));
+        }
+    }
+
+    /** How close the big one comes before it kicks (its foot sweeps through about this far in front of it). */
+    public static final double KICK_REACH = 2.4;
+
+    /** The kick itself: the leg swings, the foot connects, and when the leg is back down it comes for you. */
+    private void kickSwing(ServerPlayer t, @Nullable FogLurkerEntity old) {
+        int since = phaseAge - kickStartedAt;
+        halt();
+        if (since == FogLurkerEntity.KICK_HIT && old != null && !old.isRemoved() && old.isAlive()) {
+            kick(old);
+        }
+        if (since < FogLurkerEntity.KICK_TICKS) {
+            return;
+        }
+        if (old != null && !old.isRemoved() && old.brain() != null && !old.brain().wasKicked()) {
+            old.brain().cancelKick(); // (it was gone from under its foot: the old one's chase goes on as usual)
+            vanish(false);
+            return;
+        }
+        if (enc.willAttack() && canAttack(t)) {
+            bigChase(t);
+        } else {
+            vanish(false);
+        }
     }
 
     private void kick(FogLurkerEntity old) {
         Vec3 push = old.position().subtract(mob.position()).multiply(1, 0, 1);
         push = push.lengthSqr() < 1e-4 ? Vec3.directionFromRotation(0, mob.getYRot()) : push.normalize();
-        mob.swing(InteractionHand.MAIN_HAND);
         mob.playSound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 2.0F, 0.5F);
-        mob.playSound(SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, 1.6F, 0.6F);
+        mob.playSound(SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, 2.0F, 0.5F);
+        level().sendParticles(ParticleTypes.SWEEP_ATTACK, old.getX(), old.getY() + 0.5, old.getZ(), 1, 0, 0, 0, 0);
+        for (ServerPlayer p : level().players()) {
+            if (p.distanceTo(mob) < 24) {
+                ModNetwork.send(p, new ScarePacket(6)); // the thud of it
+            }
+        }
         if (old.brain() != null) {
-            old.brain().onKicked(push.scale(2.4).add(0, 0.75, 0));
+            // Punted: high and far (about 12 blocks), tumbling head over heels.
+            old.brain().onKicked(push.scale(1.25).add(0, 0.95, 0));
+            old.startTumble();
         } else {
             old.discard();
         }

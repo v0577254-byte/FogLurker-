@@ -77,6 +77,15 @@ public class FogLurkerEntity extends PathfinderMob {
     public static final byte CLING_CEILING = 2;
     /** Hanging upside down from the underside of a tree's leaves or branch, waiting for someone to walk beneath. */
     public static final byte CLING_HANG = 3;
+    /** Which side the wall it climbs is on (a horizontal direction's 2D value), or -1: the client turns it to face the wall. */
+    private static final EntityDataAccessor<Byte> DATA_WALL =
+            SynchedEntityData.defineId(FogLurkerEntity.class, EntityDataSerializers.BYTE);
+    /** Entity events: the big one kicks (its leg swings), and the one it kicked goes tumbling through the air. */
+    public static final byte EVENT_KICK = 113;
+    public static final byte EVENT_TUMBLE = 114;
+    /** How long the kick takes, and the tick of it the foot hits. */
+    public static final int KICK_TICKS = 16;
+    public static final int KICK_HIT = 5;
 
     /** Which body its real shape has: the old pale crawler (its attacking form), that crawler beaten up, or the big one. */
     private static final EntityDataAccessor<Byte> DATA_FORM =
@@ -159,6 +168,7 @@ public class FogLurkerEntity extends PathfinderMob {
         b.define(DATA_VARIANT, 0);
         b.define(DATA_FLAGS, (byte) 0);
         b.define(DATA_CLING, CLING_NONE);
+        b.define(DATA_WALL, (byte) -1);
         b.define(DATA_FORM, FORM_BIG); // its real shape is the big one (the old crawler only turns up in two rare scenes)
     }
 
@@ -341,6 +351,82 @@ public class FogLurkerEntity extends PathfinderMob {
         if (this.entityData.get(DATA_CLING) != cling) {
             this.entityData.set(DATA_CLING, cling);
         }
+        if (cling == CLING_WALL) {
+            byte wall = wallSide();
+            if (this.entityData.get(DATA_WALL) != wall) {
+                this.entityData.set(DATA_WALL, wall);
+            }
+        }
+    }
+
+    /** Which side of it the wall it climbs is on (the one it faces most, if it touches two), as a 2D direction value. */
+    private byte wallSide() {
+        net.minecraft.core.Direction best = null;
+        float bestTurn = 999F;
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            net.minecraft.world.phys.AABB box = this.getBoundingBox().move(d.getStepX() * 0.1, 0.0, d.getStepZ() * 0.1).deflate(0.0, 0.05, 0.0);
+            if (!this.level().noCollision(this, box)) {
+                float turn = Math.abs(net.minecraft.util.Mth.wrapDegrees(d.toYRot() - this.getYRot()));
+                if (turn < bestTurn) {
+                    bestTurn = turn;
+                    best = d;
+                }
+            }
+        }
+        return best == null ? this.entityData.get(DATA_WALL) : (byte) best.get2DDataValue();
+    }
+
+    /**
+     * Client: on a wall, and on over the top onto a ceiling, its body faces the wall whatever its head looks at.
+     * (Going straight up it hardly moves sideways, so Minecraft turns its body after its head - toward you, behind
+     * it - and turning onto the wall would then tip it over backwards, its back to the wall.)
+     */
+    private void faceTheWall() {
+        byte wall = this.entityData.get(DATA_WALL);
+        if (wall < 0 || this.entityData.get(DATA_CLING) == CLING_HANG || clientClingAngle < 1F) {
+            return;
+        }
+        float target = net.minecraft.core.Direction.from2DDataValue(wall).toYRot();
+        this.yBodyRot = net.minecraft.util.Mth.approachDegrees(this.yBodyRot, target, 30F);
+    }
+
+    private int clientKickStart = -1000;
+    private int clientTumbleStart = -1000;
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        if (id == EVENT_KICK) {
+            clientKickStart = this.tickCount;
+        } else if (id == EVENT_TUMBLE) {
+            clientTumbleStart = this.tickCount;
+        } else {
+            super.handleEntityEvent(id);
+        }
+    }
+
+    /** Server: it kicks (everyone close by sees its leg swing). */
+    public void startKick() {
+        this.level().broadcastEntityEvent(this, EVENT_KICK);
+    }
+
+    /** Server: kicked, it goes tumbling head over heels through the air until it lands. */
+    public void startTumble() {
+        this.level().broadcastEntityEvent(this, EVENT_TUMBLE);
+    }
+
+    /** Client: 0 to 1 through the kick, or -1 when it is not kicking. */
+    public float kickProgress(float partialTick) {
+        float t = (this.tickCount - clientKickStart + partialTick) / KICK_TICKS;
+        return t >= 0F && t < 1F ? t : -1F;
+    }
+
+    /** Client: how far over it has turned (degrees), tumbling through the air after the kick; 0 once it has landed. */
+    public float tumbleAngle(float partialTick) {
+        float t = this.tickCount - clientTumbleStart + partialTick;
+        if (t < 0F || t > 60F || t > 4F && this.onGround()) {
+            return 0F;
+        }
+        return t * 32F;
     }
 
     /** Client: how far it is turned onto the wall (90) or ceiling (180), eased, for the renderer. */
@@ -374,6 +460,7 @@ public class FogLurkerEntity extends PathfinderMob {
                 this.yBodyRot = this.getYHeadRot(); // turn the whole body on the hop
             }
             tickClingAngle();
+            faceTheWall();
             clientStandPrev = clientStand;
             clientStand += net.minecraft.util.Mth.clamp((isStanding() ? 1F : 0F) - clientStand, -0.08F, 0.05F); // rises slowly, drops fast
             clientTicker.accept(this);

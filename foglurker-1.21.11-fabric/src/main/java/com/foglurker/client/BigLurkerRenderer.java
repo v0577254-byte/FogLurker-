@@ -45,6 +45,7 @@ public class BigLurkerRenderer extends LivingEntityRenderer<FogLurkerEntity, Cra
         state.cling = lurker.clingAngle(partialTick);
         state.form = lurker.getForm();
         state.stand = lurker.standProgress(partialTick);
+        state.kick = lurker.kickProgress(partialTick);
         state.hanging = lurker.isHanging();
     }
 
