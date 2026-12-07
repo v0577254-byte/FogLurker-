@@ -1602,7 +1602,7 @@ public final class FogLurkerGameTests {
     @GameTest(template = "empty", batch = "upright", timeoutTicks = 400)
     public static void theUprightOneComesWhenLookedAtThroughYourOwnEyes(GameTestHelper h) {
         logged(h, () -> {
-            flatten(h, 36); // (it stands 18 to 32 blocks off: all of it inside the field)
+            flatten(h, 36); // (it stands up to 32 blocks off: all of it inside the field)
             MinecraftServer server = h.getLevel().getServer();
             server.setDifficulty(Difficulty.NORMAL, true);
             ServerPlayer p = player(h, 1.5, 1.5);
@@ -1643,7 +1643,7 @@ public final class FogLurkerGameTests {
     @GameTest(template = "empty", batch = "upright2", timeoutTicks = 900)
     public static void theUprightOneThatNeverAttacksIsGoneAfterThirtySeconds(GameTestHelper h) {
         logged(h, () -> {
-            flatten(h, 36); // (it stands 18 to 32 blocks off: all of it inside the field)
+            flatten(h, 36); // (it stands up to 32 blocks off: all of it inside the field)
             MinecraftServer server = h.getLevel().getServer();
             server.setDifficulty(Difficulty.NORMAL, true);
             ServerPlayer p = player(h, 1.5, 1.5);
@@ -1683,6 +1683,7 @@ public final class FogLurkerGameTests {
                 boolean cycle = ow.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DAYLIGHT);
                 FogLurkerSavedData data = FogLurkerSavedData.get(server);
                 long visited = data.nightVisited();
+                boolean owed = data.nextIsGuaranteed();
                 ow.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(true, server);
                 try {
                     java.util.function.Supplier<Long> mine = () -> LurkerDirector.active().stream()
@@ -1705,11 +1706,12 @@ public final class FogLurkerGameTests {
                             "on the nights between it does not come");
                     // By day the usual rolls go on.
                     ow.setDayTime(24000L * 11 + 6000);
-                    check(!LurkerDirector.nightSchedule(server, data), "by day: the usual rolls");
+                    check(!LurkerDirector.nightSchedule(server, data) && mine.get() == 0, "by day: the usual rolls (and nothing from the schedule)");
                 } finally {
                     ow.setDayTime(time);
                     ow.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(cycle, server);
                     data.setNightVisited(visited);
+                    data.setGuaranteedNext(owed);
                 }
                 h.succeed();
             }));
@@ -1727,7 +1729,7 @@ public final class FogLurkerGameTests {
                 check(com.foglurker.registry.ModSounds.WHISPER_SEE.get() != null && com.foglurker.registry.ModSounds.WHISPER_SCARED.get() != null
                         && com.foglurker.registry.ModSounds.WHISPER_HOUSE.get() != null, "the three whispers are registered");
                 check(com.foglurker.brain.Hauntings.run(com.foglurker.brain.Hauntings.Kind.WHISPER, p, FogLurkerSavedData.get(server),
-                        RandomSource.create(5)), "a whisper always plays");
+                        RandomSource.create(5)), "the whisper haunting runs for someone who can hear it");
                 h.succeed();
             }));
         });

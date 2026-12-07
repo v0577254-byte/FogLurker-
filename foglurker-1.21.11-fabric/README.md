@@ -15,13 +15,14 @@ opt-in voice snippets. Every command and config option works the same; see the m
 - **Whispers in your ear**: "can you see me", "dont be scared", and near your home "interesting house". Three times
   as often at night.
 - **At night it keeps a schedule**: once on every other night (the 1st, 3rd, 5th... night), at a random moment, and
-  not at all on the nights between (never during the grace period).
+  not at all on the nights between (never during the grace period). Sleep through a night it was going to come and it
+  comes in the first minute of the morning instead.
 
 ## New in 2.1.1 (same as Forge 2.1.1)
 
 - **The kick** (the ground rumbles): the big one now comes striding in upright, taller than the trees, the ground
   jolting under every step, and really kicks the old one: its leg draws back and swings through, and the old one goes
-  flying a dozen blocks, tumbling head over heels.
+  flying about eight blocks, tumbling head over heels.
 - **Climbing**: the big one no longer tips over backwards when it climbs a wall (with its back to the wall, facing
   you); its body now always faces the wall it climbs.
 
