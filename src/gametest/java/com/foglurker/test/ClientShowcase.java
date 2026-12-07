@@ -74,6 +74,10 @@ public final class ClientShowcase {
             snowScene(mc, server);
             return;
         }
+        if ("upright".equals(System.getProperty("foglurker.scene"))) {
+            uprightScene(mc, server);
+            return;
+        }
         if ("kick".equals(System.getProperty("foglurker.scene"))) {
             kickScene(mc, server);
             return;
@@ -902,6 +906,42 @@ public final class ClientShowcase {
     private static FogLurkerEntity kickOld;
     private static volatile int kickSeenAt = -1;
     private static int kickShots;
+
+    /** Dev check: the upright sighting (its normal size, risen on its hind legs) beside the player, front and side. */
+    private static void uprightScene(Minecraft mc, MinecraftServer server) {
+        switch (ticks) {
+            case 40 -> {
+                mc.options.hideGui = true;
+                server.execute(() -> {
+                    ServerPlayer p = sp(server);
+                    ServerLevel level = p.serverLevel();
+                    level.setDayTime(6000);
+                    p.setGameMode(GameType.SPECTATOR);
+                    int x = p.getBlockX();
+                    int z = p.getBlockZ();
+                    int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                    for (BlockPos b : BlockPos.betweenClosed(x - 12, y - 1, z - 12, x + 12, y + 10, z + 12)) {
+                        level.setBlock(b, b.getY() == y - 1 ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
+                    }
+                    climber = ModEntities.FOG_LURKER.get().create(level);
+                    climber.setNoAi(true);
+                    climber.moveTo(x + 0.5, y, z + 6.5, 180F, 0F);
+                    climber.setYBodyRot(180F);
+                    climber.setYHeadRot(180F);
+                    climber.setUpright(true);
+                    level.addFreshEntity(climber);
+                    p.teleportTo(level, x + 0.5, y + 1.0, z + 0.5, 0F, -8F);
+                });
+            }
+            case 80 -> shot(mc, "foglurker_upright_front.png");
+            case 82 -> server.execute(() -> sp(server).teleportTo(sp(server).serverLevel(), climber.getX() + 6, climber.getY() + 1.0,
+                    climber.getZ(), 90F, -5F));
+            case 100 -> shot(mc, "foglurker_upright_side.png");
+            case 110 -> mc.stop();
+            default -> {
+            }
+        }
+    }
 
     /** Dev check: the night meeting with the kick, the camera on the two of them, shots through the kick. */
     private static void kickScene(Minecraft mc, MinecraftServer server) {

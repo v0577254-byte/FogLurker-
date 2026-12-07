@@ -73,5 +73,8 @@
   "advancements.foglurker.something_in_the_well.title": "Something in the Well",
   "advancements.foglurker.something_in_the_well.description": "Find a fog-choked well",
   "advancements.foglurker.mapped_the_fog.title": "Mapped the Fog",
-  "advancements.foglurker.mapped_the_fog.description": "Find every kind of place it haunts"
+  "advancements.foglurker.mapped_the_fog.description": "Find every kind of place it haunts",
+  "subtitles.foglurker.lurker.whisper_see": "Something whispers: can you see me",
+  "subtitles.foglurker.lurker.whisper_scared": "Something whispers: dont be scared",
+  "subtitles.foglurker.lurker.whisper_house": "Something whispers: interesting house"
 }

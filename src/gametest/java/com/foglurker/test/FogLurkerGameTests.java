@@ -1513,6 +1513,226 @@ public final class FogLurkerGameTests {
         });
     }
 
+    /** Points the player's eyes straight at the creature's middle. */
+    private static void lookStraightAt(ServerPlayer p, net.minecraft.world.entity.Entity e) {
+        Vec3 to = new Vec3(e.getX(), e.getY(0.6), e.getZ()).subtract(p.getEyePosition());
+        double flat = Math.sqrt(to.x * to.x + to.z * to.z);
+        p.setYRot((float) (Math.atan2(to.z, to.x) * 180 / Math.PI) - 90F);
+        p.setYHeadRot(p.getYRot());
+        p.setXRot((float) (-Math.atan2(to.y, flat) * 180 / Math.PI));
+    }
+
+    /** A command source that keeps what it is told, for checking a command's answer. */
+    private static final class Heard implements net.minecraft.commands.CommandSource {
+        final List<String> lines = new ArrayList<>();
+
+        @Override
+        public void sendSystemMessage(net.minecraft.network.chat.Component c) {
+            lines.add(c.getString());
+        }
+
+        @Override
+        public boolean acceptsSuccess() {
+            return true;
+        }
+
+        @Override
+        public boolean acceptsFailure() {
+            return true;
+        }
+
+        @Override
+        public boolean shouldInformAdmins() {
+            return false;
+        }
+    }
+
+    @GameTest(template = "empty", batch = "treehang", timeoutTicks = 200)
+    public static void treeHangNeedsATreeThenHangsFromIt(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 24);
+            MinecraftServer server = h.getLevel().getServer();
+            server.setDifficulty(Difficulty.NORMAL, true);
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            h.runAfterDelay(40, () -> logged(h, () -> {
+                ServerLevel level = h.getLevel();
+                // No trees in the field: the command says so.
+                Heard heard = new Heard();
+                var ops = server.createCommandSourceStack().withSource(heard).withPermission(2);
+                server.getCommands().performPrefixedCommand(ops, "foglurker spawn tree-hang " + p.getGameProfile().getName());
+                check(heard.lines.contains("no suitable trees found"), "with no trees about it should say \"no suitable trees found\", said " + heard.lines);
+                // A canopy of leaves 6 blocks up, all round them (not right over their head).
+                net.minecraft.core.BlockPos base = p.blockPosition();
+                for (int dx = -14; dx <= 14; dx++) {
+                    for (int dz = -14; dz <= 14; dz++) {
+                        if (Math.max(Math.abs(dx), Math.abs(dz)) >= 5) {
+                            level.setBlock(base.offset(dx, 6, dz), net.minecraft.world.level.block.Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true), 2);
+                        }
+                    }
+                }
+                heard.lines.clear();
+                server.getCommands().performPrefixedCommand(ops, "foglurker spawn tree-hang " + p.getGameProfile().getName());
+                FogLurkerEntity big = null;
+                for (FogLurkerEntity l : LurkerDirector.active()) {
+                    if (l.brain() != null && l.brain().targetId().equals(p.getUUID())) {
+                        big = l;
+                    }
+                }
+                check(big != null, "under the trees it should appear: " + heard.lines);
+                FogLurkerEntity hung = big;
+                h.runAfterDelay(5, () -> logged(h, () -> {
+                check(hung.isBig() && hung.isHanging(), "the big one, hanging upside down");
+                check(Math.abs(hung.getY() + FogLurkerEntity.HANGING_HEIGHT - (base.getY() + 6)) < 0.1,
+                        "its top against the leaves: y " + hung.getY());
+                double flat = Math.hypot(hung.getX() - p.getX(), hung.getZ() - p.getZ());
+                check(flat >= 4.5 && flat <= 15, "near them, not over their head: " + flat);
+                hung.brain().vanish(true);
+                for (int dx = -14; dx <= 14; dx++) {
+                    for (int dz = -14; dz <= 14; dz++) {
+                        level.setBlock(base.offset(dx, 6, dz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+                    }
+                }
+                h.succeed();
+                }));
+            }));
+        });
+    }
+
+    @GameTest(template = "empty", batch = "upright", timeoutTicks = 400)
+    public static void theUprightOneComesWhenLookedAtThroughYourOwnEyes(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 36); // (it stands 18 to 32 blocks off: all of it inside the field)
+            MinecraftServer server = h.getLevel().getServer();
+            server.setDifficulty(Difficulty.NORMAL, true);
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            h.runAfterDelay(80, () -> logged(h, () -> {
+                p.setHealth(20F);
+                p.setYRot(0F);
+                FogLurkerEntity big = LurkerDirector.spawnUpright(p, true);
+                check(big != null, "no spot for it");
+                check(big.isBig() && big.brain().encounter().mode() == LurkerBrain.Mode.UPRIGHT, "the big one, upright");
+                h.runAfterDelay(15, () -> logged(h, () -> {
+                    check(big.isUpright() && !big.isStanding(), "risen up at its normal size, not taller than the trees");
+                    check(Math.abs(big.getBbHeight() - FogLurkerEntity.UPRIGHT_HEIGHT) < 0.01, "about three blocks tall: " + big.getBbHeight());
+                    // In F5 (third person), looking at it does not count.
+                    com.foglurker.world.CameraModes.set(p.getUUID(), false);
+                    lookStraightAt(p, big);
+                    h.runAfterDelay(20, () -> logged(h, () -> {
+                        check(big.brain().phase() == LurkerBrain.Phase.LURK && big.isUpright(),
+                                "looked at from third person: it should still stand there (" + big.brain().describe() + ")");
+                        com.foglurker.world.CameraModes.set(p.getUUID(), true);
+                        lookStraightAt(p, big);
+                        h.runAfterDelay(10, () -> logged(h, () -> {
+                            Vec3 to = new Vec3(big.getX(), big.getY(0.6), big.getZ()).subtract(p.getEyePosition());
+                            check(big.brain().phase() == LurkerBrain.Phase.ATTACK, "looked straight at: it comes for them (" + big.brain().describe()
+                                    + "; dot " + String.format("%.3f", p.getViewVector(1F).dot(to.normalize())) + ", sight " + p.hasLineOfSight(big)
+                                    + ", yaw " + p.getYRot() + "/" + p.getYHeadRot() + ", pitch " + p.getXRot() + ", dist " + String.format("%.1f", to.length()) + ")");
+                            check(!big.isUpright(), "down onto all fours");
+                            big.brain().vanish(true);
+                            com.foglurker.world.CameraModes.forget(p.getUUID());
+                            h.succeed();
+                        }));
+                    }));
+                }));
+            }));
+        });
+    }
+
+    @GameTest(template = "empty", batch = "upright2", timeoutTicks = 900)
+    public static void theUprightOneThatNeverAttacksIsGoneAfterThirtySeconds(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 36); // (it stands 18 to 32 blocks off: all of it inside the field)
+            MinecraftServer server = h.getLevel().getServer();
+            server.setDifficulty(Difficulty.NORMAL, true);
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            h.runAfterDelay(80, () -> logged(h, () -> {
+                p.setHealth(20F);
+                FogLurkerEntity big = LurkerDirector.spawnUpright(p, false);
+                check(big != null, "no spot for it");
+                // They never look at it.
+                lookStraightAt(p, big);
+                p.setYRot(p.getYRot() + 180F);
+                p.setYHeadRot(p.getYRot());
+                h.runAfterDelay(LurkerBrain.UPRIGHT_TICKS - 40, () -> logged(h, () ->
+                        check(!big.brain().isEnded() && big.isUpright(), "it stands there the whole 30 seconds")));
+                h.runAfterDelay(LurkerBrain.UPRIGHT_TICKS + 30, () -> logged(h, () -> {
+                    check(big.isRemoved() || big.brain().isEnded(), "after 30 seconds it is gone (" + big.brain().describe() + ")");
+                    check(p.getHealth() >= 20F, "and it never touched them");
+                    h.succeed();
+                }));
+            }));
+        });
+    }
+
+    @GameTest(template = "empty", batch = "nights", timeoutTicks = 200)
+    public static void itComesOnceOnEveryOtherNight(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 24);
+            MinecraftServer server = h.getLevel().getServer();
+            server.setDifficulty(Difficulty.NORMAL, true);
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            h.runAfterDelay(80, () -> logged(h, () -> {
+                check(LurkerDirector.isVisitNight(0) && !LurkerDirector.isVisitNight(1) && LurkerDirector.isVisitNight(2)
+                        && !LurkerDirector.isVisitNight(3), "nights 1 and 3 it comes, nights 2 and 4 it does not");
+                ServerLevel ow = server.overworld();
+                long time = ow.getDayTime();
+                boolean cycle = ow.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DAYLIGHT);
+                FogLurkerSavedData data = FogLurkerSavedData.get(server);
+                long visited = data.nightVisited();
+                ow.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(true, server);
+                try {
+                    java.util.function.Supplier<Long> mine = () -> LurkerDirector.active().stream()
+                            .filter(l -> l.brain() != null && !l.brain().isEnded() && l.brain().targetId().equals(p.getUUID())).count();
+                    // Late on the 11th night (a visit night): it comes at once, once.
+                    ow.setDayTime(24000L * 10 + 22500);
+                    data.setNightVisited(-1);
+                    check(LurkerDirector.nightSchedule(server, data), "at night it keeps its schedule");
+                    check(data.nightVisited() == 10 && mine.get() == 1, "on a visit night it should come: visited " + data.nightVisited() + ", " + mine.get());
+                    LurkerDirector.active().forEach(l -> {
+                        if (l.brain() != null) {
+                            l.brain().vanish(true);
+                        }
+                    });
+                    LurkerDirector.leaveAlone(p, 0);
+                    check(LurkerDirector.nightSchedule(server, data) && mine.get() == 0, "once a night: not again the same night");
+                    // The 12th night: never.
+                    ow.setDayTime(24000L * 11 + 22500);
+                    check(LurkerDirector.nightSchedule(server, data) && mine.get() == 0 && data.nightVisited() == 10,
+                            "on the nights between it does not come");
+                    // By day the usual rolls go on.
+                    ow.setDayTime(24000L * 11 + 6000);
+                    check(!LurkerDirector.nightSchedule(server, data), "by day: the usual rolls");
+                } finally {
+                    ow.setDayTime(time);
+                    ow.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(cycle, server);
+                    data.setNightVisited(visited);
+                }
+                h.succeed();
+            }));
+        });
+    }
+
+    @GameTest(template = "empty", batch = "whispers", timeoutTicks = 200)
+    public static void itWhispersInYourEar(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 24);
+            MinecraftServer server = h.getLevel().getServer();
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            h.runAfterDelay(40, () -> logged(h, () -> {
+                check(com.foglurker.registry.ModSounds.WHISPER_SEE.get() != null && com.foglurker.registry.ModSounds.WHISPER_SCARED.get() != null
+                        && com.foglurker.registry.ModSounds.WHISPER_HOUSE.get() != null, "the three whispers are registered");
+                check(com.foglurker.brain.Hauntings.run(com.foglurker.brain.Hauntings.Kind.WHISPER, p, FogLurkerSavedData.get(server),
+                        RandomSource.create(5)), "a whisper always plays");
+                h.succeed();
+            }));
+        });
+    }
+
     // ------------------------------------------------------------------ groups
 
     @GameTest(template = "empty", batch = "group", timeoutTicks = 200)

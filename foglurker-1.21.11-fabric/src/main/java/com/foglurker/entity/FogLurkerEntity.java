@@ -85,6 +85,10 @@ public class FogLurkerEntity extends PathfinderMob {
     /** How long the kick takes, and the tick of it the foot hits. */
     public static final int KICK_TICKS = 16;
     public static final int KICK_HIT = 5;
+    /** Risen up on its hind legs at its normal size (about three blocks tall), staring: the upright sighting. */
+    private static final EntityDataAccessor<Boolean> DATA_UPRIGHT =
+            SynchedEntityData.defineId(FogLurkerEntity.class, EntityDataSerializers.BOOLEAN);
+    public static final float UPRIGHT_HEIGHT = 3.2F;
 
     /** Which body its real shape has: the old pale crawler (its attacking form), that crawler beaten up, or the big one. */
     private static final EntityDataAccessor<Byte> DATA_FORM =
@@ -168,6 +172,7 @@ public class FogLurkerEntity extends PathfinderMob {
         b.define(DATA_FLAGS, (byte) 0);
         b.define(DATA_CLING, CLING_NONE);
         b.define(DATA_WALL, (byte) -1);
+        b.define(DATA_UPRIGHT, false);
         b.define(DATA_FORM, FORM_BIG); // its real shape is the big one (the old crawler only turns up in two rare scenes)
     }
 
@@ -462,6 +467,8 @@ public class FogLurkerEntity extends PathfinderMob {
             faceTheWall();
             clientStandPrev = clientStand;
             clientStand += net.minecraft.util.Mth.clamp((isStanding() ? 1F : 0F) - clientStand, -0.08F, 0.05F); // rises slowly, drops fast
+            clientUprightPrev = clientUpright;
+            clientUpright += net.minecraft.util.Mth.clamp((isUpright() ? 1F : 0F) - clientUpright, -0.1F, 0.1F);
             clientTicker.accept(this);
         } else {
             updateClimbingState();
@@ -540,6 +547,32 @@ public class FogLurkerEntity extends PathfinderMob {
 
     public boolean isBig() {
         return getForm() == FORM_BIG;
+    }
+
+    public boolean isUpright() {
+        return this.entityData.get(DATA_UPRIGHT);
+    }
+
+    /** Rises up on its hind legs at its normal size, or drops back onto all fours. The caller checks there is room. */
+    public void setUpright(boolean upright) {
+        if (upright != isUpright()) {
+            this.entityData.set(DATA_UPRIGHT, upright);
+            refreshDimensions();
+        }
+    }
+
+    /** Room over it to stand upright at its normal size. */
+    public boolean roomToStandUpright() {
+        return this.level().noCollision(this, net.minecraft.world.phys.AABB.ofSize(this.position().add(0, UPRIGHT_HEIGHT / 2, 0),
+                0.9, UPRIGHT_HEIGHT, 0.9));
+    }
+
+    private float clientUpright;
+    private float clientUprightPrev;
+
+    /** Client: 0 on all fours, 1 risen up at its normal size. */
+    public float uprightProgress(float partialTick) {
+        return net.minecraft.util.Mth.lerp(partialTick, clientUprightPrev, clientUpright);
     }
 
     public boolean isStanding() {
@@ -875,7 +908,7 @@ public class FogLurkerEntity extends PathfinderMob {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (DATA_DISGUISE.equals(key) || DATA_FLAGS.equals(key) || DATA_CLING.equals(key)) {
+        if (DATA_DISGUISE.equals(key) || DATA_FLAGS.equals(key) || DATA_CLING.equals(key) || DATA_UPRIGHT.equals(key)) {
             this.refreshDimensions();
         }
     }
@@ -900,6 +933,9 @@ public class FogLurkerEntity extends PathfinderMob {
         if (d == Disguise.CRAWLER && isStanding()) {
             return EntityDimensions.scalable(0.9F, STANDING_HEIGHT);
         }
+        if (d == Disguise.CRAWLER && isUpright()) {
+            return EntityDimensions.scalable(0.9F, UPRIGHT_HEIGHT);
+        }
         if (d == Disguise.CRAWLER && isLying()) {
             return EntityDimensions.scalable(0.9F, 0.6F); // flat in the grass: no hitbox poking out
         }
@@ -917,7 +953,7 @@ public class FogLurkerEntity extends PathfinderMob {
             return 0.15F; // sunk into the ground
         }
         if (getDisguise() == Disguise.CRAWLER) {
-            return isStanding() ? STANDING_HEIGHT - 0.6F : isLying() ? 0.5F : 0.95F; // the head hangs low and forward
+            return isStanding() ? STANDING_HEIGHT - 0.6F : isUpright() ? UPRIGHT_HEIGHT - 0.35F : isLying() ? 0.5F : 0.95F; // the head hangs low and forward
         }
         return dims.height() * 0.85F;
     }

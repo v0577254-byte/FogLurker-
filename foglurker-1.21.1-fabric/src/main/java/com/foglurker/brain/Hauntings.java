@@ -60,7 +60,7 @@ import java.util.UUID;
 public final class Hauntings {
 
     public enum Kind {
-        SOUND(40), APPARITION(22), TORCH(16), GHOST_FRIEND(12), BOOK(30), FOG_SURGE(14), JUMPSCARE(18), KNOCK(16);
+        SOUND(40), APPARITION(22), TORCH(16), GHOST_FRIEND(12), BOOK(30), FOG_SURGE(14), JUMPSCARE(18), KNOCK(16), WHISPER(18);
 
         final int weight;
 
@@ -179,11 +179,11 @@ public final class Hauntings {
     public static Kind haunt(ServerPlayer p, FogLurkerSavedData data, RandomSource r) {
         List<Kind> remaining = new ArrayList<>(List.of(Kind.values()));
         while (!remaining.isEmpty()) {
-            int total = remaining.stream().mapToInt(k -> k.weight).sum();
+            int total = remaining.stream().mapToInt(k -> weight(k, p)).sum();
             int roll = r.nextInt(total);
             Kind pick = remaining.get(0);
             for (Kind k : remaining) {
-                roll -= k.weight;
+                roll -= weight(k, p);
                 if (roll < 0) {
                     pick = k;
                     break;
@@ -197,6 +197,11 @@ public final class Hauntings {
         return null;
     }
 
+    /** Its whispers come three times as often at night. */
+    private static int weight(Kind k, ServerPlayer p) {
+        return k == Kind.WHISPER && p.serverLevel().isNight() ? k.weight * 3 : k.weight;
+    }
+
     public static boolean run(Kind kind, ServerPlayer p, FogLurkerSavedData data, RandomSource r) {
         return switch (kind) {
             case SOUND -> sound(p, data, r);
@@ -205,6 +210,7 @@ public final class Hauntings {
             case GHOST_FRIEND -> FogLurkerConfig.COMMON.impersonateInChat.get() && ghostFriend(p, data, r);
             case BOOK -> leaveBook(p, data, r);
             case KNOCK -> knock(p, r);
+            case WHISPER -> whisper(p, data, r);
             case FOG_SURGE -> FogLurkerConfig.COMMON.jumpscares.get() && fogSurge(p, r);
             case JUMPSCARE -> FogLurkerConfig.COMMON.jumpscares.get() && jumpscare(p, r);
         };
@@ -1026,6 +1032,23 @@ public final class Hauntings {
     }
 
     // =================================================================== knocking
+
+    /**
+     * A voice whispering right at your ear (only you hear it): "can you see me", "dont be scared", and near your
+     * home, "interesting house".
+     */
+    private static boolean whisper(ServerPlayer p, FogLurkerSavedData data, RandomSource r) {
+        ServerLevel level = p.serverLevel();
+        com.foglurker.learning.PlayerBehaviorProfile prof = data.profileOrNull(p.getUUID());
+        boolean home = prof != null && prof.isNearHome(level.dimension().location().toString(), p.blockPosition(), 32);
+        SoundEvent line = home && r.nextBoolean() ? com.foglurker.registry.ModSounds.WHISPER_HOUSE.get()
+                : r.nextBoolean() ? com.foglurker.registry.ModSounds.WHISPER_SEE.get() : com.foglurker.registry.ModSounds.WHISPER_SCARED.get();
+        Vec3 look = p.getViewVector(1F).multiply(1, 0, 1);
+        look = look.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : look.normalize();
+        Vec3 ear = new Vec3(-look.z, 0, look.x).scale(r.nextBoolean() ? 0.6 : -0.6);
+        play(p, level, line, SoundSource.HOSTILE, p.position().add(ear).add(0, 1.6, 0), 0.9F, 0.95F + r.nextFloat() * 0.1F);
+        return true;
+    }
 
     /** Knocking on a door or a window near you. Nobody is there. */
     public static boolean knock(ServerPlayer p, RandomSource r) {

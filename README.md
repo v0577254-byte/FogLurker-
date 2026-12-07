@@ -39,7 +39,8 @@ When the Fog Lurker stops pretending, its stolen shape flickers and peels away i
 That was the old pale crawler. Now its real shape is **a bigger one**, and that is what watches you, meets you and comes to attack you: even longer and thinner, its jaw longer, its pale skin covered in cuts as if something attacked it, its hands bloody and its legs and feet red to the shins as if it walked through blood. And it does things the old crawler never did:
 
 - **It stands up** on its hind legs and stretches until it is **taller than the trees** (about 9 and a half blocks), and just stands there, watching you.
-- **It hangs under the trees**: upside down from the underside of the leaves or a branch near you, perfectly still, its neck hanging down. It only climbs up there while you are not looking that way. Walk underneath it and it drops on you.
+- **It hangs under the trees**: upside down from the underside of the leaves or a branch near you, perfectly still, its neck hanging down. It only climbs up there while you are not looking that way. Walk underneath it and it drops on you (`/foglurker spawn tree-hang [player]`; with no trees near them it says "no suitable trees found").
+- **It stands upright at its normal size** (about three blocks tall), out in the open, perfectly still, staring at you. **Look straight at it** (through your own eyes: looking at it from third person, in F5, does not count) **or let 30 seconds go by**, and it drops onto all fours and comes for you with a scream. The kind that was never going to attack is simply gone instead. It is one of the commonest ways it comes now (`/foglurker force upright [player]`, `/foglurker force upright-passive [player]`).
 
 The old crawler only turns up in two rare Deathwish scenes: **beaten up**, all bruises, cuts and dried blood, as the stray, and as the one the big one kicks away when the ground rumbles (see below).
 
@@ -52,6 +53,7 @@ Between appearances (after the grace period) one player gets a small scare every
 - **A torch goes out.** An ordinary torch you are not looking at is put out and drops as an item. Never a soul torch.
 - **A friend who is not online.** "Alex joined the game", a line of chat in Alex's typing style, and later "Alex left the game". Alex was never there. (Check the player list.) Off when the server sets `impersonateInChat = false`.
 - **Haunted Books.** A book called "Haunted Book" (in dark red) turns up in a chest or barrel you have opened yourself, in the output slot of a furnace you used, open on an empty lectern, or on the floor right behind you (with a page turning). Inside: your name over and over, things you said in chat, how many times you have died, how many steps you have taken ("some of them were mine"), what you were holding, a tally of the nights it watched you, a name that will not stay still, and lines like "do not look under the bed" or "every chest you open, i opened first". Only a book in a chest by your own bed, that nobody else has opened, says where you sleep (a book on the floor, or in a shared chest, could be read by anyone). Signed with your own name, or by "the fog". With a Gemini key its last page is written in your own typing style. At most one every 4 minutes.
+- **Whispers in your ear.** A voice right at your ear (only you hear it): *"can you see me"*, *"dont be scared"*, and when you are near your home, *"interesting house"*. Three times as often at night.
 - **Knocking.** Someone knocks on a door or a window near you: three knocks, two and two, slow ones, or five that wait for an answer. Sometimes again a few seconds later. Nobody is there.
 - **Jumpscares, for no reason at all** (config `jumpscares`):
   - **The fog pulls in.** Out of nowhere the fog rushes in around you within a second, something whispers right beside you in it, your heartbeat picks up, and a few seconds later it lifts again as if nothing happened.
@@ -295,6 +297,8 @@ Try it with `/foglurker force sleep-words [player]`. A full set of Armour of the
 
 ## Night
 
+**It keeps to a schedule at night.** Instead of the usual rolls it comes **once on every other night**: on the 1st, 3rd, 5th... night of the world (counting from the world's first night) it comes once, at a random moment between dusk and dawn; on the 2nd, 4th, 6th... night it does not come at all. Not during the grace period, and where the daylight cycle is switched off the usual rolls go on. By day the rolls go on as before.
+
 **The fog is thicker at night:** +10% on Very Easy, +15% Easy, +25% Medium, +35% Hard, +50% Deathwish. (Once it attacks, the fog is already close to as thick as it gets, so at night it can only thicken up to that limit.)
 
 **Deathwish only: the night meeting.** On Deathwish, at night, out in the open, about 3 in 10 of its appearances are a meeting: you walk straight into it. It stands a few steps in front of you, stares, and says:
@@ -351,6 +355,7 @@ Minecraft commands use spaces, so `foglurker→spawn` is typed `/foglurker spawn
 | Command | Who | What it does |
 |---|---|---|
 | `/foglurker spawn [player] [disguise] [attack\|watch]` | cheats / op | Spawns it now. Disguises: `player`, `dog`, `cow`, `sheep`, `pig`, `chicken`, `wolf`, `horse`, `donkey`, `llama`, `goat`, `rabbit`, `fox`, `cat`, `mooshroom`, `villager`, `baby_villager`, `wandering_trader` (also `merchant`), `zombie`, `skeleton`, `creeper`, `spider`, `husk`, `stray`, `enderman`, `witch`, `pillager`, `crawler` (itself), `random` |
+| `/foglurker spawn tree-hang [player]` | cheats / op | Its real shape, hanging upside down from a tree near them (5 to 14 blocks away). With no trees near them: "no suitable trees found" |
 | `/foglurker force spawn [disguise] [attack\|watch\|random] [player]` | cheats / op | The same as `spawn`, with the other `force` commands |
 | `/foglurker locate <tower\|tower-destroyed\|campfire\|castle\|castle-abandoned\|bunker\|well>` | op | Finds the nearest of the mod's structures, like `/locate` (click the coordinates to teleport there) |
 | `/foglurker gracetimer` | everyone | Time left in the grace period |
@@ -365,6 +370,8 @@ Minecraft commands use spaces, so `foglurker→spawn` is typed `/foglurker spawn
 | `/foglurker force meet [player]` | cheats / op | The Deathwish night meeting, right now: "hello", "please dont run", "i will not hurt you"... and a coin flip whether it means it |
 | `/foglurker force meet-kick [player]` | cheats / op | The night meeting that ends with the ground rumbling and the big one kicking the old one away |
 | `/foglurker force tower [player]` | cheats / op | The big one standing outside, staring at them, then stomping off (as in a lookout tower) |
+| `/foglurker force upright [player]` | cheats / op | Its real shape standing upright at its normal size, staring: look straight at it (first person) or wait 30 seconds and it comes for them |
+| `/foglurker force upright-passive [player]` | cheats / op | The same, the kind that never attacks: looked at, or after 30 seconds, it is gone |
 | `/foglurker force stray [player]` | cheats / op | The bruised stray: feed it... and then the big one is right behind you |
 | `/foglurker naturalspawning [on\|off]` | view: everyone · set: op / host | Whether it appears on its own. `off`: it only comes when you summon it with `spawn` or `force`, and the hauntings stop too. Saved with the world. Turning it back `on` starts a fresh 10-minute countdown |
 | `/foglurker spawntimer` | cheats / op | Time until the next spawn roll and whether it is guaranteed (or who it is hunting right now) |
@@ -474,7 +481,7 @@ What it learns about play style (movement habits, recent chat lines, your dog's 
 ## Installing
 
 1. Install **Minecraft Forge 1.20.1** (47.x).
-2. Put `FogLurker-2.1.1.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
+2. Put `FogLurker-2.2.0.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
 3. Optional, for voices: install **Simple Voice Chat** for Forge 1.20.1 on the server and every client.
 
 ## Configuration
@@ -530,7 +537,7 @@ The number lives in `mod_version` in `gradle.properties`.
 Requires Java 17.
 
 ```bash
-./gradlew build               # -> build/libs/FogLurker-2.1.1.jar
+./gradlew build               # -> build/libs/FogLurker-2.2.0.jar
 ./gradlew runGameTestServer   # boots a real server and runs the in-game tests
 ```
 

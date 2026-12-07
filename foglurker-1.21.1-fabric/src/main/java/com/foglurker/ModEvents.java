@@ -65,6 +65,7 @@ public final class ModEvents {
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             ServerPlayer p = handler.getPlayer();
             PlayerEvents.onLogout(p);
+            com.foglurker.world.CameraModes.forget(p.getUUID());
             AfkTracker.onLogout(p);
             SleepParalysis.onLogout(p);
             com.foglurker.world.UnderTheBed.onLogout(p);

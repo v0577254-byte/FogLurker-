@@ -117,6 +117,9 @@ public final class LurkerDirector {
         if (naturalSpawnsPaused || !data.naturalSpawning() || data.inGrace() || isResting(server) || !rollsRunning(server)) {
             return; // busy with everyone it could go after: the clock waits
         }
+        if (nightSchedule(server, data)) {
+            return; // night: it keeps to its own schedule (the rolls wait for the day)
+        }
         if (data.nextSpawnTicks() < 0) {
             // The grace period just ended: first roll in 5 minutes.
             data.setNextSpawnTicks(rollInterval());
@@ -137,6 +140,52 @@ public final class LurkerDirector {
             }
             data.setNextSpawnTicks(rollInterval());
         }
+    }
+
+    /** The night, in ticks of the day: dusk to dawn (about ten minutes). */
+    public static final int NIGHT_START = 13000;
+    public static final int NIGHT_END = 23000;
+    /** The night its visit is planned for (the day number), and when in it (ticks of the day). */
+    private static long nightPlannedFor = Long.MIN_VALUE;
+    private static int nightVisitAt = -1;
+
+    /**
+     * At night it keeps a schedule instead of the rolls: on the 1st, 3rd, 5th... night (counting the world's nights)
+     * it comes once, at a random moment of the night; on the 2nd, 4th... it does not come at all. Where time stands
+     * still (no daylight cycle) the usual rolls go on. @return true at night (the usual rolls wait for the day)
+     */
+    public static boolean nightSchedule(MinecraftServer server, FogLurkerSavedData data) {
+        ServerLevel overworld = server.overworld();
+        if (!overworld.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.ADVANCE_TIME)) {
+            return false;
+        }
+        long dayTime = overworld.getDayTime();
+        long day = Math.floorDiv(dayTime, 24000L);
+        int time = (int) Math.floorMod(dayTime, 24000L);
+        if (time < NIGHT_START || time >= NIGHT_END) {
+            return false;
+        }
+        if (!isVisitNight(day) || data.nightVisited() == day) {
+            return true; // a night between, or it already came tonight
+        }
+        if (nightPlannedFor != day) {
+            nightPlannedFor = day;
+            nightVisitAt = NIGHT_START + 600 + overworld.getRandom().nextInt(NIGHT_END - NIGHT_START - 3000);
+            nightVisitAt = Math.max(nightVisitAt, time); // (planned late in the night: from now)
+        }
+        if (time >= nightVisitAt) {
+            if (trySpawnNaturally(server, data)) {
+                data.setNightVisited(day);
+            } else {
+                nightVisitAt = time + 600; // nobody it could come for right now, or no room: again in 30 seconds
+            }
+        }
+        return true;
+    }
+
+    /** Night 1 (the night of day 0), 3, 5...: it comes. Nights 2, 4, 6...: it does not. */
+    public static boolean isVisitNight(long day) {
+        return Math.floorMod(day, 2L) == 0;
     }
 
     /** Ticks between two spawn rolls (5 minutes by default). */
@@ -715,6 +764,40 @@ public final class LurkerDirector {
         return lurker;
     }
 
+    /** How likely the upright sighting is among the other things it can come as (the copied friend is 80). */
+    public static final int UPRIGHT_WEIGHT = 30;
+
+    /** /foglurker force upright: its real shape standing upright at its normal size, staring at them. */
+    @Nullable
+    public static FogLurkerEntity spawnUpright(ServerPlayer target, boolean attack) {
+        ServerLevel level = target.level();
+        FogLurkerSavedData data = FogLurkerSavedData.get(target.level().getServer());
+        RandomSource r = level.getRandom();
+        Encounter enc = new Encounter(target.getUUID(), LurkerBrain.Mode.UPRIGHT, Disguise.CRAWLER, null, null, attack,
+                data.difficulty(), 0, null);
+        Vec3 pos = pickSpot(level, target, enc, r);
+        if (pos == null) {
+            pos = SpotFinder.findSpawn(level, target, 10, 24, null, false, false, r);
+        }
+        if (pos == null || !SpotFinder.isDry(level, BlockPos.containing(pos))) {
+            return null;
+        }
+        return place(level, target, pos, enc);
+    }
+
+    /** /foglurker spawn tree-hang: its real shape, already hanging upside down from the tree at {@code at}. */
+    @Nullable
+    public static FogLurkerEntity spawnHanging(ServerPlayer target, Vec3 at) {
+        ServerLevel level = target.level();
+        FogLurkerSavedData data = FogLurkerSavedData.get(target.level().getServer());
+        Encounter enc = plan(target, data, Disguise.CRAWLER, null, level.getRandom());
+        FogLurkerEntity lurker = place(level, target, at, enc);
+        if (lurker != null && lurker.brain() != null) {
+            lurker.brain().hangAt(at);
+        }
+        return lurker;
+    }
+
     /** Gives a hand-summoned creature (/summon) a plan against the nearest player. */
     public static boolean adopt(FogLurkerEntity lurker) {
         if (!(lurker.level() instanceof ServerLevel level)) {
@@ -775,6 +858,7 @@ public final class LurkerDirector {
         } else {
             if (!willAttack && r.nextDouble() < diff.pureWatchChance()) {
                 options.add(new Option(LurkerBrain.Mode.WATCHER, Disguise.CRAWLER, 1));
+                options.add(new Option(LurkerBrain.Mode.UPRIGHT, Disguise.CRAWLER, 1));
             } else {
                 // Copying a player is its favourite trick: a friend if one is online, otherwise you.
                 if (friend != null) {
@@ -817,6 +901,9 @@ public final class LurkerDirector {
                     options.add(new Option(LurkerBrain.Mode.ZOMBIE, darkShape(level, target.blockPosition(), r), 8));
                 }
                 options.add(new Option(LurkerBrain.Mode.WATCHER, Disguise.CRAWLER, willAttack ? 0 : 6));
+                // Its real shape risen up at its normal size out in the open, staring: look straight at it (or wait
+                // 30 seconds) and it comes for you, or, the kind that never attacks, it is gone.
+                options.add(new Option(LurkerBrain.Mode.UPRIGHT, Disguise.CRAWLER, UPRIGHT_WEIGHT));
             }
         }
         Option pick = weighted(options, r);
@@ -1316,6 +1403,22 @@ public final class LurkerDirector {
             }
             case DOPPELGANGER -> {
                 return SpotFinder.findSpawn(level, target, 22, 34, null, false, true, r);
+            }
+            case UPRIGHT -> {
+                // Out in the open where it can stand, 18 to 32 blocks off, appearing where they are not looking.
+                Vec3 fallback = null;
+                for (int i = 0; i < 6; i++) {
+                    Vec3 p = SpotFinder.findSpawn(level, target, 18, 32, null, true, false, r);
+                    if (p == null) {
+                        continue;
+                    }
+                    fallback = fallback == null ? p : fallback;
+                    if (level.noCollision(net.minecraft.world.phys.AABB.ofSize(p.add(0, FogLurkerEntity.UPRIGHT_HEIGHT / 2 + 0.05, 0),
+                            0.9, FogLurkerEntity.UPRIGHT_HEIGHT, 0.9))) {
+                        return p;
+                    }
+                }
+                return fallback;
             }
         }
         return null;

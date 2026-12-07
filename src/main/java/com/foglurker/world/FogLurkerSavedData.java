@@ -117,6 +117,18 @@ public final class FogLurkerSavedData extends SavedData {
         }
     }
 
+    /** The day number of the night it last came on its night schedule (-1: never). */
+    private long nightVisited = -1;
+
+    public long nightVisited() {
+        return nightVisited;
+    }
+
+    public void setNightVisited(long day) {
+        this.nightVisited = day;
+        setDirty();
+    }
+
     public boolean nextIsGuaranteed() {
         return guaranteedNext;
     }
@@ -266,6 +278,7 @@ public final class FogLurkerSavedData extends SavedData {
         tag.putLong("graceElapsed", graceElapsedTicks);
         tag.putInt("nextSpawn", nextSpawnTicks);
         tag.putBoolean("guaranteedNext", guaranteedNext);
+        tag.putLong("nightVisited", nightVisited);
         tag.putBoolean("naturalSpawning", naturalSpawning);
         tag.putInt("alwaysFog", alwaysFog);
         tag.putBoolean("alwaysFogByMode", true); // (-1 above means "the mode's own")
@@ -292,6 +305,7 @@ public final class FogLurkerSavedData extends SavedData {
         d.graceElapsedTicks = tag.getLong("graceElapsed");
         d.nextSpawnTicks = tag.contains("nextSpawn") ? tag.getInt("nextSpawn") : -1;
         d.guaranteedNext = tag.getBoolean("guaranteedNext");
+        d.nightVisited = tag.contains("nightVisited") ? tag.getLong("nightVisited") : -1;
         d.naturalSpawning = !tag.contains("naturalSpawning") || tag.getBoolean("naturalSpawning");
         if (tag.getBoolean("alwaysFogByMode")) {
             d.alwaysFog = Math.max(-1, Math.min(100, tag.getInt("alwaysFog")));

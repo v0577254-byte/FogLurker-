@@ -27,6 +27,8 @@ public class CrawlerRenderState extends LivingEntityRenderState {
     public byte form;
     /** The big one's kick, 0 to 1 while its leg swings, -1 otherwise. */
     public float kick = -1F;
+    /** 0 on all fours, 1 risen up at its normal size (the upright sighting). */
+    public float upright;
     /** Kicked: how far it has turned over, tumbling through the air (degrees). */
     public float tumble;
 }

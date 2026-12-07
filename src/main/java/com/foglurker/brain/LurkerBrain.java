@@ -95,6 +95,12 @@ public final class LurkerBrain {
          */
         TOWER_GAZER,
         /**
+         * Its real shape out in the open, risen up on its hind legs at its normal size, perfectly still, staring at you.
+         * Look straight at it (with your own eyes: not from behind or in front of yourself in third person), or let 30
+         * seconds go by, and it drops onto all fours and comes for you; the kind that never attacks is simply gone.
+         */
+        UPRIGHT,
+        /**
          * Out wandering, far from home: a pillager patrol on the move. One of them is the creature, the others its
          * puppets, which fall apart into fog when it sheds its skin (see Puppets).
          */
@@ -313,7 +319,7 @@ public final class LurkerBrain {
         };
         switch (enc.mode()) {
             case STRAY -> mob.setForm(FogLurkerEntity.FORM_BRUISED);
-            case FOLLOWER, KICKER, TOWER_GAZER -> mob.setForm(FogLurkerEntity.FORM_BIG);
+            case FOLLOWER, KICKER, TOWER_GAZER, UPRIGHT -> mob.setForm(FogLurkerEntity.FORM_BIG);
             default -> mob.setForm(FogLurkerEntity.FORM_BIG); // its real shape, attacking, watching or meeting you
         }
         if (enc.mode() == Mode.STRAY) {
@@ -321,6 +327,9 @@ public final class LurkerBrain {
         }
         if (enc.mode() == Mode.TOWER_GAZER) {
             lifetime = Math.min(lifetime, GAZE_MAX + STOMP_TICKS + 40);
+        }
+        if (enc.mode() == Mode.UPRIGHT && !enc.willAttack()) {
+            lifetime = Math.min(lifetime, UPRIGHT_TICKS + 200); // (the kind that only stares: gone after it)
         }
         // Now and then at a night meeting it means "RUN!"... and then something bigger turns up.
         kickScene = enc.mode() == Mode.NIGHT_MEETING && enc.willAttack() && random.nextFloat() < KICK_CHANCE;
@@ -762,6 +771,7 @@ public final class LurkerBrain {
             case FOLLOWER -> follower(t, dist);
             case KICKER -> kicker(t, dist);
             case TOWER_GAZER -> towerGazer(t, dist);
+            case UPRIGHT -> upright(t, dist);
             default -> herd(t, dist);
         }
     }
@@ -902,6 +912,11 @@ public final class LurkerBrain {
 
     /** For the game tests: hang at this spot (its hitbox position) right away. */
     public void hangForTests(Vec3 at) {
+        hangAt(at);
+    }
+
+    /** Hangs from the tree right away, at this spot (its hitbox position): /foglurker spawn tree-hang. */
+    public void hangAt(Vec3 at) {
         postureChosen = true;
         mob.setForm(FogLurkerEntity.FORM_BIG);
         hangSpot = at;
@@ -2181,6 +2196,42 @@ public final class LurkerBrain {
         }
     }
 
+    /** How long the upright one stands there before it comes for you (or, the kind that never attacks, is gone). */
+    public static final int UPRIGHT_TICKS = 20 * 30;
+
+    /**
+     * Upright at its normal size, out in the open, staring at you. Looked at straight on (in first person only: the
+     * client says which view it is in), or after 30 seconds, it drops onto all fours and comes for you with a scream;
+     * the kind that never attacks is simply gone.
+     */
+    private void upright(ServerPlayer t, double dist) {
+        fog(t, QUIET);
+        mob.setLying(false);
+        if (!mob.isUpright() && mob.roomToStandUpright()) {
+            mob.setUpright(true);
+        }
+        halt();
+        stare(t);
+        if (phaseAge == 1) {
+            mob.playSound(ModSounds.WHISPER.get(), 1.2F, 0.5F);
+        }
+        boolean seen = phaseAge > 10 && isLookedAtBy(t) && com.foglurker.world.CameraModes.firstPerson(t);
+        if (seen || phaseAge >= UPRIGHT_TICKS) {
+            mob.setUpright(false);
+            if (enc.willAttack() && canAttack(t)) {
+                mob.playSound(ModSounds.SCREAM.get(), 2.0F, 0.7F);
+                ModNetwork.send(t, new ScarePacket(seen ? 30 : 20));
+                huntNow();
+            } else {
+                vanish(false);
+            }
+            return;
+        }
+        if (dist > 96) {
+            vanish(false); // they are long gone
+        }
+    }
+
     /** Tests: link the two creatures of a scene. */
     public void setPartner(@Nullable FogLurkerEntity other) {
         this.partner = other;
@@ -2392,6 +2443,7 @@ public final class LurkerBrain {
         double tallH = mob.getBbHeight(); // (the smoke covers all of it, even standing up)
         mob.setHanging(false); // (it lets go of the branch)
         mob.setStanding(false);
+        mob.setUpright(false);
         Puppets.dismiss(level(), mob);
         if (enc.mode() != Mode.TOWER_GAZER) // (a glimpse outside a tower is not a visit: the spawn clock is untouched)
         LurkerDirector.noteLeft(targetId()); // at once: a flop lies there a moment, and nothing else may roll onto them
@@ -2405,7 +2457,8 @@ public final class LurkerBrain {
             }
         }
         ServerLevel level = level();
-        boolean quietly = enc.mode() == Mode.TOWER_GAZER || enc.mode() == Mode.FOLLOWER && phase == Phase.LURK; // (it just melts away)
+        boolean quietly = enc.mode() == Mode.TOWER_GAZER || enc.mode() == Mode.FOLLOWER && phase == Phase.LURK
+                || enc.mode() == Mode.UPRIGHT && phase == Phase.LURK; // (it just melts away)
         if (!screaming && mob.isAttackForm() && mob.onGround() && !SpotFinder.isInWaterBody(mob) && !quietly) {
             // Spotted in its real shape: it does not run. It flops flat on the ground like a pancake.
             VoiceBridge.stop(mob);

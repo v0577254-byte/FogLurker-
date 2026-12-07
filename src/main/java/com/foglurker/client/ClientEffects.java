@@ -116,6 +116,9 @@ public final class ClientEffects {
         UnderBed.clear();
     }
 
+    /** The view last told to the server (null: not yet, in this world). */
+    private static Boolean sentFirstPerson;
+
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) {
@@ -126,10 +129,18 @@ public final class ClientEffects {
             if (inWorld || fog != 0 || scareTicks != 0) {
                 reset(); // also drops the disguise copies and apparitions of the world just left
                 inWorld = false;
+                sentFirstPerson = null;
             }
             return;
         }
         inWorld = true;
+        // Tell the server which view we are in: only looking at it through your own eyes counts (not in F5).
+        boolean firstPerson = mc.options.getCameraType().isFirstPerson();
+        if (mc.getConnection() != null && (sentFirstPerson == null || sentFirstPerson != firstPerson)
+                && com.foglurker.network.ModNetwork.CHANNEL.isRemotePresent(mc.getConnection().getConnection())) {
+            sentFirstPerson = firstPerson;
+            com.foglurker.network.ModNetwork.CHANNEL.sendToServer(new com.foglurker.network.CameraPacket(firstPerson));
+        }
         if (mc.isPaused()) {
             return;
         }

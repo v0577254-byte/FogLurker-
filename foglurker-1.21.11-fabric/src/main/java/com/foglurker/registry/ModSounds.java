@@ -13,6 +13,10 @@ public final class ModSounds {
     public static final Reg<SoundEvent> HEARTBEAT = register("lurker.heartbeat");
     public static final Reg<SoundEvent> HURT = register("lurker.hurt");
     public static final Reg<SoundEvent> ATTACK = register("lurker.attack");
+    /** Its whispers in your ear: "can you see me", "dont be scared", "interesting house". */
+    public static final Reg<SoundEvent> WHISPER_SEE = register("lurker.whisper_see");
+    public static final Reg<SoundEvent> WHISPER_SCARED = register("lurker.whisper_scared");
+    public static final Reg<SoundEvent> WHISPER_HOUSE = register("lurker.whisper_house");
 
     private ModSounds() {
     }

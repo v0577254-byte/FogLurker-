@@ -23,6 +23,10 @@ public final class ModNetwork {
         PayloadTypeRegistry.playS2C().register(DebugPacket.TYPE, DebugPacket.CODEC);
         PayloadTypeRegistry.playS2C().register(FogSurgePacket.TYPE, FogSurgePacket.CODEC);
         PayloadTypeRegistry.playS2C().register(UnderBedPacket.TYPE, UnderBedPacket.CODEC);
+        // Client to server: which view they are in (only looking at it through your own eyes counts).
+        PayloadTypeRegistry.playC2S().register(CameraPacket.TYPE, CameraPacket.CODEC);
+        net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(CameraPacket.TYPE,
+                (p, ctx) -> com.foglurker.world.CameraModes.set(ctx.player().getUUID(), p.firstPerson()));
     }
 
     public static void send(ServerPlayer player, CustomPacketPayload msg) {

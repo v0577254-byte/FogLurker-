@@ -52,5 +52,26 @@
       {"name": "mob/warden/sonic_charge1", "pitch": 2.0, "volume": 0.8},
       {"name": "mob/warden/sonic_charge2", "pitch": 2.0, "volume": 0.8}
     ]
+  },
+  "lurker.whisper_see": {
+    "subtitle": "subtitles.foglurker.lurker.whisper_see",
+    "sounds": [
+      {"name": "foglurker:whisper/can_you_see_me_1"},
+      {"name": "foglurker:whisper/can_you_see_me_2"}
+    ]
+  },
+  "lurker.whisper_scared": {
+    "subtitle": "subtitles.foglurker.lurker.whisper_scared",
+    "sounds": [
+      {"name": "foglurker:whisper/dont_be_scared_1"},
+      {"name": "foglurker:whisper/dont_be_scared_2"}
+    ]
+  },
+  "lurker.whisper_house": {
+    "subtitle": "subtitles.foglurker.lurker.whisper_house",
+    "sounds": [
+      {"name": "foglurker:whisper/interesting_house_1"},
+      {"name": "foglurker:whisper/interesting_house_2"}
+    ]
   }
 }

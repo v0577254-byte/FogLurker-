@@ -92,6 +92,10 @@ public final class FogLurkerCommands {
                                 .executes(cheats(ctx -> locate(ctx.getSource(), StringArgumentType.getString(ctx, "structure"))))))
                 .then(Commands.literal("spawn")
                         .executes(cheats(ctx -> spawn(ctx, ctx.getSource().getPlayerOrException(), "random", "random")))
+                        .then(Commands.literal("tree-hang")
+                                .executes(cheats(ctx -> spawnTreeHang(ctx, ctx.getSource().getPlayerOrException())))
+                                .then(Commands.argument("target", EntityArgument.player())
+                                        .executes(cheats(ctx -> spawnTreeHang(ctx, EntityArgument.getPlayer(ctx, "target"))))))
                         .then(Commands.argument("target", EntityArgument.player())
                                 .executes(cheats(ctx -> spawn(ctx, EntityArgument.getPlayer(ctx, "target"), "random", "random")))
                                 .then(Commands.argument("disguise", StringArgumentType.word()).suggests(DISGUISES)
@@ -117,6 +121,14 @@ public final class FogLurkerCommands {
                                 .executes(cheats(ctx -> forceMeetKick(ctx, ctx.getSource().getPlayerOrException())))
                                 .then(Commands.argument("target", EntityArgument.player())
                                         .executes(cheats(ctx -> forceMeetKick(ctx, EntityArgument.getPlayer(ctx, "target"))))))
+                        .then(Commands.literal("upright")
+                                .executes(cheats(ctx -> forceUpright(ctx, ctx.getSource().getPlayerOrException(), true)))
+                                .then(Commands.argument("target", EntityArgument.player())
+                                        .executes(cheats(ctx -> forceUpright(ctx, EntityArgument.getPlayer(ctx, "target"), true)))))
+                        .then(Commands.literal("upright-passive")
+                                .executes(cheats(ctx -> forceUpright(ctx, ctx.getSource().getPlayerOrException(), false)))
+                                .then(Commands.argument("target", EntityArgument.player())
+                                        .executes(cheats(ctx -> forceUpright(ctx, EntityArgument.getPlayer(ctx, "target"), false)))))
                         .then(Commands.literal("tower")
                                 .executes(cheats(ctx -> forceTower(ctx, ctx.getSource().getPlayerOrException())))
                                 .then(Commands.argument("target", EntityArgument.player())
@@ -393,6 +405,50 @@ public final class FogLurkerCommands {
         return 1;
     }
 
+    /** /foglurker spawn tree-hang [player]: its real shape, hanging upside down from a tree near them. */
+    private static int spawnTreeHang(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
+        if (refuseAfk(ctx.getSource(), target)) {
+            return 0;
+        }
+        net.minecraft.world.phys.Vec3 at = null;
+        for (int i = 0; i < 4 && at == null; i++) {
+            at = com.foglurker.brain.SpotFinder.findHangSpot(target.level(), target, FogLurkerEntity.HANGING_HEIGHT,
+                    target.getRandom());
+        }
+        if (at == null) {
+            ctx.getSource().sendFailure(Component.literal("no suitable trees found"));
+            return 0;
+        }
+        FogLurkerEntity lurker = LurkerDirector.spawnHanging(target, at);
+        if (lurker == null || lurker.brain() == null) {
+            ctx.getSource().sendFailure(Component.literal("Could not make it appear near " + target.getGameProfile().name() + "."));
+            return 0;
+        }
+        reply(ctx.getSource(), Component.literal("The Fog Lurker hangs upside down from a tree " + Math.round(lurker.distanceTo(target))
+                + " blocks from " + target.getGameProfile().name() + ". Walk beneath it and it drops. Will attack: "
+                + (lurker.brain().encounter().willAttack() ? "yes" : "no") + ".").withStyle(ChatFormatting.GRAY));
+        return 1;
+    }
+
+    /** /foglurker force upright[-passive] [player]: risen up at its normal size, staring at them. */
+    private static int forceUpright(CommandContext<CommandSourceStack> ctx, ServerPlayer target, boolean attack) {
+        if (refuseAfk(ctx.getSource(), target)) {
+            return 0;
+        }
+        FogLurkerEntity lurker = LurkerDirector.spawnUpright(target, attack);
+        if (lurker == null) {
+            ctx.getSource().sendFailure(Component.literal("Nowhere dry for it to appear near " + target.getGameProfile().name() + "."));
+            return 0;
+        }
+        boolean canHurt = target.level().getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL
+                && !target.isCreative() && !target.isSpectator();
+        reply(ctx.getSource(), Component.literal("The Fog Lurker stands upright, staring at " + target.getGameProfile().name() + " ("
+                + Math.round(lurker.distanceTo(target)) + " blocks away). " + (attack && canHurt
+                ? "Look straight at it, or wait 30 seconds, and it comes for them."
+                : "Look straight at it, or wait 30 seconds, and it is gone.")).withStyle(ChatFormatting.GRAY));
+        return 1;
+    }
+
     /** /foglurker force tower [player]: the big one standing outside, staring at them (as when they go into a lookout tower). */
     private static int forceTower(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
         if (refuseAfk(ctx.getSource(), target)) {
@@ -633,6 +689,7 @@ public final class FogLurkerCommands {
             case DOG -> (FogLurkerSavedData.get(src.getServer()).profile(target.getUUID()).dogUuid != null ? "as their dog" : "as a dog")
                     + (enc.dogName() != null ? " \"" + enc.dogName() + "\"" : "");
             case WATCHER -> "as itself, the Fog Lurker in its real shape, watching from the fog";
+            case UPRIGHT -> "as itself, standing upright out in the open, staring";
             default -> "hiding as a " + enc.disguise().id();
         };
         boolean canHurt = target.level().getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL

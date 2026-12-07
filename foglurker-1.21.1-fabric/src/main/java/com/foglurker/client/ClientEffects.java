@@ -103,17 +103,28 @@ public final class ClientEffects {
         UnderBed.clear();
     }
 
+    /** The view last told to the server (null: not yet, in this world). */
+    private static Boolean sentFirstPerson;
+
     /** End of every client tick (ClientSetup). */
     public static void onClientTick(Minecraft mc) {
         if (mc.level == null) {
             if (inWorld || fog != 0 || scareTicks != 0) {
                 reset(); // also drops the disguise copies and apparitions of the world just left
                 inWorld = false;
+                sentFirstPerson = null;
             }
             return;
         }
         inWorld = true;
         FogWisps.preload(mc);
+        // Tell the server which view we are in: only looking at it through your own eyes counts (not in F5).
+        boolean firstPerson = mc.options.getCameraType().isFirstPerson();
+        if ((sentFirstPerson == null || sentFirstPerson != firstPerson)
+                && net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.canSend(com.foglurker.network.CameraPacket.TYPE)) {
+            sentFirstPerson = firstPerson;
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.foglurker.network.CameraPacket(firstPerson));
+        }
         if (mc.isPaused()) {
             return;
         }

@@ -125,6 +125,18 @@ public final class FogLurkerSavedData extends SavedData {
         }
     }
 
+    /** The day number of the night it last came on its night schedule (-1: never). */
+    private long nightVisited = -1;
+
+    public long nightVisited() {
+        return nightVisited;
+    }
+
+    public void setNightVisited(long day) {
+        this.nightVisited = day;
+        setDirty();
+    }
+
     public boolean nextIsGuaranteed() {
         return guaranteedNext;
     }
@@ -273,6 +285,7 @@ public final class FogLurkerSavedData extends SavedData {
         tag.putLong("graceElapsed", graceElapsedTicks);
         tag.putInt("nextSpawn", nextSpawnTicks);
         tag.putBoolean("guaranteedNext", guaranteedNext);
+        tag.putLong("nightVisited", nightVisited);
         tag.putBoolean("naturalSpawning", naturalSpawning);
         tag.putInt("alwaysFog", alwaysFog);
         tag.putBoolean("alwaysFogByMode", true); // (-1 above means "the mode's own")
@@ -299,6 +312,7 @@ public final class FogLurkerSavedData extends SavedData {
         d.graceElapsedTicks = com.foglurker.util.Nbt.getLongOr(tag, "graceElapsed", 0L);
         d.nextSpawnTicks = tag.contains("nextSpawn") ? com.foglurker.util.Nbt.getIntOr(tag, "nextSpawn", 0) : -1;
         d.guaranteedNext = com.foglurker.util.Nbt.getBooleanOr(tag, "guaranteedNext", false);
+        d.nightVisited = com.foglurker.util.Nbt.getLongOr(tag, "nightVisited", -1L);
         d.naturalSpawning = !tag.contains("naturalSpawning") || com.foglurker.util.Nbt.getBooleanOr(tag, "naturalSpawning", false);
         if (com.foglurker.util.Nbt.getBooleanOr(tag, "alwaysFogByMode", false)) {
             d.alwaysFog = Math.max(-1, Math.min(100, com.foglurker.util.Nbt.getIntOr(tag, "alwaysFog", 0)));

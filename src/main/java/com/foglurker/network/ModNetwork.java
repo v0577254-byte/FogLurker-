@@ -9,7 +9,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ModNetwork {
     /** 5: the sleep paralysis picture and the server's always-there fog (1.3.x). Both sides must match. */
-    private static final String VERSION = "7";
+    private static final String VERSION = "8"; // 8: the camera view (client to server)
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             FogLurkerMod.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -58,6 +58,11 @@ public final class ModNetwork {
                 .encoder(UnderBedPacket::encode)
                 .decoder(UnderBedPacket::decode)
                 .consumerMainThread(UnderBedPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(CameraPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(CameraPacket::encode)
+                .decoder(CameraPacket::decode)
+                .consumerMainThread(CameraPacket::handle)
                 .add();
     }
 
