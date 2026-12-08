@@ -54,6 +54,10 @@ Between appearances (after the grace period) one player gets a small scare every
 - **A friend who is not online.** "Alex joined the game", a line of chat in Alex's typing style, and later "Alex left the game". Alex was never there. (Check the player list.) Off when the server sets `impersonateInChat = false`.
 - **Haunted Books.** A book called "Haunted Book" (in dark red) turns up in a chest or barrel you have opened yourself, in the output slot of a furnace you used, open on an empty lectern, or on the floor right behind you (with a page turning). Inside: your name over and over, things you said in chat, how many times you have died, how many steps you have taken ("some of them were mine"), what you were holding, a tally of the nights it watched you, a name that will not stay still, and lines like "do not look under the bed" or "every chest you open, i opened first". Only a book in a chest by your own bed, that nobody else has opened, says where you sleep (a book on the floor, or in a shared chest, could be read by anyone). Signed with your own name, or by "the fog". With a Gemini key its last page is written in your own typing style. At most one every 4 minutes.
 - **Whispers in your ear.** A voice right at your ear (only you hear it): *"can you see me"*, *"dont be scared"*, and when you are near your home, *"interesting house"*. Three times as often at night.
+- **"Saving world..."** Very rarely, at night, out in the open: your screen goes black with "Saving world...", as if the game were saving. A few seconds later it comes back, and it is standing upright a little way in front of you, off to one side. It never attacks: look straight at it and it is gone. (At most once every two in-game days; needs the mod in your game; off with `jumpscares = false`.)
+- **A face in the window.** At night, while you are inside at your home: for the next minute, the first of your windows you look straight at has its face pressed to the glass from outside, for a split second. Only on your screen.
+- **It takes things.** One thing quietly goes missing from a chest or barrel at your home (one you opened yourself, that nobody else has): a torch if there are any, otherwise one of something common. Never anything named, enchanted, one-of-a-kind or valuable (no diamonds, emeralds, netherite or gold), never while anyone is near the chest, and at most once every half day. Later, at night, out in the open far from home, it turns up again 10 to 22 blocks away, usually ahead of you: a torch or lantern stands lit on the ground, anything else lies there waiting (it never despawns). It holds at most three of your things at once. Off with `sabotage = false`.
+- **Its journal.** Once it has a few things to write about, a book called "Where You Have Been" by UNKNOWN is left in a chest at your home that only you open (or on the floor behind you). It writes itself: every few minutes you are on the move it adds a dated page about where you went ("you went down into the dark under 120, -340. i followed you down."), the biome, roughly where (to the nearest ten blocks), and when you slept, died, and what it took and where it left it. The pages fill in while the book is in your inventory or ender chest (it keeps your newest 60). Lose it, and after three in-game days without it a new one turns up. Off with `sabotage = false`.
 - **Knocking.** Someone knocks on a door or a window near you: three knocks, two and two, slow ones, or five that wait for an answer. Sometimes again a few seconds later. Nobody is there.
 - **Jumpscares, for no reason at all** (config `jumpscares`):
   - **The fog pulls in.** Out of nowhere the fog rushes in around you within a second, something whispers right beside you in it, your heartbeat picks up, and a few seconds later it lifts again as if nothing happened.
@@ -372,6 +376,11 @@ Minecraft commands use spaces, so `foglurker→spawn` is typed `/foglurker spawn
 | `/foglurker force tower [player]` | cheats / op | The big one standing outside, staring at them, then stomping off (as in a lookout tower) |
 | `/foglurker force upright [player]` | cheats / op | Its real shape standing upright at its normal size, staring: look straight at it (first person) or wait 30 seconds and it comes for them. Not for someone in Creative or spectator mode |
 | `/foglurker force upright-passive [player]` | cheats / op | The same, the kind that never attacks: looked at, or after 30 seconds, it is gone |
+| `/foglurker force saving-world [player]` | cheats / op | The fake "Saving world..." screen now; when it comes back, it stands in front of them (they need the mod, and must be on open ground) |
+| `/foglurker force window-face [player]` | cheats / op | For the next minute, the first window (to the outside, within 12 blocks) they look straight at has its face in it. They have to be inside |
+| `/foglurker force take [player]` | cheats / op | It takes something from a chest at their home now |
+| `/foglurker force give-back [player]` | cheats / op | It puts back the oldest thing it took, out in front of them |
+| `/foglurker force journal [player]` | cheats / op | Puts its journal "Where You Have Been" in their inventory |
 | `/foglurker force stray [player]` | cheats / op | The bruised stray: feed it... and then the big one is right behind you |
 | `/foglurker naturalspawning [on\|off]` | view: everyone · set: op / host | Whether it appears on its own. `off`: it only comes when you summon it with `spawn` or `force`, and the hauntings stop too. Saved with the world. Turning it back `on` starts a fresh 10-minute countdown |
 | `/foglurker spawntimer` | cheats / op | Time until the next spawn roll and whether it is guaranteed (or who it is hunting right now) |
@@ -481,7 +490,7 @@ What it learns about play style (movement habits, recent chat lines, your dog's 
 ## Installing
 
 1. Install **Minecraft Forge 1.20.1** (47.x).
-2. Put `FogLurker-2.2.0.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
+2. Put `FogLurker-2.3.0.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
 3. Optional, for voices: install **Simple Voice Chat** for Forge 1.20.1 on the server and every client.
 
 ## Configuration
@@ -495,10 +504,10 @@ What it learns about play style (movement habits, recent chat lines, your dog's 
 | `spawnChance` | 0.5 | Chance a normal roll makes it appear. 0 = it never appears on its own in any world (no "guaranteed next roll" either) |
 | `breakBlocks` | true | Let the attacking form break blocks to reach you (never the protected list) |
 | `hauntings` | true | Small scares between appearances |
-| `jumpscares` | true | Random jumpscares among the hauntings: the fog rushing in, a scream behind you, a roar far off, a whisper, a heartbeat, something running past |
+| `jumpscares` | true | Random jumpscares among the hauntings: the fog rushing in, a scream behind you, a roar far off, a whisper, a heartbeat, something running past, and (very rarely) the fake "Saving world..." screen |
 | `villagersHide` | true | Villagers run into their houses and hide when it comes near (32 blocks, 48 while it attacks) |
 | `hauntingMinSeconds` / `MaxSeconds` | 90 / 240 | How often a haunting happens |
-| `sabotage` | true | Let hauntings put out torches (also needs `breakBlocks` and mobGriefing) and leave books in chests |
+| `sabotage` | true | Let hauntings put out torches (also needs `breakBlocks` and mobGriefing), leave books in chests, take a thing from a chest at your home (and give it back later), and leave its journal |
 | `wardRadius` | 6 | How far soul fire protects (0 turns wards off) |
 | `eyeContactRule` | true | Looking at it speeds it up, looking away slows it down |
 | `encounterMaxMinutes` | 5 | An appearance gives up after this long (a watcher that only stares leaves after 2 minutes at most) |
@@ -537,7 +546,7 @@ The number lives in `mod_version` in `gradle.properties`.
 Requires Java 17.
 
 ```bash
-./gradlew build               # -> build/libs/FogLurker-2.2.0.jar
+./gradlew build               # -> build/libs/FogLurker-2.3.0.jar
 ./gradlew runGameTestServer   # boots a real server and runs the in-game tests
 ```
 

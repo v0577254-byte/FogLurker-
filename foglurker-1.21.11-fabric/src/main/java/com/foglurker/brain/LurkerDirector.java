@@ -90,6 +90,7 @@ public final class LurkerDirector {
         FogLurkerSavedData data = FogLurkerSavedData.get(server);
         data.tickGrace();
         safely("the hauntings", () -> Hauntings.tick(server, data));
+        safely("the omens", () -> Omens.tick(server, data));
         if (server.getTickCount() % 12000 == 0) { // every 10 minutes
             List<java.util.UUID> online = new ArrayList<>();
             server.getPlayerList().getPlayers().forEach(p -> online.add(p.getUUID()));
@@ -238,6 +239,7 @@ public final class LurkerDirector {
         nightVisitAt = -1;
         RecentChat.clear();
         Hauntings.reset();
+        Omens.reset();
     }
 
     /** Counts as the end of a visit to this player (a creature switched away from them). */
@@ -779,7 +781,7 @@ public final class LurkerDirector {
     public static final int UPRIGHT_WEIGHT = 30;
 
     /** The upright sighting only out in the open (not in a cave or a house, nor high up a lookout tower): somewhere they can turn and see it. */
-    private static boolean uprightFits(ServerLevel level, ServerPlayer target) {
+    public static boolean uprightFits(ServerLevel level, ServerPlayer target) {
         return SpotFinder.placeOf(level, target, null) == SpotFinder.Place.SURFACE
                 && !com.foglurker.world.FogStructures.highInLookout(level, target.blockPosition());
     }
@@ -803,6 +805,52 @@ public final class LurkerDirector {
         if (pos == null || !SpotFinder.isDry(level, BlockPos.containing(pos))) {
             return null;
         }
+        return place(level, target, pos, enc);
+    }
+
+    /**
+     * The fake "Saving world..." screen: a spot 9 to 16 blocks in front of them, off to one side of where they look
+     * (10 to 60 degrees), dry, with room to stand upright, that they can see from where they stand.
+     */
+    @Nullable
+    public static Vec3 uprightSpotInFront(ServerLevel level, ServerPlayer target, RandomSource r) {
+        Vec3 look = target.getViewVector(1F).multiply(1, 0, 1);
+        look = look.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : look.normalize();
+        Vec3 eye = target.getEyePosition();
+        for (int i = 0; i < 12; i++) {
+            Vec3 p = SpotFinder.findSpawn(level, target, 9, 16, look, false, false, r);
+            if (p == null || !SpotFinder.isDry(level, BlockPos.containing(p)) || !roomUpright(level, p)) {
+                continue;
+            }
+            Vec3 to = p.subtract(target.position()).multiply(1, 0, 1);
+            double dot = to.lengthSqr() < 1e-4 ? 1 : to.normalize().dot(look);
+            if (dot < 0.5 || dot > 0.985) {
+                continue;
+            }
+            Vec3 head = p.add(0, FogLurkerEntity.UPRIGHT_HEIGHT - 0.4, 0);
+            if (level.clip(new net.minecraft.world.level.ClipContext(eye, head, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE, target)).getType() == net.minecraft.world.phys.HitResult.Type.MISS) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    private static boolean roomUpright(ServerLevel level, Vec3 p) {
+        return level.noCollision(net.minecraft.world.phys.AABB.ofSize(p.add(0, FogLurkerEntity.UPRIGHT_HEIGHT / 2 + 0.05, 0),
+                0.9, FogLurkerEntity.UPRIGHT_HEIGHT, 0.9));
+    }
+
+    /** Its real shape standing upright at {@code pos}, staring at them. It never attacks: it is gone when they look. */
+    @Nullable
+    public static FogLurkerEntity spawnUprightAt(ServerPlayer target, Vec3 pos) {
+        ServerLevel level = com.foglurker.util.Ver.level(target);
+        if (!roomUpright(level, pos) || !SpotFinder.isDry(level, BlockPos.containing(pos))) {
+            return null;
+        }
+        FogLurkerSavedData data = FogLurkerSavedData.get(com.foglurker.util.Ver.server(target));
+        Encounter enc = new Encounter(target.getUUID(), LurkerBrain.Mode.UPRIGHT, Disguise.CRAWLER, null, null, false,
+                data.difficulty(), 0, null);
         return place(level, target, pos, enc);
     }
 

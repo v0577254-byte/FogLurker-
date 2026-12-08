@@ -62,6 +62,8 @@ public final class ClientSetup implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(DebugPacket.TYPE, (p, ctx) -> ctx.client().execute(ClientDebug::run));
         ClientPlayNetworking.registerGlobalReceiver(com.foglurker.network.FogSurgePacket.TYPE,
                 (p, ctx) -> ctx.client().execute(() -> ClientEffects.fogSurge(p.holdTicks())));
+        ClientPlayNetworking.registerGlobalReceiver(com.foglurker.network.OmenPacket.TYPE,
+                (p, ctx) -> ctx.client().execute(() -> ClientOmens.handle(p.kind(), p.ticks(), p.positions())));
         ClientPlayNetworking.registerGlobalReceiver(com.foglurker.network.UnderBedPacket.TYPE,
                 (p, ctx) -> ctx.client().execute(() -> UnderBed.show(p.ticks())));
 

@@ -78,6 +78,10 @@ public final class ClientShowcase {
             uprightScene(mc, server);
             return;
         }
+        if (System.getProperty("foglurker.scene", "").startsWith("omens")) {
+            omensScene(mc, server);
+            return;
+        }
         if ("kick".equals(System.getProperty("foglurker.scene"))) {
             kickScene(mc, server);
             return;
@@ -940,6 +944,97 @@ public final class ClientShowcase {
             case 110 -> mc.stop();
             default -> {
             }
+        }
+    }
+
+    private static int omensFaceShotAt = -1;
+    private static int omensSaveAt = -1;
+
+    /** Dev check: its face in the window of a little house at night, then the fake save screen and what it leaves. */
+    private static void omensScene(Minecraft mc, MinecraftServer server) {
+        if (ticks == 40) {
+            mc.options.hideGui = true;
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                ServerLevel level = p.serverLevel();
+                level.setDayTime(18000);
+                p.setGameMode(GameType.SURVIVAL);
+                int x = p.getBlockX();
+                int z = p.getBlockZ();
+                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                for (BlockPos b : BlockPos.betweenClosed(x - 30, y - 1, z - 30, x + 30, y + 14, z + 30)) {
+                    level.setBlock(b, b.getY() == y - 1 ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
+                }
+                // A little stone house, 7 by 7, a torch inside and one window to the south.
+                for (BlockPos b : BlockPos.betweenClosed(x - 3, y, z - 3, x + 3, y + 4, z + 3)) {
+                    boolean wall = Math.abs(b.getX() - x) == 3 || Math.abs(b.getZ() - z) == 3 || b.getY() == y + 4;
+                    level.setBlock(b, wall ? Blocks.STONE_BRICKS.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
+                }
+                level.setBlock(new BlockPos(x, y + 1, z + 3), Blocks.GLASS.defaultBlockState(), 2);
+                level.setBlock(new BlockPos(x - 2, y, z - 2), Blocks.TORCH.defaultBlockState(), 2);
+                p.teleportTo(level, x + 0.5, y, z + 0.5, 0F, 3F);
+            });
+        }
+        if (ticks == 70) {
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                boolean ok = com.foglurker.brain.Omens.windowFace(p, com.foglurker.world.FogLurkerSavedData.get(server), p.getRandom(), true);
+                FogLurkerMod.LOGGER.info("Showcase: window face sent {}", ok);
+            });
+        }
+        if (ticks == 75) {
+            shot(mc, "foglurker_window_before.png");
+        }
+        if (ticks == 41) {
+            // omens:hold,back,drop (to tune where its face shows in the window)
+            String[] tune = System.getProperty("foglurker.scene").contains(":")
+                    ? System.getProperty("foglurker.scene").split(":")[1].split(",") : new String[0];
+            if (tune.length == 4) {
+                com.foglurker.client.ClientOmens.faceSide = Double.parseDouble(tune[3]);
+            }
+            if (tune.length >= 3) {
+                com.foglurker.client.ClientOmens.faceHoldTicks = Integer.parseInt(tune[0]);
+                com.foglurker.client.ClientOmens.faceBack = Double.parseDouble(tune[1]);
+                com.foglurker.client.ClientOmens.faceDrop = Double.parseDouble(tune[2]);
+            }
+        }
+        if (omensFaceShotAt < 0 && com.foglurker.client.ClientOmens.showingFace()) {
+            omensFaceShotAt = ticks;
+            FogLurkerMod.LOGGER.info("Showcase: the face showed at tick {}", ticks);
+        }
+        if (omensFaceShotAt > 0 && ticks == omensFaceShotAt + 1) {
+            shot(mc, "foglurker_window_face.png");
+        }
+        if (omensFaceShotAt > 0 && ticks == omensFaceShotAt + 3) {
+            shot(mc, "foglurker_window_face_gone.png");
+        }
+        if (ticks == 120) {
+            FogLurkerMod.LOGGER.info("Showcase: face shown {}", omensFaceShotAt >= 0);
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ() - 14, 180F, 0F);
+            });
+        }
+        if (ticks == 150) {
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                boolean ok = com.foglurker.brain.Omens.fakeSave(p, com.foglurker.world.FogLurkerSavedData.get(server), p.getRandom(), true);
+                FogLurkerMod.LOGGER.info("Showcase: fake save sent {}", ok);
+            });
+        }
+        if (ticks == 165) {
+            shot(mc, "foglurker_fake_save.png");
+            FogLurkerMod.LOGGER.info("Showcase: screen during the fake save {}", mc.screen);
+        }
+        if (ticks > 165 && omensSaveAt < 0 && mc.screen == null) {
+            omensSaveAt = ticks;
+        }
+        if (omensSaveAt > 0 && ticks == omensSaveAt + 4) {
+            shot(mc, "foglurker_after_fake_save.png");
+            FogLurkerMod.LOGGER.info("Showcase: after the fake save, creatures near: {}", com.foglurker.brain.LurkerDirector.active().size());
+        }
+        if (ticks == 330) {
+            mc.stop();
         }
     }
 

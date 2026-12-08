@@ -595,6 +595,12 @@ public class FogLurkerEntity extends PathfinderMob {
         return net.minecraft.util.Mth.lerp(partialTick, clientUprightPrev, clientUpright);
     }
 
+    /** Client: already fully risen (a figure there for a moment only, like the face in the window). */
+    public void snapUpright() {
+        clientUpright = 1F;
+        clientUprightPrev = 1F;
+    }
+
     public boolean isStanding() {
         return hasFlag(FLAG_STANDING);
     }

@@ -145,6 +145,11 @@ public final class FogLurkerCommands {
                                 .executes(cheats(ctx -> forcePatrol(ctx, ctx.getSource().getPlayerOrException())))
                                 .then(Commands.argument("target", EntityArgument.player())
                                         .executes(cheats(ctx -> forcePatrol(ctx, EntityArgument.getPlayer(ctx, "target"))))))
+                        .then(omenNode("saving-world"))
+                        .then(omenNode("window-face"))
+                        .then(omenNode("take"))
+                        .then(omenNode("give-back"))
+                        .then(omenNode("journal"))
                         .then(Commands.literal("sleep-words")
                                 .executes(cheats(ctx -> forceSleepWords(ctx, ctx.getSource().getPlayerOrException())))
                                 .then(Commands.argument("target", EntityArgument.player())
@@ -431,6 +436,65 @@ public final class FogLurkerCommands {
         reply(ctx.getSource(), Component.literal("The Fog Lurker hangs upside down from a tree " + Math.round(lurker.distanceTo(target))
                 + " blocks from " + target.getGameProfile().name() + ". Walk beneath it and it drops. Will attack: "
                 + (lurker.brain().encounter().willAttack() ? "yes" : "no") + ".").withStyle(ChatFormatting.GRAY));
+        return 1;
+    }
+
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> omenNode(String name) {
+        return Commands.literal(name)
+                .executes(cheats(ctx -> forceOmen(ctx, ctx.getSource().getPlayerOrException(), name)))
+                .then(Commands.argument("target", EntityArgument.player())
+                        .executes(cheats(ctx -> forceOmen(ctx, EntityArgument.getPlayer(ctx, "target"), name))));
+    }
+
+    /** /foglurker force saving-world|window-face|take|give-back|journal [player]: one of the quieter hauntings, now. */
+    private static int forceOmen(CommandContext<CommandSourceStack> ctx, ServerPlayer target, String what) {
+        if (refuseAfk(ctx.getSource(), target)) {
+            return 0;
+        }
+        if (target.isCreative() || target.isSpectator()) {
+            ctx.getSource().sendFailure(Component.literal("It does not come for someone in Creative or spectator mode."));
+            return 0;
+        }
+        com.foglurker.world.FogLurkerSavedData data = com.foglurker.world.FogLurkerSavedData.get(com.foglurker.util.Ver.server(target));
+        net.minecraft.util.RandomSource r = com.foglurker.util.Ver.level(target).getRandom();
+        String name = com.foglurker.util.Ver.name(target);
+        boolean ok;
+        String done;
+        String fail;
+        switch (what) {
+            case "saving-world" -> {
+                ok = com.foglurker.brain.Omens.fakeSave(target, data, r, true);
+                done = name + "'s screen goes black: \"Saving world...\". When it comes back, it is standing in front of them.";
+                fail = "Nothing happened: " + name + " needs the mod in their game, has to be standing on open ground (not in a cave, "
+                        + "a house or a tower), and there has to be room for it in front of them.";
+            }
+            case "window-face" -> {
+                ok = com.foglurker.brain.Omens.windowFace(target, data, r, true);
+                done = "For the next minute, the first window " + name + " looks straight at has its face in it.";
+                fail = name + " has to be inside, with a window to the outside within 12 blocks (and the mod in their game).";
+            }
+            case "take" -> {
+                ok = com.foglurker.brain.Omens.take(target, data, r, true);
+                done = "It took something from a chest at " + name + "'s home.";
+                fail = "Nothing taken: it only takes from chests and barrels at their home that they opened themselves and "
+                        + "nobody else did, only common things, and it holds at most 3 of their things at once.";
+            }
+            case "give-back" -> {
+                ok = com.foglurker.brain.Omens.giveBack(target, data, r, true);
+                done = "It put back the oldest thing it took, out in front of " + name + ".";
+                fail = "It has nothing of " + name + "'s, or there is nowhere dry in front of them to put it.";
+            }
+            default -> {
+                ok = com.foglurker.brain.Omens.journal(target, data, r, true);
+                done = name + " has the journal \"" + com.foglurker.brain.Omens.JOURNAL_TITLE + "\" now. It writes itself while they carry it.";
+                fail = "No journal.";
+            }
+        }
+        if (!ok) {
+            ctx.getSource().sendFailure(Component.literal(fail));
+            return 0;
+        }
+        reply(ctx.getSource(), Component.literal(done).withStyle(ChatFormatting.GRAY));
         return 1;
     }
 

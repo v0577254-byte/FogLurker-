@@ -118,6 +118,84 @@ public final class FabricShowcase {
         }
     }
 
+    private static int omensFaceAt = -1;
+    private static int omensSaveEnd = -1;
+
+    /** Its face in the window of a little house at night, then the fake save screen and what it leaves. */
+    private static void omensScene(Minecraft mc, ServerPlayer sp) {
+        var server = mc.getSingleplayerServer();
+        if (t == 60) {
+            server.execute(() -> {
+                mc.options.hideGui = true;
+                net.minecraft.server.level.ServerLevel level = sp.level();
+                level.setDayTime(18000);
+                sp.setGameMode(GameType.SURVIVAL);
+                int x = sp.getBlockX();
+                int z = sp.getBlockZ();
+                int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                for (net.minecraft.core.BlockPos b : net.minecraft.core.BlockPos.betweenClosed(x - 30, y - 1, z - 30, x + 30, y + 14, z + 30)) {
+                    level.setBlock(b, b.getY() == y - 1 ? net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState()
+                            : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+                }
+                for (net.minecraft.core.BlockPos b : net.minecraft.core.BlockPos.betweenClosed(x - 3, y, z - 3, x + 3, y + 4, z + 3)) {
+                    boolean wall = Math.abs(b.getX() - x) == 3 || Math.abs(b.getZ() - z) == 3 || b.getY() == y + 4;
+                    level.setBlock(b, wall ? net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState()
+                            : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+                }
+                level.setBlock(new net.minecraft.core.BlockPos(x, y + 1, z + 3), net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState(), 2);
+                level.setBlock(new net.minecraft.core.BlockPos(x - 2, y, z - 2), net.minecraft.world.level.block.Blocks.TORCH.defaultBlockState(), 2);
+                sp.teleportTo(level, x + 0.5, y, z + 0.5, java.util.Set.of(), 0F, 3F, true);
+            });
+        }
+        if (t == 61) {
+            com.foglurker.client.ClientOmens.faceHoldTicks = 20; // (held longer, to photograph it)
+            com.foglurker.client.ClientOmens.faceBack = Double.parseDouble(System.getProperty("foglurker.faceBack", "2.6"));
+        }
+        if (t == 90) {
+            server.execute(() -> say("window face sent " + com.foglurker.brain.Omens.windowFace(sp,
+                    com.foglurker.world.FogLurkerSavedData.get(server), sp.getRandom(), true)));
+        }
+        if (omensFaceAt < 0 && com.foglurker.client.ClientOmens.showingFace()) {
+            omensFaceAt = t;
+            say("the face showed at " + t);
+        }
+        if (omensFaceAt > 0 && t > omensFaceAt && t <= omensFaceAt + 4) {
+            shot(mc, "fabric_window_face_t" + (t - omensFaceAt) + ".png");
+        }
+        if (omensFaceAt > 0 && t == omensFaceAt + 1) {
+            shot(mc, "fabric_window_face.png");
+            for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) {
+                if (com.foglurker.client.ClientOmens.is(e)) {
+                    FogLurkerEntity f = (FogLurkerEntity) e;
+                    say("face at " + e.position() + " removed " + e.isRemoved() + " upright " + f.isUpright() + " form " + f.getForm()
+                            + " invisible " + e.isInvisible() + " old " + e.xOld + "," + e.yOld + "," + e.zOld + " ticks " + e.tickCount + " player at " + sp.position() + " bb " + e.getBoundingBox());
+                }
+            }
+        }
+        if (t == 140) {
+            say("face shown " + (omensFaceAt >= 0));
+            server.execute(() -> sp.teleportTo(sp.level(), sp.getX(), sp.getY(), sp.getZ() - 14, java.util.Set.of(), 180F, 0F, true));
+        }
+        if (t == 170) {
+            server.execute(() -> say("fake save sent " + com.foglurker.brain.Omens.fakeSave(sp,
+                    com.foglurker.world.FogLurkerSavedData.get(server), sp.getRandom(), true)));
+        }
+        if (t == 185) {
+            say("screen during the fake save " + mc.screen);
+            shot(mc, "fabric_fake_save.png");
+        }
+        if (t > 185 && omensSaveEnd < 0 && mc.screen == null) {
+            omensSaveEnd = t;
+        }
+        if (omensSaveEnd > 0 && t == omensSaveEnd + 4) {
+            say("after the fake save, creatures " + LurkerDirector.active().size());
+            shot(mc, "fabric_after_fake_save.png");
+        }
+        if (t == 340) {
+            mc.stop();
+        }
+    }
+
     private static void tick() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) {
@@ -134,6 +212,10 @@ public final class FabricShowcase {
         ServerPlayer sp = mc.getSingleplayerServer().getPlayerList().getPlayers().get(0);
         if ("armor".equals(System.getProperty("foglurker.showcase.scene"))) {
             armorScene(mc, sp);
+            return;
+        }
+        if ("omens".equals(System.getProperty("foglurker.showcase.scene"))) {
+            omensScene(mc, sp);
             return;
         }
         switch (t) {

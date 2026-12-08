@@ -1,4 +1,5 @@
 {
+  "foglurker.fake_save": "Saving world...",
   "entity.foglurker.fog_lurker": "Fog Lurker",
   "death.attack.foglurker.lurker": "%1$s was taken into the fog",
   "death.attack.foglurker.lurker.item": "%1$s was taken into the fog",

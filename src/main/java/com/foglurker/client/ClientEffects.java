@@ -114,6 +114,7 @@ public final class ClientEffects {
         DisguiseCache.clear();
         Apparitions.clear();
         UnderBed.clear();
+        ClientOmens.clear();
     }
 
     /** The view last told to the server (null: not yet, in this world). */
@@ -187,6 +188,7 @@ public final class ClientEffects {
         }
         Apparitions.tick(mc);
         UnderBed.tick(mc);
+        ClientOmens.tick(mc);
         // A heartbeat that gets faster and louder the closer it gets (the fog level is how close it is).
         if ((fog > 0.3F || beatGap > 0) && scareTicks <= 0 && FogLurkerConfig.CLIENT.screenEffects.get()) {
             if (beatGap > 0) {

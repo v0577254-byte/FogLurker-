@@ -107,14 +107,16 @@ public final class FogLurkerConfig {
                     .define("hauntings", true);
             jumpscares = b.comment("Random jumpscares among the hauntings (needs hauntings on): the fog suddenly rushes in around you and",
                             "lifts again, a scream right behind you, a roar in the distance, a whisper at your ear, a heartbeat that",
-                            "speeds up and stops, something running past behind you. They never hurt you.")
+                            "speeds up and stops, something running past behind you, and (very rarely) a fake \"Saving world...\" screen.",
+                            "They never hurt you.")
                     .define("jumpscares", true);
             hauntingMinSeconds = b.comment("Seconds between hauntings: a random wait between these two.",
                             "If the maximum is set below the minimum, the minimum is used every time.")
                     .defineInRange("hauntingMinSeconds", 90, 10, 36000);
             hauntingMaxSeconds = b.defineInRange("hauntingMaxSeconds", 240, 10, 36000);
             sabotage = b.comment("Let hauntings change the world a little: put out a torch behind you (the torch drops as an item,",
-                            "needs the mobGriefing gamerule and breakBlocks) and leave a book in a chest at your base.")
+                            "needs the mobGriefing gamerule and breakBlocks), leave a book in a chest at your base, take one common thing",
+                            "from a chest at your home (and give it back out in the fog later) and leave its journal.")
                     .define("sabotage", true);
             wardRadius = b.comment("A soul torch, soul lantern or lit soul campfire protects players within this many blocks",
                             "from the attacking form (0 turns wards off).")

@@ -51,6 +51,7 @@ import java.util.UUID;
  *       you (sometimes in your own words)</li>
  *   <li>KNOCK: knocking on a door or a window near you. Nobody is there.</li>
  *   <li>FOG_SURGE (a jumpscare): the fog rushes in around you for no reason, something whispers, and it lifts again</li>
+ *   <li>FAKE_SAVE, WINDOW_FACE, TAKE, GIVE_BACK, JOURNAL: the quieter ones, see {@link Omens}</li>
  *   <li>JUMPSCARE: a sudden sound: a scream right behind you (with a jolt), a roar in the distance, a whisper at
  *       your ear, your heartbeat speeding up and stopping, something running past behind you, its face lunging at
  *       your screen, a shriek beside you, someone screaming far off, sniffing at your neck, a low giggle, something
@@ -60,7 +61,8 @@ import java.util.UUID;
 public final class Hauntings {
 
     public enum Kind {
-        SOUND(40), APPARITION(22), TORCH(16), GHOST_FRIEND(12), BOOK(30), FOG_SURGE(14), JUMPSCARE(18), KNOCK(16), WHISPER(18);
+        SOUND(40), APPARITION(22), TORCH(16), GHOST_FRIEND(12), BOOK(30), FOG_SURGE(14), JUMPSCARE(18), KNOCK(16), WHISPER(18),
+        FAKE_SAVE(6), WINDOW_FACE(12), TAKE(8), GIVE_BACK(20), JOURNAL(25);
 
         final int weight;
 
@@ -166,7 +168,7 @@ public final class Hauntings {
         return LurkerDirector.isHunted(p.getUUID()); // the same rule spawns use
     }
 
-    private static void later(MinecraftServer server, int ticks, Runnable run) {
+    static void later(MinecraftServer server, int ticks, Runnable run) {
         QUEUE.add(new Timed(server.overworld().getGameTime() + ticks, run, false));
     }
 
@@ -211,6 +213,11 @@ public final class Hauntings {
             case BOOK -> leaveBook(p, data, r);
             case KNOCK -> knock(p, r);
             case WHISPER -> whisper(p, data, r);
+            case FAKE_SAVE -> Omens.fakeSave(p, data, r, false);
+            case WINDOW_FACE -> Omens.windowFace(p, data, r, false);
+            case TAKE -> Omens.take(p, data, r, false);
+            case GIVE_BACK -> Omens.giveBack(p, data, r, false);
+            case JOURNAL -> Omens.journal(p, data, r, false);
             case FOG_SURGE -> FogLurkerConfig.COMMON.jumpscares.get() && fogSurge(p, r);
             case JUMPSCARE -> FogLurkerConfig.COMMON.jumpscares.get() && jumpscare(p, r);
         };
@@ -342,7 +349,7 @@ public final class Hauntings {
     }
 
     /** Where they look, flat (never zero). */
-    private static Vec3 flatLook(ServerPlayer p) {
+    static Vec3 flatLook(ServerPlayer p) {
         Vec3 look = p.getViewVector(1F).multiply(1, 0, 1);
         return look.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : look.normalize();
     }
@@ -356,7 +363,7 @@ public final class Hauntings {
         }
     }
 
-    private static void play(ServerPlayer p, ServerLevel where, SoundEvent sound, SoundSource source, Vec3 at, float volume, float pitch) {
+    static void play(ServerPlayer p, ServerLevel where, SoundEvent sound, SoundSource source, Vec3 at, float volume, float pitch) {
         // The later steps of a sound check again: gone AFK, being hunted, switched game mode or world meanwhile, or
         // the hauntings were switched off: the rest of it is not played.
         if (p.hasDisconnected() || !p.isAlive() || p.isSpectator() || p.isCreative() || com.foglurker.world.AfkTracker.isAfk(p)
@@ -562,13 +569,13 @@ public final class Hauntings {
 
     /** A container near {@code center} with a free slot. Never touches unopened loot chests. */
     @Nullable
-    private static BlockPos nearestContainer(ServerLevel level, BlockPos center, int range, boolean needFreeSlot) {
+    static BlockPos nearestContainer(ServerLevel level, BlockPos center, int range, boolean needFreeSlot) {
         return nearestContainer(level, center, range, needFreeSlot, null);
     }
 
     /** @param onlyThese if not null, only these positions (BlockPos.asLong) count */
     @Nullable
-    private static BlockPos nearestContainer(ServerLevel level, BlockPos center, int range, boolean needFreeSlot,
+    static BlockPos nearestContainer(ServerLevel level, BlockPos center, int range, boolean needFreeSlot,
                                              @Nullable java.util.Collection<Long> onlyThese) {
         BlockPos best = null;
         double bestD = Double.MAX_VALUE;
@@ -597,7 +604,7 @@ public final class Hauntings {
         return best;
     }
 
-    private static int freeSlot(Container c) {
+    static int freeSlot(Container c) {
         for (int i = 0; i < c.getContainerSize(); i++) {
             if (c.getItem(i).isEmpty()) {
                 return i;
@@ -763,7 +770,7 @@ public final class Hauntings {
     }
 
     /** Whether any other player has opened this container (as far as anyone's recent list goes). */
-    private static boolean openedByOthers(FogLurkerSavedData data, ServerPlayer p, BlockPos pos) {
+    static boolean openedByOthers(FogLurkerSavedData data, ServerPlayer p, BlockPos pos) {
         long key = pos.asLong();
         for (var e : data.profiles().entrySet()) {
             if (!e.getKey().equals(p.getUUID()) && e.getValue().openedContainers.contains(key)) {
@@ -818,7 +825,7 @@ public final class Hauntings {
 
     /** A dry bit of floor 2 to 4 blocks behind them, in the same room (nothing solid in between). */
     @Nullable
-    private static BlockPos floorBehind(ServerLevel level, ServerPlayer p, RandomSource r) {
+    static BlockPos floorBehind(ServerLevel level, ServerPlayer p, RandomSource r) {
         Vec3 look = flatLook(p);
         for (int attempt = 0; attempt < 8; attempt++) {
             double angle = Math.PI + (r.nextDouble() - 0.5) * 1.6; // behind, give or take 45 degrees
@@ -1102,7 +1109,7 @@ public final class Hauntings {
         return windows.isEmpty() ? null : windows.get(r.nextInt(windows.size()));
     }
 
-    private static boolean isWindow(ServerLevel level, BlockPos pos, BlockState s) {
+    static boolean isWindow(ServerLevel level, BlockPos pos, BlockState s) {
         if (s.isAir() || !BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath().contains("glass")) {
             return false;
         }

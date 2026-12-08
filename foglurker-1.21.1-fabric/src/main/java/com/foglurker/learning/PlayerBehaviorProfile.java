@@ -92,6 +92,9 @@ public final class PlayerBehaviorProfile {
     /** Storage blocks they opened themselves (newest last, at most 16): the only places a book is left. */
     public final java.util.ArrayDeque<Long> openedContainers = new java.util.ArrayDeque<>();
 
+    /** The journal, the things it took, the fake save screen (2.3.0). */
+    public final OmenNotes omens = new OmenNotes();
+
     public void openedContainer(net.minecraft.core.BlockPos pos) {
         long key = pos.asLong();
         openedContainers.remove(key);
@@ -279,6 +282,7 @@ public final class PlayerBehaviorProfile {
         t.putLong("firstDay", firstDayTime);
         t.putLongArray("opened", openedContainers.stream().mapToLong(Long::longValue).toArray());
         t.putBoolean("noChatLearn", chatLearningOff);
+        t.put("omens", omens.save());
         if (homeKnown) {
             t.putIntArray("home", new int[]{homeX, homeY, homeZ, homeHits, awayHits});
             t.putString("homeDim", homeDim);
@@ -367,6 +371,7 @@ public final class PlayerBehaviorProfile {
             p.lastBookAt = com.foglurker.util.Nbt.getLongOr(t, "lastBook", 0L);
         }
         p.chatLearningOff = com.foglurker.util.Nbt.getBooleanOr(t, "noChatLearn", false);
+        p.omens.load(com.foglurker.util.Ver.compound(t, "omens"));
         int[] home = t.getIntArray("home");
         if (home.length == 5) {
             p.homeKnown = true;

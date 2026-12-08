@@ -1735,6 +1735,195 @@ public final class FogLurkerGameTests {
         });
     }
 
+    // ------------------------------------------------------------------ the quieter hauntings (2.3.0)
+
+    /** Puts back what a test changed in a player's profile: their home, the chests they opened, the omens. */
+    private static Runnable keepProfile(com.foglurker.learning.PlayerBehaviorProfile prof) {
+        net.minecraft.nbt.CompoundTag omens = prof.omens.save();
+        boolean known = prof.homeKnown;
+        int x = prof.homeX;
+        int y = prof.homeY;
+        int z = prof.homeZ;
+        String dim = prof.homeDim;
+        boolean bed = prof.homeFromBed;
+        List<Long> opened = new ArrayList<>(prof.openedContainers);
+        return () -> {
+            prof.omens.load(omens);
+            prof.homeKnown = known;
+            prof.homeX = x;
+            prof.homeY = y;
+            prof.homeZ = z;
+            prof.homeDim = dim;
+            prof.homeFromBed = bed;
+            prof.openedContainers.clear();
+            prof.openedContainers.addAll(opened);
+        };
+    }
+
+    @GameTest(template = "empty", batch = "journal", timeoutTicks = 200)
+    public static void theJournalWritesWhereYouHaveBeen(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 24);
+            MinecraftServer server = h.getLevel().getServer();
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            h.runAfterDelay(20, () -> logged(h, () -> {
+                FogLurkerSavedData data = FogLurkerSavedData.get(server);
+                var prof = data.profile(p.getUUID());
+                Runnable restore = keepProfile(prof);
+                try {
+                    prof.omens.load(new net.minecraft.nbt.CompoundTag());
+                    RandomSource r = RandomSource.create(7);
+                    long now = h.getLevel().getGameTime();
+                    // Not enough to write about yet: no journal on its own.
+                    check(!com.foglurker.brain.Omens.journal(p, data, r, false), "no journal before there is anything in it");
+                    // Where they are: written down once, and not again until they move on or go somewhere new.
+                    check(com.foglurker.brain.Omens.noteWhere(p, prof, now, r), "the first note about where they are");
+                    check(prof.omens.notes.size() == 1 && prof.omens.notes.getLast().startsWith("day "), "a dated note");
+                    check(prof.omens.notes.getLast().contains("under"), "deep in the test pocket it says they were underground: "
+                            + prof.omens.notes.getLast());
+                    check(!com.foglurker.brain.Omens.noteWhere(p, prof, now, r), "nothing new to write while they stand still");
+                    // The journal: theirs, with the cover and every note, rewritten as notes come in.
+                    check(com.foglurker.brain.Omens.journal(p, data, r, true), "the journal is handed over");
+                    ItemStack book = ItemStack.EMPTY;
+                    for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+                        if (p.getUUID().equals(com.foglurker.util.Ver.journalOwner(p.getInventory().getItem(i)))) {
+                            book = p.getInventory().getItem(i);
+                        }
+                    }
+                    check(!book.isEmpty() && book.is(net.minecraft.world.item.Items.WRITTEN_BOOK), "their journal is in their inventory");
+                    check(com.foglurker.util.Ver.journalRev(book) == prof.omens.rev, "written up to the newest note");
+                    prof.omens.note("day 1, night.\n\ntest note");
+                    check(com.foglurker.util.Ver.journalRev(book) != prof.omens.rev, "a new note it has not got yet");
+                    check(com.foglurker.brain.Omens.syncJournal(p, prof.omens, now), "it is found on them");
+                    check(com.foglurker.util.Ver.journalRev(book) == prof.omens.rev, "and gets the new note");
+                    check(com.foglurker.brain.Omens.journalPages(prof.omens).size() == prof.omens.notes.size() + 1, "a cover and every note");
+                    // Someone else's journal is never written in.
+                    ItemStack other = com.foglurker.util.Ver.journal("x", "y", UUID.randomUUID(), -5, List.of("a"));
+                    p.getInventory().setItem(30, other);
+                    com.foglurker.brain.Omens.syncJournal(p, prof.omens, now);
+                    check(com.foglurker.util.Ver.journalRev(p.getInventory().getItem(30)) == -5, "another player's journal is left alone");
+                    // It survives a restart.
+                    var copy = new com.foglurker.learning.OmenNotes();
+                    copy.load(prof.omens.save());
+                    check(new ArrayList<>(copy.notes).equals(new ArrayList<>(prof.omens.notes)) && copy.rev == prof.omens.rev && copy.journalGiven, "saved and loaded again");
+                    // The new kinds of haunting all run (or politely decline) without trouble for someone without the mod.
+                    for (var kind : List.of(com.foglurker.brain.Hauntings.Kind.FAKE_SAVE, com.foglurker.brain.Hauntings.Kind.WINDOW_FACE,
+                            com.foglurker.brain.Hauntings.Kind.TAKE, com.foglurker.brain.Hauntings.Kind.GIVE_BACK,
+                            com.foglurker.brain.Hauntings.Kind.JOURNAL)) {
+                        com.foglurker.brain.Hauntings.run(kind, p, data, r);
+                    }
+                    check(!com.foglurker.brain.Omens.fakeSave(p, data, r, true), "no fake save screen for a game without the mod");
+                    check(!com.foglurker.brain.Omens.windowFace(p, data, r, true), "no faces for a game without the mod");
+                } finally {
+                    p.getInventory().clearContent();
+                    restore.run();
+                }
+                h.succeed();
+            }));
+        });
+    }
+
+    @GameTest(template = "empty", batch = "takes", timeoutTicks = 200)
+    public static void itTakesSomethingFromYourChestAndGivesItBackInTheFog(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 36);
+            MinecraftServer server = h.getLevel().getServer();
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            h.runAfterDelay(20, () -> logged(h, () -> {
+                ServerLevel level = h.getLevel();
+                FogLurkerSavedData data = FogLurkerSavedData.get(server);
+                var prof = data.profile(p.getUUID());
+                Runnable restore = keepProfile(prof);
+                net.minecraft.core.BlockPos chestPos = h.absolutePos(new net.minecraft.core.BlockPos(4, 1, 4));
+                try {
+                    prof.omens.load(new net.minecraft.nbt.CompoundTag());
+                    prof.sleptAt(com.foglurker.util.Ver.dim(level), h.absolutePos(new net.minecraft.core.BlockPos(2, 1, 2)));
+                    level.setBlockAndUpdate(chestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
+                    var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(chestPos);
+                    chest.setItem(0, new ItemStack(net.minecraft.world.item.Items.DIAMOND, 3));
+                    chest.setItem(1, new ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD));
+                    chest.setItem(2, new ItemStack(net.minecraft.world.item.Items.TORCH, 5));
+                    RandomSource r = RandomSource.create(3);
+                    // A chest they never opened themselves is never touched.
+                    check(!com.foglurker.brain.Omens.take(p, data, r, true), "not from a chest they never opened");
+                    prof.openedContainer(chestPos);
+                    // Never while they could see it happen.
+                    check(!com.foglurker.brain.Omens.take(p, data, r, false), "not while they stand right by it");
+                    check(com.foglurker.brain.Omens.take(p, data, r, true), "it takes something");
+                    check(chest.getItem(2).getCount() == 4, "one torch is gone: " + chest.getItem(2));
+                    check(chest.getItem(0).getCount() == 3 && !chest.getItem(1).isEmpty(), "the diamonds and the sword are never taken");
+                    check(prof.omens.taken.size() == 1 && prof.omens.taken.peekFirst().equals("minecraft:torch"), "it remembers the torch");
+                    check(prof.omens.notes.getLast().contains("torch"), "and writes it down: " + prof.omens.notes.getLast());
+                    // Not given back before it is dark, far from home and some time has passed.
+                    check(!com.foglurker.brain.Omens.giveBack(p, data, r, false), "not back at once, at their own home");
+                    check(com.foglurker.brain.Omens.giveBack(p, data, r, true), "it gives the torch back");
+                    check(prof.omens.taken.isEmpty(), "it holds nothing of theirs now");
+                    int torches = 0;
+                    for (net.minecraft.core.BlockPos pos : net.minecraft.core.BlockPos.betweenClosed(p.blockPosition().offset(-24, -3, -24),
+                            p.blockPosition().offset(24, 3, 24))) {
+                        if (level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.TORCH)) {
+                            torches++;
+                        }
+                    }
+                    check(torches == 1, "the torch stands lit out there (" + torches + ")");
+                    check(prof.omens.notes.getLast().contains("come and get it"), "and the journal says where: " + prof.omens.notes.getLast());
+                } finally {
+                    level.setBlockAndUpdate(chestPos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                    restore.run();
+                }
+                h.succeed();
+            }));
+        });
+    }
+
+    @GameTest(template = "empty", batch = "fakesave", timeoutTicks = 200)
+    public static void afterTheFakeSaveScreenItStandsInFrontOfYou(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 36);
+            MinecraftServer server = h.getLevel().getServer();
+            server.setDifficulty(Difficulty.NORMAL, true);
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            h.runAfterDelay(40, () -> logged(h, () -> {
+                p.setYRot(0F); // looking along +z, across the field
+                p.setYHeadRot(0F);
+                p.setXRot(0F);
+                FogLurkerEntity big = com.foglurker.brain.Omens.fakeSaveFigureForTests(p, RandomSource.create(11));
+                check(big != null, "no spot in front of them for it");
+                Vec3 to = big.position().subtract(p.position()).multiply(1, 0, 1);
+                double dot = to.normalize().dot(new Vec3(0, 0, 1));
+                check(dot >= 0.5 && dot <= 0.985, "in front of them, off to one side (" + dot + ")");
+                check(to.length() >= 8 && to.length() <= 17, "a little way off (" + to.length() + ")");
+                check(!big.brain().encounter().willAttack(), "it never attacks after the fake save screen");
+                h.runAfterDelay(5, () -> logged(h, () -> {
+                    check(big.isUpright(), "it stands upright");
+                    big.discard();
+                    h.succeed();
+                }));
+            }));
+        });
+    }
+
+    @GameTest(template = "empty", batch = "windows", timeoutTicks = 100)
+    public static void facesOnlyLookInThroughWindowsToTheOutside(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 24);
+            ServerLevel level = h.getLevel();
+            // The field is sealed deep underground: a pane of glass with air on both sides here is not a window to the
+            // outside (no sky beyond it), so nothing looks in through it.
+            net.minecraft.core.BlockPos glass = h.absolutePos(new net.minecraft.core.BlockPos(5, 2, 5));
+            level.setBlockAndUpdate(glass, net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState());
+            try {
+                check(com.foglurker.brain.Omens.windowsNear(level, glass).isEmpty(), "no sky outside it: not a window to look in through");
+            } finally {
+                level.setBlockAndUpdate(glass, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            }
+            h.succeed();
+        });
+    }
+
     // ------------------------------------------------------------------ groups
 
     @GameTest(template = "empty", batch = "group", timeoutTicks = 200)
