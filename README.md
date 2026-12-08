@@ -2,7 +2,17 @@
 
 <img src="docs/images/split_head.png" alt="Half creature, half player" width="256" align="right">
 
-A horror mod for **Minecraft 1.20.1 (Forge 47.x)**.
+A horror mod for Minecraft, in three versions with the same features:
+
+| Minecraft | Loader | Jar | Source |
+| --- | --- | --- | --- |
+| **1.20.1** | Forge 47.x | `FogLurker-<version>.jar` | this folder (what this README describes) |
+| **1.21.1** | Fabric (with Fabric API) | `FogLurker-<version>-Fabric-1.21.1.jar` | [`foglurker-1.21.1-fabric/`](foglurker-1.21.1-fabric/README.md) |
+| **1.21.11** | Fabric (with Fabric API) | `FogLurker-<version>-Fabric-1.21.11.jar` | [`foglurker-1.21.11-fabric/`](foglurker-1.21.11-fabric/README.md) |
+
+Every command and config option works the same on all three; the Fabric READMEs list the few differences and how
+to install them. (The folders `foglurker-1.21.11-crawler`, `-forms` and `-forms-fabric` are old experiments, not
+releases.)
 
 Something in the fog has been watching you play. It learns how you move and how you type. It learns what your friends sound like and what your dog is called. Then it uses all of that to lure you into the woods.
 
