@@ -9,26 +9,19 @@
     "BlockItemMixin",
     "EntityMixin",
     "ItemCombinerMenuAccessor",
-    "LivingEntityAccessor",
     "LivingEntityMixin",
     "PlayerMixin",
     "ProjectileMixin",
     "ServerPlayerMixin",
     "TridentItemMixin",
-    "WolfInvoker",
-    "StructureTemplatePoolAccessor",
     "FogArmorAnvilMixin",
-    "FogArmorDefenseMixin",
-    "FogWellTemplateAccessor",
-    "VillageWellPlacementMixin",
-    "PoolPieceGroundAccessor"
+    "FogArmorDefenseMixin"
   ],
   "client": [
     "FogRendererMixin",
     "GameRendererMixin",
     "ChatComponentMixin",
     "CommandHistoryMixin",
-    "SheepAccessor",
     "FogArmorTextureMixin"
   ],
   "injectors": {

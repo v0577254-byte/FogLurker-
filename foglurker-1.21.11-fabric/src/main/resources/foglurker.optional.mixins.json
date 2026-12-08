@@ -1,0 +1,21 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.foglurker.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "com.foglurker.mixinsupport.FogLurkerMixinPlugin",
+  "mixins": [
+    "StructureTemplatePoolAccessor",
+    "FogWellTemplateAccessor",
+    "PoolPieceGroundAccessor",
+    "VillageWellPlacementMixin",
+    "LivingEntityAccessor",
+    "WolfInvoker"
+  ],
+  "client": [
+    "SheepAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

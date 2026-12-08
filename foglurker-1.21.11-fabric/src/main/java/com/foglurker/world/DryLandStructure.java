@@ -58,6 +58,9 @@ public final class DryLandStructure extends Structure {
     private static final int[][] NUDGES = {{0, 0}, {16, 0}, {-16, 0}, {0, 16}, {0, -16}, {16, 16}, {-16, -16}, {16, -16},
             {-16, 16}, {32, 0}, {-32, 0}, {0, 32}, {0, -32}};
 
+    /** Said once: the optional ground accessor did not go in. */
+    private static volatile boolean warnedNoAccessor;
+
     private final Structure inner;
     /**
      * Where its ground is: the first air above the ground, in blocks above the bottom of its first piece (for a
@@ -143,9 +146,14 @@ public final class DryLandStructure extends Structure {
             }
             int groundY = level;
             for (StructurePiece piece : list) {
-                if (piece instanceof net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece pool) {
-                    // The terrain round each piece is shaped to meet the structure's ground, not the bottom of its box.
-                    ((com.foglurker.mixin.PoolPieceGroundAccessor) pool).foglurker$setGroundLevelDelta(groundY - piece.getBoundingBox().minY());
+                // The terrain round each piece is shaped to meet the structure's ground, not the bottom of its box. (The
+                // accessor is an optional mixin: if another mod kept it out, the land is shaped as vanilla does it.)
+                if (piece instanceof com.foglurker.mixin.PoolPieceGroundAccessor pool) {
+                    pool.foglurker$setGroundLevelDelta(groundY - piece.getBoundingBox().minY());
+                } else if (piece instanceof net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece && !warnedNoAccessor) {
+                    warnedNoAccessor = true;
+                    FogLurkerMod.LOGGER.warn("Fog Lurker: another mod kept its optional ground mixin out; its structures are "
+                            + "placed as before, but the land round them is shaped the vanilla way");
                 }
             }
             net.minecraft.core.BlockPos at = stub.get().position().offset(movedX, level - want, movedZ);

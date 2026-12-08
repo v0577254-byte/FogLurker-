@@ -11,7 +11,8 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 @Mixin(RenderTypes.class)
 public abstract class FogArmorTextureMixin {
     @ModifyVariable(method = "armorCutoutNoCull(Lnet/minecraft/resources/Identifier;)Lnet/minecraft/client/renderer/rendertype/RenderType;",
-            at = @At("HEAD"), argsOnly = true, ordinal = 0)
+            at = @At("HEAD"), argsOnly = true, ordinal = 0,
+            require = 0) // optional: without it the armour shows its still texture instead of the drifting fog (a warning is logged)
     private static Identifier foglurker$animatedArmor(Identifier texture) {
         return FogArmorFrames.texture(texture);
     }

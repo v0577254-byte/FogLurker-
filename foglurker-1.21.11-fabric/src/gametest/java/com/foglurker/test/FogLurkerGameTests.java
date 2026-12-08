@@ -2045,6 +2045,25 @@ public final class FogLurkerGameTests {
         return n;
     }
 
+    // ------------------------------------------------------------------ haunting fatigue
+
+    @GameTest(environment = "foglurker:fatigue", maxTicks = 40)
+    public void hauntingsThinOutButStartOverEachDay(GameTestHelper h) {
+        logged(h, () -> {
+            com.foglurker.brain.Hauntings.setCountForTests(15, 7, 7);
+            check(com.foglurker.brain.Hauntings.fatigue() == 2.5, "after a dozen scares in a day they come 2.5x further apart");
+            com.foglurker.brain.Hauntings.newDay(7, 7);
+            check(com.foglurker.brain.Hauntings.fatigue() == 2.5, "the same day: still thinned out");
+            com.foglurker.brain.Hauntings.newDay(8, 7);
+            check(com.foglurker.brain.Hauntings.fatigue() == 1.0, "a new in-game day: as often as at the start again");
+            com.foglurker.brain.Hauntings.setCountForTests(15, 8, 7);
+            com.foglurker.brain.Hauntings.newDay(8, 8);
+            check(com.foglurker.brain.Hauntings.fatigue() == 1.0, "20 minutes on with the sun standing still: the same");
+            com.foglurker.brain.Hauntings.reset();
+            h.succeed();
+        });
+    }
+
     // ------------------------------------------------------------------ privacy and consent
 
     @GameTest(environment = "foglurker:privacy", maxTicks = 100)
@@ -2066,9 +2085,32 @@ public final class FogLurkerGameTests {
             check(!com.foglurker.world.PlayerEvents.chatNoticeLines(false, true, true).stream()
                     .map(net.minecraft.network.chat.Component::getString).reduce("", String::concat).contains("Google"),
                     "without chat learning nothing goes to Google, and it does not say it does");
+            check(com.foglurker.world.PlayerEvents.chatNoticeLines(false, true, false).stream()
+                    .map(net.minecraft.network.chat.Component::getString).reduce("", String::concat)
+                    .contains("using your name in fake chat"), "the opt-out keeps their name out of fake chat, and it says so");
             FogLurkerSavedData data = FogLurkerSavedData.get(server);
             com.foglurker.world.PlayerEvents.chatNotice(p);
-            check(!data.markChatNoticeShown(p.getUUID()), "after it was shown it is marked as shown");
+            int told = FogLurkerSavedData.CHAT_LEARN | FogLurkerSavedData.CHAT_FAKE;
+            check(!data.markChatNoticeShown(p.getUUID(), told), "after it was shown it is marked as shown");
+            // A Gemini key added later is news: they are told again, once.
+            check(data.markChatNoticeShown(p.getUUID(), told | FogLurkerSavedData.CHAT_GEMINI), "told again when chat starts going to Google");
+            check(!data.markChatNoticeShown(p.getUUID(), told | FogLurkerSavedData.CHAT_GEMINI), "and only once");
+            check(!data.markChatNoticeShown(p.getUUID(), FogLurkerSavedData.CHAT_FAKE), "something switched off is not news");
+            // Someone who opted out is never the "friend who is not online": no fake join, chat or leave line in their name.
+            java.util.Map<UUID, Long> seenBefore = new java.util.HashMap<>();
+            data.profiles().forEach((id, other) -> {
+                seenBefore.put(id, other.lastSeenMillis);
+                other.lastSeenMillis = 0; // (only the one below is a recent player who is offline now; put back after)
+            });
+            var friend = data.profile(UUID.randomUUID());
+            friend.lastKnownName = "OptedOutFriend";
+            friend.lastSeenMillis = System.currentTimeMillis();
+            friend.chatLearningOff = true;
+            check(!com.foglurker.brain.Hauntings.ghostFriend(p, data, RandomSource.create(3)), "an opted-out player must never be used");
+            friend.chatLearningOff = false;
+            check(com.foglurker.brain.Hauntings.ghostFriend(p, data, RandomSource.create(3)), "(the same friend, not opted out, is)");
+            friend.lastSeenMillis = 0;
+            seenBefore.forEach((id, t) -> data.profile(id).lastSeenMillis = t);
             // The voice terms are honest about who can listen, and when the clips go.
             check(com.foglurker.voice.VoiceConsent.TERMS.contains("server owner can still open")
                     && com.foglurker.voice.VoiceConsent.TERMS.contains("30 days")
@@ -2110,6 +2152,17 @@ public final class FogLurkerGameTests {
                     "foglurker$finishFourthIngot")),
                     "the plugin should see every optional mixin go in, saw " + com.foglurker.mixinsupport.FogLurkerMixinPlugin.APPLIED
                             + " (" + plugin.getSimpleName() + ")");
+            // The accessors are in their own, optional mixin config: here (nothing kept them out) they went in.
+            check(com.foglurker.mixin.PoolPieceGroundAccessor.class.isAssignableFrom(
+                    net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece.class), "the ground accessor went in");
+            check(com.foglurker.mixin.FogWellTemplateAccessor.class.isAssignableFrom(
+                    net.minecraft.world.level.levelgen.structure.pools.SinglePoolElement.class), "the well accessor went in");
+            check(com.foglurker.mixin.StructureTemplatePoolAccessor.class.isAssignableFrom(
+                    net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool.class), "the village pool accessor went in");
+            check(com.foglurker.mixin.WolfInvoker.class.isAssignableFrom(net.minecraft.world.entity.animal.wolf.Wolf.class),
+                    "the collar invoker went in");
+            check(com.foglurker.mixin.LivingEntityAccessor.class.isAssignableFrom(net.minecraft.world.entity.LivingEntity.class),
+                    "the swim accessor went in");
             h.succeed();
         });
     }
@@ -2988,6 +3041,21 @@ public final class FogLurkerGameTests {
                 }
                 check(seen.contains(must.get(n)), "chests/" + n + " never gave " + must.get(n) + " in 40 rolls: " + seen);
             }
+            // The common campfire can give the Ascension template too (4% a chest): not only the rare structures and the kill.
+            var campfire = server.reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(
+                    net.minecraft.core.registries.Registries.LOOT_TABLE, fid("chests/abandoned_campfire")));
+            int fromCampfire = 0;
+            for (int seed = 0; seed < 500; seed++) {
+                var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(h.getLevel())
+                        .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.ZERO)
+                        .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+                for (ItemStack st : campfire.getRandomItems(params, seed)) {
+                    if (st.is(com.foglurker.registry.ModItems.ASCENSION_FROM_THE_FOG_SMITHING_TEMPLATE.get())) {
+                        fromCampfire++;
+                    }
+                }
+            }
+            check(fromCampfire >= 8 && fromCampfire <= 40, "about 4% of campfire chests hold the template: " + fromCampfire + " in 500");
             // Every template loads.
             var templates = server.getStructureManager();
             for (String n : List.of("lookout_tower", "abandoned_campfire", "hunters_bunker", "fog_well", "fog_well_village",
@@ -4644,4 +4712,34 @@ public final class FogLurkerGameTests {
 
     /** How far the ground round a structure may be from its own ground (a step you can walk up). */
     private static final int MAX_GROUND_STEP = 1;
+
+    @GameTest(environment = "foglurker:sounds", maxTicks = 20)
+    public void everyScareHasItsOwnSoundEventThatDefaultsToTheOldSound(GameTestHelper h) {
+        logged(h, () -> {
+            // Each sudden sound of the hauntings is its own event, so a recording can be dropped in for it; until then
+            // the event plays the vanilla sound it always did, the same one a player without the mod hears.
+            com.google.gson.JsonObject sounds;
+            try (var in = FogLurkerGameTests.class.getResourceAsStream("/assets/foglurker/sounds.json")) {
+                check(in != null, "sounds.json should be in the mod");
+                sounds = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            for (com.foglurker.registry.ModSounds.Scare scare : com.foglurker.registry.ModSounds.Scare.values()) {
+                var own = scare.own().location();
+                check(own.getNamespace().equals("foglurker") && own.getPath().startsWith("scare."), scare + " should have a foglurker:scare.* event, has " + own);
+                check(seen.add(own.getPath()), scare + " shares its event with another scare");
+                check(net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.containsKey(own), own + " should be registered");
+                check(sounds.has(own.getPath()), "sounds.json should have " + own.getPath());
+                var entry = sounds.getAsJsonObject(own.getPath());
+                check(entry.has("subtitle"), own.getPath() + " should have a subtitle");
+                var first = entry.getAsJsonArray("sounds").get(0).getAsJsonObject();
+                check("event".equals(first.get("type").getAsString())
+                                && scare.vanilla().location().toString().equals(first.get("name").getAsString()),
+                        own.getPath() + " should play " + scare.vanilla().location() + " by default, plays " + first);
+            }
+            h.succeed();
+        });
+    }
 }

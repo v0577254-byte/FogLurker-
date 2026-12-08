@@ -112,21 +112,31 @@ public final class PlayerEvents {
     }
 
     /**
-     * Tells a player once per world, the first time they join, what it does with chat, and how to opt out. Not while the
-     * server has both chat learning and fake chat switched off (nothing to tell; they are told if either comes on later).
+     * Tells a player what it does with chat, and how to opt out: the first time they join a world, and again whenever
+     * something they were not told about is switched on (a Gemini key added later, fake chat turned on...). Not while
+     * the server has both chat learning and fake chat switched off (nothing to tell).
      */
     public static void chatNotice(ServerPlayer player) {
         boolean learn = FogLurkerConfig.COMMON.learnChat.get();
         boolean fake = FogLurkerConfig.COMMON.impersonateInChat.get();
+        boolean gemini = learn && com.foglurker.chat.GeminiClient.available();
+        int what = (learn ? FogLurkerSavedData.CHAT_LEARN : 0) | (fake ? FogLurkerSavedData.CHAT_FAKE : 0)
+                | (gemini ? FogLurkerSavedData.CHAT_GEMINI : 0);
         if (player instanceof net.fabricmc.fabric.api.entity.FakePlayer || !FogLurkerConfig.COMMON.showChatNoticeOnJoin.get()
-                || !learn && !fake || !FogLurkerSavedData.get(player.level().getServer()).markChatNoticeShown(player.getUUID())) {
+                || what == 0 || !FogLurkerSavedData.get(player.level().getServer()).markChatNoticeShown(player.getUUID(), what)) {
             return;
         }
-        for (Component line : chatNoticeLines(learn, fake, com.foglurker.chat.GeminiClient.available())) {
+        for (Component line : chatNoticeLines(learn, fake, gemini)) {
             player.sendSystemMessage(line);
         }
     }
 
+    /** Everyone online is told what is new (after a Gemini key is added). */
+    public static void chatNoticeForEveryone(net.minecraft.server.MinecraftServer server) {
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            chatNotice(p);
+        }
+    }
     /** The chat notice, in plain words (what is switched on on this server decides what it says). */
     public static java.util.List<Component> chatNoticeLines(boolean learn, boolean fake, boolean gemini) {
         java.util.List<Component> lines = new java.util.ArrayList<>();
@@ -142,18 +152,15 @@ public final class PlayerEvents {
         }
         lines.add(Component.literal("[Fog Lurker] ").withStyle(ChatFormatting.DARK_GRAY)
                 .append(Component.literal(what.toString()).withStyle(ChatFormatting.GRAY)));
-        if (learn) {
-            lines.add(Component.literal("To stop it learning from your chat (and forget what it kept): ").withStyle(ChatFormatting.GRAY)
-                    .append(Component.literal("/fglurk chatlearning off").withStyle(net.minecraft.network.chat.Style.EMPTY
-                            .withColor(ChatFormatting.AQUA).withUnderlined(true)
-                            .withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand("/fglurk chatlearning off"))
-                            .withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText(
-                                    Component.literal("Click to stop it learning from your chat"))))));
-        }
-        if (fake) {
-            lines.add(Component.literal("Fake messages under player names can only be switched off by the server owner "
-                    + "(impersonateInChat in the config).").withStyle(ChatFormatting.DARK_GRAY));
-        }
+        String stop = learn && fake ? "To stop it learning from your chat (and forget what it kept) and using your name in fake chat: "
+                : learn ? "To stop it learning from your chat (and forget what it kept): "
+                : "To stop it using your name in fake chat: ";
+        lines.add(Component.literal(stop).withStyle(ChatFormatting.GRAY)
+                .append(Component.literal("/fglurk chatlearning off").withStyle(net.minecraft.network.chat.Style.EMPTY
+                        .withColor(ChatFormatting.AQUA).withUnderlined(true)
+                        .withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand("/fglurk chatlearning off"))
+                        .withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText(
+                                Component.literal("Click to opt out"))))));
         return lines;
     }
 

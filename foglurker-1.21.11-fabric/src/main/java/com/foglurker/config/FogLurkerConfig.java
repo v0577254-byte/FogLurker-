@@ -155,10 +155,11 @@ public final class FogLurkerConfig {
             impersonateInChat = b.comment("Let it send fake chat messages as a player (the mimic's lines and the 'friend who is not online' haunting).",
                             "Turn this off for servers where fake player chat is not okay; it still copies skins, voices and movement.")
                     .define("impersonateInChat", true);
-            showChatNoticeOnJoin = b.comment("Tell each player once per world, when they first join, what it does with chat: it copies how they",
+            showChatNoticeOnJoin = b.comment("Tell each player, when they first join a world, what it does with chat: it copies how they",
                             "type (learnChat), can post fake chat and fake \"joined the game\" lines under their name (impersonateInChat),",
-                            "and with a Gemini key sends recent chat lines to Google. It shows them how to opt out (/fglurk chatlearning off).",
-                            "Nothing is shown while learnChat and impersonateInChat are both off.")
+                            "and with a Gemini key sends recent chat lines to Google. They are told again if something they were not",
+                            "told about is switched on later (a Gemini key added...). It shows them how to opt out (/fglurk chatlearning off,",
+                            "which also keeps their name out of fake chat). Nothing is shown while learnChat and impersonateInChat are both off.")
                     .define("showChatNoticeOnJoin", true);
             bellCooldownMinutes = b.comment("After a bell drives it off a player, bells do not scare it away from that player again",
                             "for this many minutes (it learns). 0 = bells always work.")
