@@ -1971,12 +1971,16 @@ public final class FogLurkerGameTests {
             // outside (no sky beyond it), so nothing looks in through it.
             net.minecraft.core.BlockPos glass = h.absolutePos(new net.minecraft.core.BlockPos(5, 2, 5));
             level.setBlockAndUpdate(glass, net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState());
-            try {
-                check(com.foglurker.brain.Omens.windowsNear(level, glass).isEmpty(), "no sky outside it: not a window to look in through");
-            } finally {
-                level.setBlockAndUpdate(glass, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
-            }
-            h.succeed();
+            // "Can it see the sky" goes by the sky light, which the light engine works out a little later: let it catch
+            // up with the room just carved before looking (in the same tick the old light can still say "sky").
+            h.runAfterDelay(20, () -> logged(h, () -> {
+                try {
+                    check(com.foglurker.brain.Omens.windowsNear(level, glass).isEmpty(), "no sky outside it: not a window to look in through");
+                } finally {
+                    level.setBlockAndUpdate(glass, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                }
+                h.succeed();
+            }));
         });
     }
 
@@ -2228,8 +2232,10 @@ public final class FogLurkerGameTests {
     private static void geminiScenarios() throws Exception {
         List<SeenRequest> seen = java.util.Collections.synchronizedList(new ArrayList<>());
         java.util.concurrent.atomic.AtomicInteger dropped = new java.util.concurrent.atomic.AtomicInteger();
+        // Bound to 127.0.0.1, the address the client is given (the "loopback address" is ::1 on machines that prefer
+        // IPv6, such as GitHub's: the client was then refused, which Java reports as a ClosedChannelException).
         com.sun.net.httpserver.HttpServer server = com.sun.net.httpserver.HttpServer.create(
-                new java.net.InetSocketAddress(java.net.InetAddress.getLoopbackAddress(), 0), 0);
+                new java.net.InetSocketAddress("127.0.0.1", 0), 0);
         server.setExecutor(java.util.concurrent.Executors.newCachedThreadPool(r -> {
             Thread t = new Thread(r, "FakeGemini");
             t.setDaemon(true);
