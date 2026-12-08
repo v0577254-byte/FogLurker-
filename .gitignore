@@ -21,3 +21,6 @@ eclipse/
 
 # Never commit secrets or recorded voice data
 foglurker_secure/
+
+# Python
+__pycache__/
