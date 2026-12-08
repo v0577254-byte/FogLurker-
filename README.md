@@ -560,11 +560,11 @@ The number lives in `mod_version` in `gradle.properties`.
 Requires Java 17.
 
 ```bash
-./gradlew build               # -> build/libs/FogLurker-2.4.0.jar
+./gradlew build               # -> build/libs/FogLurker-2.4.1.jar
 ./gradlew runGameTestServer   # boots a real server and runs the in-game tests
 ```
 
-GitHub Actions (`.github/workflows/build.yml`) builds the mod and runs the game tests on every push and pull request.
+GitHub Actions (`.github/workflows/build.yml`) builds the mod and runs the game tests on every push and pull request, for this Forge build and for both Fabric ports.
 
 **Mixins and other mods.** The armour's damage reduction changes only the protection argument of one call (`@ModifyArg`), which other mods can change as well. The optional mixins (the anvil rules for Armour of the Fog, and the village fog wells' water and ground checks) never stop the game from loading: if another mod's changes keep one out, the log says which feature is lost (look for "Fog Lurker: another mod changed") and everything else works.
 
