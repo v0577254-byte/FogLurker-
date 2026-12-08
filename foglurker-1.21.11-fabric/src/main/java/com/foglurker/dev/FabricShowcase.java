@@ -264,7 +264,10 @@ public final class FabricShowcase {
                 }
             }
             case 900 -> shot(mc, "fabric_crawler_night.png");
-            case 920 -> cmd(mc, "foglurker debugeverything");
+            case 920 -> {
+                com.foglurker.config.FogLurkerConfig.COMMON.debugCommand.set(true); // (a dev tool: off unless turned on)
+                cmd(mc, "foglurker debugeverything");
+            }
             case 1020 -> shot(mc, "fabric_debug.png");
             case 1040 -> {
                 cmd(mc, "time set 6000");

@@ -18,8 +18,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * TEMPORARY (part of /foglurker debugeverything): checks the client side and prints the results in
- * your own chat. Remove together with DebugCommand and DebugPacket before release.
+ * Part of /foglurker debugeverything (a dev tool, off unless the config turns it on): checks the client side and prints the results in
+ * your own chat.
  */
 public final class ClientDebug {
     private static int passed;

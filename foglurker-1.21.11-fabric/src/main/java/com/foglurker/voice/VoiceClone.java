@@ -62,7 +62,7 @@ public final class VoiceClone {
     public static final String CONSENT = "I am the owner of this voice and I consent to Google using this voice to create a synthetic voice model.";
     public static final String TERMS = "Voice cloning sends two recordings of your voice to Google (with this server's Gemini key) to make a "
             + "synthetic copy of your voice, so the Fog Lurker can say NEW things in it when it copies you. Only agree if you are "
-            + "18 or older and it is your own voice. Turn it off any time with /fglurk ADVANCED disable: the copy is deleted "
+            + "18 or older (nobody checks this: you confirm it yourself) and it is your own voice. Turn it off any time with /fglurk ADVANCED disable: the copy is deleted "
             + "from Google and from this server.";
     private static final int RATE = SnippetStore.SAMPLE_RATE;
     /** Google wants 24 kHz mono 16-bit WAV. */
@@ -122,6 +122,10 @@ public final class VoiceClone {
     private static final Map<UUID, Capture> CAPTURES = new ConcurrentHashMap<>();
     /** player -> the id of their voice at Google. */
     private static final Map<UUID, String> VOICES = new ConcurrentHashMap<>();
+    static {
+        com.foglurker.world.ServerStateReset.register("VoiceClone", VoiceClone::onServerStopped);
+    }
+
     /** Voices to delete at Google that could not be deleted yet. */
     private static final Set<String> PENDING_DELETE = ConcurrentHashMap.newKeySet();
     /** Players who accepted the terms (/fglurk ADVANCED accept-terms); withdrawn by disable or an opt-out. */

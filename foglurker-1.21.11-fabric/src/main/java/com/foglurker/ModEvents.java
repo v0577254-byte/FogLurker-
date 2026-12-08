@@ -36,13 +36,8 @@ public final class ModEvents {
         ServerLifecycleEvents.SERVER_STARTING.register(com.foglurker.world.VillageWells::onServerStarting);
         ServerLifecycleEvents.SERVER_STARTED.register(s -> PlayerEvents.onServerStarted());
         ServerLifecycleEvents.SERVER_STOPPING.register(LurkerDirector::onServerStopping);
-        ServerLifecycleEvents.SERVER_STOPPED.register(s -> {
-            LurkerDirector.onServerStopped();
-            AfkTracker.onServerStopped();
-            SleepParalysis.onServerStopped();
-            com.foglurker.world.UnderTheBed.onServerStopped();
-            BehaviorTracker.onServerStopped();
-        });
+        // Everything the mod keeps in memory for a running world is cleared in one place (each class registers its own).
+        ServerLifecycleEvents.SERVER_STOPPED.register(s -> com.foglurker.world.ServerStateReset.resetAll());
         // A puppet pillager killed: no body, no loot, no experience. It just comes apart.
         net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DEATH.register(
                 (entity, source, amount) -> com.foglurker.brain.Puppets.allowDeath(entity));

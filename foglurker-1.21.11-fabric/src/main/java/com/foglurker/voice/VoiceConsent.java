@@ -21,7 +21,10 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class VoiceConsent {
     public static final String TERMS =
-            "by agreeing to these terms you allow for the mod to make small snippets of your voice and store it in a secure folder in your account/server settings";
+"If you agree, the mod records short snippets of your voice from voice chat so the Fog Lurker can play them back "
+            + "in this world. The snippets are kept on this server, encrypted on disk, but the server owner can still open "
+            + "and listen to them (the key is kept on the same server). They are deleted when you opt out (/fglurk optout) "
+            + "or after 30 days without you playing here.";
 
     private static final Set<UUID> OPTED_IN = ConcurrentHashMap.newKeySet();
     /** When each opted-in player was last online (epoch millis). Snippets expire 30 days after. */
@@ -229,6 +232,10 @@ public final class VoiceConsent {
     /** Bumped for a player on every opt-out or expiry, and for everyone on a wipe. */
     private static final java.util.Map<UUID, Integer> GENERATION = new ConcurrentHashMap<>();
     private static final java.util.concurrent.atomic.AtomicInteger EVERYONE_GENERATION = new java.util.concurrent.atomic.AtomicInteger();
+    static {
+        com.foglurker.world.ServerStateReset.register("VoiceConsent", VoiceConsent::forgetGenerations);
+    }
+
 
     /**
      * Which consent a clip was recorded under. A clip whose generation changed before it was stored was recorded
@@ -236,6 +243,27 @@ public final class VoiceConsent {
      */
     public static long generation(UUID player) {
         return ((long) EVERYONE_GENERATION.get() << 32) + GENERATION.getOrDefault(player, 0);
+    }
+
+    /**
+     * Drops a player's counter (so the map does not grow forever) without ever letting an older recording match
+     * again: the shared counter goes up first, so anything recorded before now, by anyone, is never stored (at most a
+     * few seconds of clips in progress are lost). Used once their snippets expired.
+     */
+    private static void forgetGeneration(UUID player) {
+        EVERYONE_GENERATION.incrementAndGet();
+        GENERATION.remove(player);
+    }
+
+    /** The server stopped: every counter goes, the same safe way. */
+    public static void forgetGenerations() {
+        EVERYONE_GENERATION.incrementAndGet();
+        GENERATION.clear();
+    }
+
+    /** For the game tests: whether a player still has a counter of their own. */
+    public static boolean hasGenerationEntry(UUID player) {
+        return GENERATION.containsKey(player);
     }
 
     public static boolean isOptedIn(UUID player) {
@@ -447,6 +475,7 @@ public final class VoiceConsent {
                 save(false);
             } else if (nowMillis - seen > maxAgeMillis) {
                 optOut(id);
+                forgetGeneration(id); // (gone for 30 days: nothing of theirs can be recording)
                 expired++;
             }
         }
@@ -455,7 +484,7 @@ public final class VoiceConsent {
 
     /** Forgets every opt-in and deletes every snippet (used when the mod was unused for too long). */
     public static int wipeEverything() {
-        EVERYONE_GENERATION.incrementAndGet();
+        forgetGenerations(); // (the shared counter goes up: no recording from before survives)
         if (!ensureLoaded()) {
             synchronized (VoiceConsent.class) {
                 if (!loaded) {

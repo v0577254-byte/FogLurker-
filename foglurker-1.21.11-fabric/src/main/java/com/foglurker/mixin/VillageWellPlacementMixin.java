@@ -36,7 +36,9 @@ public abstract class VillageWellPlacementMixin {
       return false;
    }
 
-   @Inject(method = "generate", at = @At("RETURN"), cancellable = true)
+   // Optional (require = 0): if another mod changes structure generation, village fog wells skip their water and
+   // ground checks (a warning is logged); nothing else is affected.
+   @Inject(method = "generate", at = @At("RETURN"), cancellable = true, require = 0)
    private void foglurker$checkVillageWells(
       Holder<Structure> self,
       net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension,

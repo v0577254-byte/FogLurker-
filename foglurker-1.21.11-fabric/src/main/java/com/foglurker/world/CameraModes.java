@@ -12,6 +12,10 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class CameraModes {
     private static final Map<UUID, Boolean> FIRST_PERSON = new ConcurrentHashMap<>();
+    static {
+        com.foglurker.world.ServerStateReset.register("CameraModes", FIRST_PERSON::clear);
+    }
+
 
     private CameraModes() {
     }

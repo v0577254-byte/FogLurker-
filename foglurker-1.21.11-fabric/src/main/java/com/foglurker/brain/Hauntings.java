@@ -76,6 +76,10 @@ public final class Hauntings {
     }
 
     private static final List<Timed> QUEUE = new ArrayList<>();
+    static {
+        com.foglurker.world.ServerStateReset.register("Hauntings", Hauntings::reset);
+    }
+
     private static long nextAt = -1;
 
     private Hauntings() {

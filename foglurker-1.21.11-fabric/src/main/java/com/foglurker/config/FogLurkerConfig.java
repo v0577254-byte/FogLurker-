@@ -65,13 +65,18 @@ public final class FogLurkerConfig {
         public final ConfigSpec.IntValue minPlayerSeparation;
         public final ConfigSpec.BooleanValue impersonateInChat;
         public final ConfigSpec.IntValue bellCooldownMinutes;
+        public final ConfigSpec.BooleanValue showChatNoticeOnJoin;
         public final ConfigSpec.BooleanValue escapeEscalation;
         public final ConfigSpec.IntValue maxConcurrent;
         public final ConfigSpec.BooleanValue afkProtection;
         public final ConfigSpec.IntValue afkMinutes;
         public final ConfigSpec.BooleanValue jumpscares;
         public final ConfigSpec.BooleanValue villagersHide;
+        public final ConfigSpec.IntValue coverSearchRadius;
+        public final ConfigSpec.BooleanValue alwaysFog;
+        public final ConfigSpec.IntValue alwaysFogStrength;
         public final ConfigSpec.IntValue configRevision;
+        public final ConfigSpec.BooleanValue debugCommand;
 
         public final ConfigSpec.ConfigValue<String> geminiModel;
         public final ConfigSpec.ConfigValue<List<? extends String>> geminiFallbackModels;
@@ -128,6 +133,15 @@ public final class FogLurkerConfig {
             villagersHide = b.comment("Villagers sense it: when it comes within 32 blocks of them (48 while it attacks), in any form, they",
                             "run into their houses and hide, like when a bell rings. So villagers running inside is a warning.")
                     .define("villagersHide", true);
+            alwaysFog = b.comment("The fog that is always there, in every world that has no setting of its own (/foglurker fog sets one",
+                            "for a world; /foglurker fog default goes back to this). false = no fog except while it attacks.")
+                    .define("alwaysFog", true);
+            alwaysFogStrength = b.comment("How thick that fog is, 0 (none) to 100 (thickest). -1 = follow the world's mode",
+                            "(Very Easy 15, Easy 25, Medium 45, Hard 55, Deathwish 60).")
+                    .defineInRange("alwaysFogStrength", -1, -1, 100);
+            coverSearchRadius = b.comment("How far (blocks) it looks for tall grass or a bush to lie down in while it watches. The search runs",
+                            "once per sighting, spread over a few ticks, and grows with the square of this: lower it on a busy server.")
+                    .defineInRange("coverSearchRadius", 14, 4, 14);
             overworldOnly = b.comment("Only appear on its own in the Overworld (/foglurker spawn works everywhere).")
                     .define("overworldOnly", true);
             allowDoppelganger = b.comment("Let it copy the player it is hunting (used when nobody else is online).")
@@ -141,6 +155,11 @@ public final class FogLurkerConfig {
             impersonateInChat = b.comment("Let it send fake chat messages as a player (the mimic's lines and the 'friend who is not online' haunting).",
                             "Turn this off for servers where fake player chat is not okay; it still copies skins, voices and movement.")
                     .define("impersonateInChat", true);
+            showChatNoticeOnJoin = b.comment("Tell each player once per world, when they first join, what it does with chat: it copies how they",
+                            "type (learnChat), can post fake chat and fake \"joined the game\" lines under their name (impersonateInChat),",
+                            "and with a Gemini key sends recent chat lines to Google. It shows them how to opt out (/fglurk chatlearning off).",
+                            "Nothing is shown while learnChat and impersonateInChat are both off.")
+                    .define("showChatNoticeOnJoin", true);
             bellCooldownMinutes = b.comment("After a bell drives it off a player, bells do not scare it away from that player again",
                             "for this many minutes (it learns). 0 = bells always work.")
                     .defineInRange("bellCooldownMinutes", 15, 0, 240);
@@ -169,6 +188,12 @@ public final class FogLurkerConfig {
             // (A new name: the old "timeoutSeconds" default of 10 was too short for newer models and would have stayed.)
             geminiTimeoutSeconds = b.comment("How long to wait for one answer from Gemini, in seconds.")
                     .defineInRange("requestTimeoutSeconds", 20, 2, 60);
+            b.pop();
+
+            b.push("dev");
+            debugCommand = b.comment("Developer tool: /foglurker debugeverything (ops only) checks the server and the client and lists",
+                            "what passed and failed in chat. Leave it off on a normal server.")
+                    .define("debugCommand", false);
             b.pop();
 
             b.push("voice");
