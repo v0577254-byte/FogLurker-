@@ -88,8 +88,14 @@ public final class Hauntings {
     private Hauntings() {
     }
 
-    /** Hauntings so far this session: they get rarer as it goes on, so they stay scary instead of routine. */
+    /**
+     * Hauntings so far this in-game day: they get rarer as the day goes on, so they stay scary instead of routine, and
+     * start over with the next day (so a long session never settles into scares many minutes apart for good).
+     */
     private static int count;
+    /** The in-game day {@link #count} belongs to, and the 20 minutes of game time (for worlds where the sun stands still). */
+    private static long countDay = Long.MIN_VALUE;
+    private static long countPeriod = Long.MIN_VALUE;
 
     /** Drops every scheduled step of a haunting already under way (it was just killed). */
     public static void cancelPending() {
@@ -98,6 +104,8 @@ public final class Hauntings {
 
     public static void reset() {
         count = 0;
+        countDay = Long.MIN_VALUE;
+        countPeriod = Long.MIN_VALUE;
         QUEUE.clear();
         nextAt = -1;
         lastTickAt = -1;
@@ -110,6 +118,7 @@ public final class Hauntings {
 
     public static void tick(MinecraftServer server, FogLurkerSavedData data) {
         long now = server.overworld().getGameTime();
+        newDay(server.overworld().getDayTime() / 24000L, now / 24000L);
         if (lastTickAt >= 0 && now - lastTickAt > 100) {
             nextAt = -1; // the clock ran on while nobody was here: start a fresh wait instead of firing at once
         }
@@ -166,9 +175,28 @@ public final class Hauntings {
         }
     }
 
-    /** 1x for the first few, growing to 2.5x after a dozen hauntings this session. */
+    /** 1x for the first few, growing to 2.5x after a dozen hauntings this in-game day. */
     public static double fatigue() {
         return 1.0 + Math.min(1.5, Math.max(0, count - 3) * 0.15);
+    }
+
+    /**
+     * A new in-game day (by the overworld clock, so sleeping and /time set count too), or 20 more minutes of play where
+     * the daylight cycle is off: the fatigue starts over.
+     */
+    public static void newDay(long day, long period) {
+        if (day != countDay || period != countPeriod) {
+            countDay = day;
+            countPeriod = period;
+            count = 0;
+        }
+    }
+
+    /** For the game tests: as if {@code n} hauntings had happened in this day and period. */
+    public static void setCountForTests(int n, long day, long period) {
+        countDay = day;
+        countPeriod = period;
+        count = n;
     }
 
     private static boolean isBeingHunted(ServerPlayer p) {

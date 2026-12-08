@@ -2028,6 +2028,25 @@ public final class FogLurkerGameTests {
         return n;
     }
 
+    // ------------------------------------------------------------------ haunting fatigue
+
+    @GameTest(template = "empty", batch = "fatigue", timeoutTicks = 40)
+    public static void hauntingsThinOutButStartOverEachDay(GameTestHelper h) {
+        logged(h, () -> {
+            com.foglurker.brain.Hauntings.setCountForTests(15, 7, 7);
+            check(com.foglurker.brain.Hauntings.fatigue() == 2.5, "after a dozen scares in a day they come 2.5x further apart");
+            com.foglurker.brain.Hauntings.newDay(7, 7);
+            check(com.foglurker.brain.Hauntings.fatigue() == 2.5, "the same day: still thinned out");
+            com.foglurker.brain.Hauntings.newDay(8, 7);
+            check(com.foglurker.brain.Hauntings.fatigue() == 1.0, "a new in-game day: as often as at the start again");
+            com.foglurker.brain.Hauntings.setCountForTests(15, 8, 7);
+            com.foglurker.brain.Hauntings.newDay(8, 8);
+            check(com.foglurker.brain.Hauntings.fatigue() == 1.0, "20 minutes on with the sun standing still: the same");
+            com.foglurker.brain.Hauntings.reset();
+            h.succeed();
+        });
+    }
+
     // ------------------------------------------------------------------ privacy and consent
 
     @GameTest(template = "empty", batch = "privacy", timeoutTicks = 100)
