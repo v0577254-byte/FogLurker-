@@ -90,6 +90,21 @@ public final class Ver {
 
     // ------------------------------------------------------------------ the journal
 
+    /** A written book with these pages (plain text). */
+    public static ItemStack writtenBook(String title, String author, List<String> pages) {
+        ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
+        CompoundTag tag = book.getOrCreateTag();
+        tag.putString("title", title);
+        tag.putString("author", author);
+        tag.putBoolean("resolved", true);
+        ListTag list = new ListTag();
+        for (String page : pages) {
+            list.add(StringTag.valueOf(Component.Serializer.toJson(Component.literal(page))));
+        }
+        tag.put("pages", list);
+        return book;
+    }
+
     /** Where the journal keeps whose it is and how far it has been written. */
     public static final String JOURNAL_KEY = "FogLurkerJournal";
 

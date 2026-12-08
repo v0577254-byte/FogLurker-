@@ -36,6 +36,9 @@ public final class OmenNotes {
     public final ArrayDeque<String> taken = new ArrayDeque<>();
     public long takenAt = Long.MIN_VALUE / 2;
 
+    /** The guide book "The Fog Lurker" was given to them (once, the first time they play here). */
+    public boolean guideGiven;
+
     /** Game time of the last fake "Saving world..." screen. */
     public long lastFakeSaveAt = Long.MIN_VALUE / 2;
 
@@ -63,6 +66,7 @@ public final class OmenNotes {
         t.put("taken", Ver.stringList(taken));
         t.putLong("takenAt", takenAt);
         t.putLong("fakeSave", lastFakeSaveAt);
+        t.putBoolean("guide", guideGiven);
         return t;
     }
 
@@ -93,5 +97,6 @@ public final class OmenNotes {
         }
         takenAt = Ver.getLong(t, "takenAt", Long.MIN_VALUE / 2);
         lastFakeSaveAt = Ver.getLong(t, "fakeSave", Long.MIN_VALUE / 2);
+        guideGiven = Ver.getBool(t, "guide");
     }
 }

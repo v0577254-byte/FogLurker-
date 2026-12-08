@@ -1,4 +1,4 @@
-# Fog Lurker for Minecraft 1.21.1 (Fabric) — 2.3.1
+# Fog Lurker for Minecraft 1.21.1 (Fabric) — 2.4.0
 
 The whole Fog Lurker mod (the same one as the Forge 1.20.1 version in the folder above, public line), ported to
 **Fabric** and **Minecraft 1.21.1**: the creature and its disguises, the fog and mist, hauntings, sleep paralysis,
@@ -7,6 +7,12 @@ opt-in voice snippets. Every command and config option works the same; see the m
 
 The same mod as the 1.21.11 Fabric beta (`../foglurker-1.21.11-fabric`), for Minecraft 1.21.1, where many
 modpacks are. Use the jar that matches your Minecraft version.
+
+## New in 2.4.0 (same as Forge 2.4.0)
+
+- **The guide book "The Fog Lurker" by HIFI44_2**: every player gets it once, the first time they play in a world with
+  the mod: what it is, when it comes, the signs it is near, the commands and the modes. The page on how to survive it
+  has been scribbled out: only a few words can still be read. Lost it? `/foglurker guide give [player]` (for someone else: cheats / op).
 
 ## New in 2.3.1 (same as Forge 2.3.1)
 
@@ -181,7 +187,7 @@ modpacks are. Use the jar that matches your Minecraft version.
 ## Installing
 
 1. Install **Fabric Loader 0.20.1 or newer** for Minecraft **1.21.1** (in Prism Launcher: a 1.21.1 instance with Fabric).
-2. Put **Fabric API** (0.116 or newer for 1.21.1) and `FogLurker-2.3.1-Fabric-1.21.1.jar` in `mods/`, on the server
+2. Put **Fabric API** (0.116 or newer for 1.21.1) and `FogLurker-2.4.0-Fabric-1.21.1.jar` in `mods/`, on the server
    and every client.
 3. Optional, for voices: **Simple Voice Chat** (Fabric, 1.21.1) on the server and every client.
 
@@ -202,7 +208,7 @@ The config files are the same as on Forge: `config/foglurker-common.toml` and `c
 Gradle runs on **Java 25** (Fabric Loom needs it); the mod is built for Java 21.
 
 ```bash
-./gradlew build               # -> build/libs/FogLurker-2.3.1-Fabric-1.21.1.jar
+./gradlew build               # -> build/libs/FogLurker-2.4.0-Fabric-1.21.1.jar
 ./gradlew runGametest         # all 52 in-game tests on a game-test server (build/gametest/junit.xml)
 ./gradlew runClient -Pshowcase   # dev check: makes a world, runs the commands, saves screenshots
 ```

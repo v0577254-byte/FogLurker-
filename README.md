@@ -44,6 +44,10 @@ That was the old pale crawler. Now its real shape is **a bigger one**, and that 
 
 The old crawler only turns up in two rare Deathwish scenes: **beaten up**, all bruises, cuts and dried blood, as the stray, and as the one the big one kicks away when the ground rumbles (see below).
 
+## The guide book
+
+Every player gets a book called **"The Fog Lurker" by HIFI44_2** once, the first time they play in a world with the mod (players who already played before this version get it the next time they join). Ten pages: what it is, when it comes, the signs that it is near, the commands and the modes. The page on how to survive it has been scribbled out: only a few words can still be read. Lost it? `/foglurker guide give` gives you another (`/foglurker guide give <player>` gives one to someone else: cheats / op).
+
 ## Hauntings
 
 Between appearances (after the grace period) one player gets a small scare every minute and a half to four minutes. They get rarer the longer a session goes on (up to 2.5 times further apart after about a dozen), so they stay unsettling instead of routine. None of these can hurt you.
@@ -363,6 +367,7 @@ Minecraft commands use spaces, so `foglurker→spawn` is typed `/foglurker spawn
 | `/foglurker force spawn [disguise] [attack\|watch\|random] [player]` | cheats / op | The same as `spawn`, with the other `force` commands |
 | `/foglurker locate <tower\|tower-destroyed\|campfire\|castle\|castle-abandoned\|bunker\|well>` | op | Finds the nearest of the mod's structures, like `/locate` (click the coordinates to teleport there) |
 | `/foglurker gracetimer` | everyone | Time left in the grace period |
+| `/foglurker guide give [player]` | everyone (for someone else: cheats / op) | Gives the guide book "The Fog Lurker" by HIFI44_2 (every player gets one, once, the first time they play in a world with the mod). Also `/foglurker guide` |
 | `/foglurker endgrace` | cheats / op | Ends the grace period right now (stays ended even if you switch to a mode with a longer one). The first spawn roll comes `spawnRollMinutes` (10 by default) later |
 | `/foglurker force hide [player]` | cheats / op | The Fog Lurker appears in its real shape, finds tall grass or a bush and lies down in it, watching. Never attacks |
 | `/foglurker force stalk [player]` | cheats / op | The Fog Lurker creeps closer from hiding spot to hiding spot. Whenever you look at it, it drops flat and freezes. Stare it down and it leaves |
@@ -490,7 +495,7 @@ What it learns about play style (movement habits, recent chat lines, your dog's 
 ## Installing
 
 1. Install **Minecraft Forge 1.20.1** (47.x).
-2. Put `FogLurker-2.3.1.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
+2. Put `FogLurker-2.4.0.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
 3. Optional, for voices: install **Simple Voice Chat** for Forge 1.20.1 on the server and every client.
 
 ## Configuration
@@ -546,7 +551,7 @@ The number lives in `mod_version` in `gradle.properties`.
 Requires Java 17.
 
 ```bash
-./gradlew build               # -> build/libs/FogLurker-2.3.1.jar
+./gradlew build               # -> build/libs/FogLurker-2.4.0.jar
 ./gradlew runGameTestServer   # boots a real server and runs the in-game tests
 ```
 

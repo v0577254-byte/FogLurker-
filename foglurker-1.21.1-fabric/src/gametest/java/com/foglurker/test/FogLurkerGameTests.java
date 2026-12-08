@@ -138,6 +138,8 @@ public final class FogLurkerGameTests implements FabricGameTest {
                 level.setChunkForced(cx + dx, cz + dz, true);
             }
         }
+        // (They had the guide book already: it never turns up in an inventory a test looks at.)
+        FogLurkerSavedData.get(level.getServer()).profile(p.getUUID()).omens.guideGiven = true;
         return p;
     }
 
@@ -1939,6 +1941,50 @@ public final class FogLurkerGameTests implements FabricGameTest {
             }
             h.succeed();
         });
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "guide", timeoutTicks = 100)
+    public void theGuideBookComesOnceAndOnRequest(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 24);
+            MinecraftServer server = h.getLevel().getServer();
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            var prof = FogLurkerSavedData.get(server).profile(p.getUUID());
+            try {
+                prof.omens.guideGiven = false;
+                p.getInventory().clearContent();
+                check(com.foglurker.world.GuideBook.PAGES.size() == 10, "ten pages");
+                check(com.foglurker.world.GuideBook.PAGES.get(3).startsWith("HOW TO SURVIVE")
+                        && com.foglurker.world.GuideBook.PAGES.get(3).contains("#$@&"), "page 4 is scribbled out");
+                check(com.foglurker.world.GuideBook.PAGES.get(0).contains("/foglurker guide")
+                        && com.foglurker.world.GuideBook.PAGES.get(9).contains("HIFI44_2"), "how to get it back, and signed at the end");
+                check(com.foglurker.world.GuideBook.giveOnce(p, prof), "given the first time they play");
+                check(!com.foglurker.world.GuideBook.giveOnce(p, prof), "and only once");
+                check(guides(p) == 1, "one guide book in their inventory, got " + guides(p));
+                server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "foglurker guide give");
+                check(guides(p) == 2, "/foglurker guide give hands them another, got " + guides(p));
+                var copy = new com.foglurker.learning.OmenNotes();
+                copy.load(prof.omens.save());
+                check(copy.guideGiven, "it remembers after a restart that they had it");
+            } finally {
+                p.getInventory().clearContent();
+                prof.omens.guideGiven = true;
+            }
+            h.succeed();
+        });
+    }
+
+    private static int guides(ServerPlayer p) {
+        int n = 0;
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+            ItemStack s = p.getInventory().getItem(i);
+            if (s.is(net.minecraft.world.item.Items.WRITTEN_BOOK)
+                    && s.getHoverName().getString().equals(com.foglurker.world.GuideBook.TITLE)) {
+                n += s.getCount();
+            }
+        }
+        return n;
     }
 
     // ------------------------------------------------------------------ groups

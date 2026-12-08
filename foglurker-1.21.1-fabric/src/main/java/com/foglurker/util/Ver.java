@@ -94,6 +94,17 @@ public final class Ver {
 
     // ------------------------------------------------------------------ the journal
 
+    /** A written book with these pages (plain text). */
+    public static ItemStack writtenBook(String title, String author, List<String> pages) {
+        ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
+        List<Filterable<Component>> list = new ArrayList<>();
+        for (String page : pages) {
+            list.add(Filterable.passThrough(Component.literal(page)));
+        }
+        book.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(Filterable.passThrough(title), author, 0, list, true));
+        return book;
+    }
+
     /** Where the journal keeps whose it is and how far it has been written (in the book's custom data). */
     public static final String JOURNAL_KEY = "FogLurkerJournal";
 

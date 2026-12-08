@@ -110,6 +110,12 @@ public final class FogLurkerCommands {
                                                 .executes(cheats(ctx -> spawn(ctx, EntityArgument.getPlayer(ctx, "target"),
                                                         StringArgumentType.getString(ctx, "disguise"),
                                                         StringArgumentType.getString(ctx, "behavior"))))))))
+                .then(Commands.literal("guide")
+                        .executes(ctx -> giveGuide(ctx, List.of(ctx.getSource().getPlayerOrException())))
+                        .then(Commands.literal("give")
+                                .executes(ctx -> giveGuide(ctx, List.of(ctx.getSource().getPlayerOrException())))
+                                .then(Commands.argument("targets", EntityArgument.players())
+                                        .executes(cheats(ctx -> giveGuide(ctx, EntityArgument.getPlayers(ctx, "targets")))))))
                 .then(Commands.literal("gracetimer").executes(FogLurkerCommands::graceTimer))
                 .then(Commands.literal("endgrace")
                         .executes(cheats(FogLurkerCommands::endGrace)))
@@ -501,6 +507,18 @@ public final class FogLurkerCommands {
         }
         reply(ctx.getSource(), Component.literal(done).withStyle(ChatFormatting.GRAY));
         return 1;
+    }
+
+    /** /foglurker guide give [players]: the guide book "The Fog Lurker" by HIFI44_2 (for someone else: cheats / op). */
+    private static int giveGuide(CommandContext<CommandSourceStack> ctx, java.util.Collection<ServerPlayer> targets) {
+        for (ServerPlayer t : targets) {
+            com.foglurker.world.GuideBook.give(t);
+        }
+        reply(ctx.getSource(), Component.literal(targets.size() == 1
+                ? "Gave the guide book \"" + com.foglurker.world.GuideBook.TITLE + "\" to " + com.foglurker.util.Ver.name(targets.iterator().next()) + "."
+                : "Gave the guide book \"" + com.foglurker.world.GuideBook.TITLE + "\" to " + targets.size() + " players.")
+                .withStyle(ChatFormatting.GRAY));
+        return targets.size();
     }
 
     /** /foglurker force upright[-passive] [player]: risen up at its normal size, staring at them. */

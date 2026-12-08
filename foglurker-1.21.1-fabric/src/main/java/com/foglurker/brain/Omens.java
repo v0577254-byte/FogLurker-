@@ -80,7 +80,7 @@ public final class Omens {
 
     // =================================================================== every second
 
-    /** Writes the journal's notes and keeps the journal they carry up to date. */
+    /** Writes the journal's notes, keeps the journal they carry up to date, and gives the guide book once. */
     public static void tick(MinecraftServer server, FogLurkerSavedData data) {
         int t = server.getTickCount();
         if (t % 20 != 0) {
@@ -91,9 +91,9 @@ public final class Omens {
             if (Ver.fake(p)) {
                 continue;
             }
-            PlayerBehaviorProfile prof = data.profileOrNull(p.getUUID());
-            if (prof == null) {
-                continue;
+            PlayerBehaviorProfile prof = data.profile(p.getUUID());
+            if (com.foglurker.world.GuideBook.giveOnce(p, prof)) {
+                data.setDirty(); // the guide book, the first time they play here
             }
             UUID id = p.getUUID();
             int slot = Math.floorMod(t / 20 + id.hashCode(), 60); // spreads the players over the minute

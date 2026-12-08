@@ -78,6 +78,10 @@ public final class ClientShowcase {
             uprightScene(mc, server);
             return;
         }
+        if ("guide".equals(System.getProperty("foglurker.scene"))) {
+            guideScene(mc);
+            return;
+        }
         if (System.getProperty("foglurker.scene", "").startsWith("omens")) {
             omensScene(mc, server);
             return;
@@ -944,6 +948,27 @@ public final class ClientShowcase {
             case 110 -> mc.stop();
             default -> {
             }
+        }
+    }
+
+    private static net.minecraft.client.gui.screens.inventory.BookViewScreen guideScreen;
+
+    /** Dev check: the guide book, open, every page photographed. */
+    private static void guideScene(Minecraft mc) {
+        if (ticks == 40) {
+            guideScreen = new net.minecraft.client.gui.screens.inventory.BookViewScreen(
+                    new net.minecraft.client.gui.screens.inventory.BookViewScreen.WrittenBookAccess(com.foglurker.world.GuideBook.create()));
+            mc.setScreen(guideScreen);
+        }
+        int page = (ticks - 50) / 10;
+        if (ticks >= 50 && (ticks - 50) % 10 == 0 && page < com.foglurker.world.GuideBook.PAGES.size()) {
+            guideScreen.setPage(page);
+        }
+        if (ticks >= 55 && (ticks - 55) % 10 == 0 && (ticks - 55) / 10 < com.foglurker.world.GuideBook.PAGES.size()) {
+            shot(mc, "foglurker_guide_page" + ((ticks - 55) / 10 + 1) + ".png");
+        }
+        if (ticks == 160) {
+            mc.stop();
         }
     }
 
