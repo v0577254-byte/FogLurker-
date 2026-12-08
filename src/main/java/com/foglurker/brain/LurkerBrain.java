@@ -7,7 +7,6 @@ import com.foglurker.entity.Disguise;
 import com.foglurker.entity.FogLurkerEntity;
 import com.foglurker.learning.EntityBehaviorStats;
 import com.foglurker.learning.PlayerBehaviorProfile;
-import com.foglurker.learning.RecentChat;
 import com.foglurker.network.FogPacket;
 import com.foglurker.network.ModNetwork;
 import com.foglurker.network.ScarePacket;
@@ -16,7 +15,6 @@ import com.foglurker.voice.AudioFx;
 import com.foglurker.voice.VoiceBridge;
 import com.foglurker.voice.VoiceClone;
 import com.foglurker.world.FogLurkerSavedData;
-import com.foglurker.registry.ModTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -25,10 +23,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.core.Direction;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.ForgeHooks;
-import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -46,7 +41,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -129,14 +123,8 @@ public final class LurkerBrain {
     private PlayerBehaviorProfile copiedProfile;
     private EntityBehaviorStats.Stats animalStats;
 
-    // chat
-    private final List<String> said = new ArrayList<>();
-    private boolean chatInFlight;
-    @Nullable
-    private String pendingChat;
-    private int pendingChatAt;
-    @Nullable
-    private String heardPending;
+    // chat (what it types as the player it copies)
+    private final LurkerChat chat = new LurkerChat(this);
     private int replies;
     private int nextChatAt;
 
@@ -200,11 +188,7 @@ public final class LurkerBrain {
 
     // chasing you up towers and through walls
     private boolean directChase;
-    private int pushTicks;
-    @Nullable
-    private BlockPos breaking;
-    private int breakProgress;
-    private int breakTotal;
+    private final LurkerDigging digging;
     private double bestAttackDist = Double.MAX_VALUE;
     private int attackStall;
 
@@ -227,6 +211,7 @@ public final class LurkerBrain {
     public LurkerBrain(FogLurkerEntity mob, Encounter enc) {
         this.mob = mob;
         this.fogs = new LurkerFog(this, mob, this::difficulty, () -> beatGap);
+        this.digging = new LurkerDigging(mob);
         this.enc = enc;
         this.random = mob.getRandom();
         this.switchesTargets = random.nextFloat() < 0.8F;
@@ -266,17 +251,13 @@ public final class LurkerBrain {
         return (ServerLevel) mob.level();
     }
 
-    private MinecraftServer server() {
-        return level().getServer();
-    }
-
     @Nullable
     private ServerPlayer target() {
         return server().getPlayerList().getPlayer(targetId());
     }
 
     @Nullable
-    private ServerPlayer copiedPlayer() {
+    ServerPlayer copiedPlayer() {
         return enc.copiedId() == null ? null : server().getPlayerList().getPlayer(enc.copiedId());
     }
 
@@ -380,23 +361,15 @@ public final class LurkerBrain {
         lureStuck = 0;
         detour = null; // a side-step planned for the old phase must not steer the new one
         detours = 0; // each phase gets its own two tries at walking around an obstacle
-        queuedIntent = null; // a line planned for the last phase does not belong in this one
-        if (p == Phase.TRANSFORM || p == Phase.ATTACK || p == Phase.FLEE) {
-            pendingChat = null; // the mask is off: a line it was still "typing" is never sent
-            heardPending = null; // ...nor a reply to something said before
-            chatGen++; // ...and one still being written is thrown away when it arrives
-        }
+        // A line planned for the last phase does not belong in this one; with the mask off, none is ever sent.
+        chat.newPhase(p == Phase.TRANSFORM || p == Phase.ATTACK || p == Phase.FLEE);
         clearFakeMine();
         clearBreaking();
     }
 
     /** Takes down the crack marks of a block it was digging through, and forgets the progress. */
     private void clearBreaking() {
-        if (breaking != null) {
-            level().destroyBlockProgress(mob.getId(), breaking, -1);
-            breaking = null;
-            breakProgress = 0;
-        }
+        digging.clear();
     }
 
     /** Takes down the crack marks of its pretend mining. */
@@ -485,17 +458,7 @@ public final class LurkerBrain {
         if (suffersWater()) {
             return;
         }
-        deliverChat(t);
-        if (queuedIntent != null && heardPending == null && !chatInFlight && pendingChat == null) {
-            MimicChat.Intent next = queuedIntent;
-            queuedIntent = null;
-            say(t, next, null);
-        }
-        if (heardPending != null && !chatInFlight && pendingChat == null) {
-            String heard = heardPending;
-            heardPending = null;
-            say(t, MimicChat.Intent.REPLY, heard);
-        }
+        chat.tick(t);
         if (enc.mode() == Mode.MIMIC && phase != Phase.TRANSFORM && phase != Phase.ATTACK && realOneWouldSee()) {
             vanish(false); // never get caught standing next to the real one
             return;
@@ -1358,8 +1321,7 @@ public final class LurkerBrain {
         bestAttackDist = Double.MAX_VALUE;
         attackStall = 0;
         targetWaterTicks = 0;
-        clearBreaking(); // the wall it was clawing toward the last victim: no cracks left, no half-dug block
-        pushTicks = 0;
+        digging.forgetVictim(); // the wall it was clawing toward the last victim: no cracks left, no half-dug block
     }
 
     private void attack(ServerPlayer t, double dist) {
@@ -1474,7 +1436,7 @@ public final class LurkerBrain {
         if (dist < bestAttackDist - 0.5) {
             bestAttackDist = dist;
             attackStall = 0;
-        } else if (breaking == null && !warded && !targetInWater && dist > 3.0) {
+        } else if (!digging.isBreaking() && !warded && !targetInWater && dist > 3.0) {
             attackStall++; // (right next to you it is fighting, not stuck)
         }
         // While you are fighting it (you hit it in the last 90 s) it stands its ground: it does not run off after its
@@ -1524,98 +1486,21 @@ public final class LurkerBrain {
 
     /** Breaks whatever stands between it and you, except protected blocks (deepslate, obsidian, bedrock...). */
     private void dig(ServerPlayer t) {
-        if (!FogLurkerConfig.COMMON.breakBlocks.get() || !ForgeEventFactory.getMobGriefingEvent(level(), mob)) {
-            clearBreaking(); // switched off mid-dig: no cracks left behind
-            return;
-        }
-        ServerLevel level = level();
-        if (breaking != null) {
-            BlockState state = level.getBlockState(breaking);
-            if (state.isAir() || mob.distanceToSqr(Vec3.atCenterOf(breaking)) > 3.5 * 3.5 || !canBreak(breaking)) {
-                level.destroyBlockProgress(mob.getId(), breaking, -1);
-                breaking = null;
-                return;
-            }
-            breakProgress++;
-            mob.getLookControl().setLookAt(Vec3.atCenterOf(breaking));
-            if (breakProgress % 5 == 0) {
-                mob.swing(InteractionHand.MAIN_HAND);
-                level.playSound(null, breaking, state.getSoundType().getHitSound(), SoundSource.HOSTILE, 1.0F, 0.6F);
-            }
-            int stage = Math.min(9, breakProgress * 10 / breakTotal);
-            if (breakProgress == 1 || stage != Math.min(9, (breakProgress - 1) * 10 / breakTotal)) {
-                level.destroyBlockProgress(mob.getId(), breaking, stage); // only when the crack grows (it goes to every player)
-            }
-            if (breakProgress >= breakTotal) {
-                level.destroyBlockProgress(mob.getId(), breaking, -1);
-                level.destroyBlock(breaking, true, mob);
-                breaking = null;
-                pushTicks = 0;
-                attackStall = 0;
-            }
-            return;
-        }
-        // Pressing against something without managing to climb it (a ceiling stops the climb).
-        boolean pushing = mob.horizontalCollision && Math.abs(mob.getDeltaMovement().y) < 0.03;
-        pushTicks = pushing ? pushTicks + 1 : Math.max(0, pushTicks - 1);
-        double dy = t.getY() - mob.getY();
-        double horizontal = Math.sqrt(Mth.square(t.getX() - mob.getX()) + Mth.square(t.getZ() - mob.getZ()));
-        BlockPos feet = mob.blockPosition();
-        BlockPos pick = null;
-        boolean stalled = attackStall > 40 && !mob.isClimbing();
-        if (dy < -1.5 && mob.onGround() && (horizontal < 1.5 || stalled && horizontal < 3)) {
-            pick = solid(feet.below()) ? feet.below() : null;          // you are under it: dig down
-        } else if (dy > 1.5 && !mob.isClimbing() && (horizontal < 1.5 || stalled && horizontal < 3)) {
-            pick = solid(feet.above(2)) ? feet.above(2) : null;        // you are above a ceiling: dig up
-        }
-        if (pick == null && (pushTicks > 20 || stalled)) {
-            Direction dir = Direction.getNearest(t.getX() - mob.getX(), 0, t.getZ() - mob.getZ());
-            BlockPos front = feet.relative(dir);
-            // tunnel two high toward you, or down at an angle if you are below
-            pick = solid(front.above()) ? front.above() : solid(front) ? front
-                    : dy < -1 && solid(front.below()) ? front.below() : null;
-        }
-        if (pick != null && canBreak(pick)) {
-            float hardness = level.getBlockState(pick).getDestroySpeed(level, pick);
-            breaking = pick;
-            breakProgress = 0;
-            int ticks = (int) Mth.clamp(6 + hardness * 6, 6, 60);
-            // Anything past 1 s goes twice as fast: dirt 0.45 s, stone 0.75 s, planks 0.9 s, iron 1.4 s, at most 2 s.
-            breakTotal = ticks > 20 ? 20 + (ticks - 20) / 2 : ticks;
+        if (digging.dig(t, attackStall)) {
+            attackStall = 0; // through: making progress again
         }
     }
 
     private boolean solid(BlockPos pos) {
-        BlockState s = level().getBlockState(pos);
-        return !s.isAir() && !s.getCollisionShape(level(), pos).isEmpty();
-    }
-
-    /** Lava, or water that is part of a body of water (a poured bucket is not a reason to stop digging). */
-    private static boolean blocksDiggingFluid(ServerLevel level, BlockPos pos) {
-        net.minecraft.world.level.material.FluidState fluid = level.getFluidState(pos);
-        return !fluid.isEmpty() && (!fluid.is(net.minecraft.tags.FluidTags.WATER) || SpotFinder.isWaterBodyBlock(level, pos));
+        return digging.solid(pos);
     }
 
     /** Never deepslate/obsidian/bedrock (tag), nothing as hard as obsidian, nothing holding items or data. */
     public boolean canBreak(BlockPos pos) {
-        ServerLevel level = level();
-        BlockState s = level.getBlockState(pos);
-        if (s.isAir() || s.is(ModTags.UNBREAKABLE) || s.getCollisionShape(level, pos).isEmpty() || blocksDiggingFluid(level, pos)) {
-            return false;
-        }
-        for (Direction d : Direction.values()) {
-            if (blocksDiggingFluid(level, pos.relative(d))) {
-                return false; // breaking it would let lava or water pour in on you
-            }
-        }
-        float hardness = s.getDestroySpeed(level, pos);
-        if (hardness < 0 || hardness >= 50.0F || level.getBlockEntity(pos) != null) {
-            return false;
-        }
-        return ForgeHooks.canEntityDestroy(level, pos, mob);
+        return digging.canBreak(pos);
     }
 
-    private FogLurkerSavedData savedData() {
+    FogLurkerSavedData savedData() {
         return FogLurkerSavedData.get(server());
     }
 
@@ -2457,7 +2342,7 @@ public final class LurkerBrain {
             return;
         }
         replies++;
-        heardPending = text;
+        chat.hear(text);
     }
 
     // =================================================================== endings
@@ -2489,9 +2374,7 @@ public final class LurkerBrain {
         if (!screaming && mob.isAttackForm() && mob.onGround() && !SpotFinder.isInWaterBody(mob) && !quietly) {
             // Spotted in its real shape: it does not run. It flops flat on the ground like a pancake.
             VoiceBridge.stop(mob);
-            if (breaking != null) {
-                level.destroyBlockProgress(mob.getId(), breaking, -1);
-            }
+            digging.removeCracks();
             if (fakeMine != null) {
                 level.destroyBlockProgress(mob.getId() + 1_000_000, fakeMine, -1); // no cracks left behind
                 fakeMine = null;
@@ -2508,9 +2391,7 @@ public final class LurkerBrain {
                 12, mob.getBbWidth() / 2, h / 2, mob.getBbWidth() / 2, 0.01);
         mob.playSound(screaming ? ModSounds.SCREAM.get() : ModSounds.VANISH.get(), 1.5F, 0.8F);
         VoiceBridge.stop(mob);
-        if (breaking != null) {
-            level.destroyBlockProgress(mob.getId(), breaking, -1);
-        }
+        digging.removeCracks();
         if (fakeMine != null) {
             level.destroyBlockProgress(mob.getId() + 1_000_000, fakeMine, -1);
         }
@@ -2592,10 +2473,7 @@ public final class LurkerBrain {
 
     /** A line written for one victim is never said to another (it quotes them and uses their name). */
     private void forgetChatForVictimChange() {
-        pendingChat = null;
-        queuedIntent = null;
-        heardPending = null;
-        chatGen++;
+        chat.forgetForVictimChange();
     }
 
     /** Sent away by an admin command: it leaves, but nobody "got away" from it. */
@@ -2659,9 +2537,7 @@ public final class LurkerBrain {
         ended = true;
         Puppets.dismiss(level(), mob);
         VoiceBridge.stop(mob);
-        if (breaking != null) {
-            level().destroyBlockProgress(mob.getId(), breaking, -1);
-        }
+        digging.removeCracks();
         clearFakeMine();
         clearFog();
     }
@@ -3027,74 +2903,43 @@ public final class LurkerBrain {
     private UUID leftId;
     private int leftAt;
 
-    /** A planned line that came while another was still being written; said as soon as that one is out. */
-    @Nullable
-    private MimicChat.Intent queuedIntent;
-
-    /** Bumped when the mask comes off or it switches victim: chat written before that is never sent. */
-    private int chatGen;
-
     private void say(ServerPlayer t, MimicChat.Intent intent, @Nullable String heard) {
-        if (!FogLurkerConfig.COMMON.impersonateInChat.get() || enc.copiedName() == null) {
-            return;
-        }
-        if (chatInFlight || pendingChat != null) {
-            if (heard == null) {
-                queuedIntent = intent; // not lost: said after the current line
-            }
-            return;
-        }
-        chatInFlight = true;
-        int gen = chatGen;
-        MimicChat.Context ctx = new MimicChat.Context(enc.copiedName(), t.getGameProfile().getName(), copiedProfile,
-                woodsDir, woodsHasTrees, mob.level().isNight(), List.copyOf(said));
-        MinecraftServer server = server();
-        // Their words go to Gemini only if the server keeps chat at all (learnChat) and they did not opt out.
-        boolean shareHeard = heard == null
-                || (FogLurkerConfig.COMMON.learnChat.get() && !savedData().profile(t.getUUID()).chatLearningOff);
-        MimicChat.compose(ctx, intent, heard, shareHeard, random).whenComplete((text, err) -> server.execute(() -> {
-            chatInFlight = false;
-            if (err != null || text == null || text.isBlank() || ended || gen != chatGen) {
-                return; // failed, or written for a moment that has passed (it revealed itself or changed victim)
-            }
-            pendingChat = text;
-            // Human typing time.
-            pendingChatAt = age + 10 + Math.min(80, text.length() * 2);
-        }));
+        chat.say(t, intent, heard);
     }
 
-    private void deliverChat(ServerPlayer t) {
-        if (pendingChat == null || age < pendingChatAt) {
-            return;
-        }
-        String text = pendingChat;
-        pendingChat = null;
-        if (!FogLurkerConfig.COMMON.impersonateInChat.get()) {
-            return; // turned off while the line was being written
-        }
-        said.add(text);
-        if (said.size() > 8) {
-            said.remove(0);
-        }
-        ServerPlayer copied = copiedPlayer();
-        Component name = copied != null ? copied.getDisplayName() : Component.literal(enc.copiedName());
-        Component line = Component.translatable("chat.type.text", name, Component.literal(text));
-        if (FogLurkerConfig.COMMON.chatVisibility.get() == FogLurkerConfig.ChatVisibility.EVERYONE) {
-            server().getPlayerList().broadcastSystemMessage(line, false);
-        } else {
-            t.sendSystemMessage(line);
-        }
-        // With a copy of their voice, it often says it out loud too, as if they had said it in voice chat.
-        UUID voice = enc.copiedId();
-        if (voice != null && VoiceClone.has(voice) && random.nextFloat() < 0.6F
-                && mob.distanceToSqr(t) < Math.pow(FogLurkerConfig.COMMON.voiceDistance.get(), 2)
-                && VoiceClone.say(mob, voice, text, AudioFx.Style.NATURAL)) {
-            nextVoiceAt = age + 200 + random.nextInt(240);
-        }
-        // Remembered as context for the next line, unless the copied player keeps their chat out of it.
-        PlayerBehaviorProfile copiedProf = enc.copiedId() == null ? null : savedData().profileOrNull(enc.copiedId());
-        if (FogLurkerConfig.COMMON.learnChat.get() && (copiedProf == null || !copiedProf.chatLearningOff)) {
-            RecentChat.add(enc.copiedName(), text);
-        }
+    // ---- for LurkerChat (and the other parts of the brain)
+
+    MinecraftServer server() {
+        return level().getServer();
+    }
+
+    FogLurkerEntity mob() {
+        return mob;
+    }
+
+    RandomSource random() {
+        return random;
+    }
+
+    int age() {
+        return age;
+    }
+
+    @Nullable
+    PlayerBehaviorProfile copiedProfile() {
+        return copiedProfile;
+    }
+
+    String woodsDir() {
+        return woodsDir;
+    }
+
+    boolean woodsHasTrees() {
+        return woodsHasTrees;
+    }
+
+    /** It just spoke out loud: the next spoken line waits a while. */
+    void voiceUsed() {
+        nextVoiceAt = age + 200 + random.nextInt(240);
     }
 }
