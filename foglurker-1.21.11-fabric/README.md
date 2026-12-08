@@ -1,9 +1,29 @@
-# Fog Lurker for Minecraft 1.21.11 (Fabric) — 2.4.0
+# Fog Lurker for Minecraft 1.21.11 (Fabric) — 2.4.1
 
 The whole Fog Lurker mod (the same one as the Forge 1.20.1 version in the folder above, public line), ported to
 **Fabric** and **Minecraft 1.21.11**: the creature and its disguises, the fog and mist, hauntings, sleep paralysis,
 the night meeting, the Protector of the Fog, learning, the copied chat (with an optional Gemini key) and the
 opt-in voice snippets. Every command and config option works the same; see the main README for what it all does.
+
+## New in 2.4.1 (same as Forge 2.4.1)
+
+- **Players are told what it does with chat**: once per world, the first time they join, with a clickable
+  `/fglurk chatlearning off`. Server owners can turn the notice off (`showChatNoticeOnJoin`).
+- **Clearer voice terms**: the snippets are encrypted on disk, but the server owner can still open them; they are
+  deleted on opt-out or after 30 days away. For voice cloning, the 18+ is self-declared. `/fglurk optin` now shows the
+  terms and opts you in only when you click **[YES]**.
+- **`/foglurker debugeverything` is a dev tool**: it only exists with `dev.debugCommand = true` (off by default), for ops.
+- **New config options** (all keep today's behaviour): `alwaysFog` and `alwaysFogStrength` (the light fog for worlds
+  without their own `/foglurker fog` setting), `coverSearchRadius`, `showChatNoticeOnJoin`, `dev.debugCommand`.
+- **A rare Ascension From The Fog template drop** when you kill it: 0.5% on Very Easy up to 3% on Deathwish.
+- **Fewer clashes with other mods**: the Armour of the Fog protection change no longer takes over the call other mods
+  change too, and if another mod changes the anvil or village generation, those two small features switch off with a
+  warning in the log instead of stopping the game from loading.
+- **Fixes**: a dropped connection to Gemini is tried once more; the big one outside the lookout tower always stands
+  clear of its walls; everything it keeps in memory for a world is cleared when the server stops (the tower timers
+  were not); its search for cover is spread over a few ticks.
+- **Fog wells and destroyed towers look for flatter ground**: on a slope one could stand a few blocks above the land on
+  one side. The ground just round them now counts too, so they are a little rarer in hilly country.
 
 ## New in 2.4.0 (same as Forge 2.4.0)
 
@@ -184,7 +204,7 @@ opt-in voice snippets. Every command and config option works the same; see the m
 ## Installing
 
 1. Install **Fabric Loader 0.20.1 or newer** for Minecraft **1.21.11** (in Prism Launcher: a 1.21.11 instance with Fabric).
-2. Put **Fabric API** (0.141 or newer for 1.21.11) and `FogLurker-2.4.0-Fabric-1.21.11.jar` in `mods/`, on the server and
+2. Put **Fabric API** (0.141 or newer for 1.21.11) and `FogLurker-2.4.1-Fabric-1.21.11.jar` in `mods/`, on the server and
    every client.
 3. Optional, for voices: **Simple Voice Chat** (Fabric, 1.21.11) on the server and every client.
 
@@ -205,7 +225,7 @@ The config files are the same as on Forge: `config/foglurker-common.toml` and `c
 Gradle runs on **Java 25** (Fabric Loom needs it); the mod is built for Java 21.
 
 ```bash
-./gradlew build               # -> build/libs/FogLurker-2.4.0-Fabric-1.21.11.jar
-./gradlew runGametest         # all 53 in-game tests on a game-test server (build/gametest/junit.xml)
+./gradlew build               # -> build/libs/FogLurker-2.4.1-Fabric-1.21.11.jar
+./gradlew runGametest         # all 89 in-game tests on a game-test server (build/gametest/junit.xml)
 ./gradlew runClient -Pshowcase   # dev check: makes a world, runs the commands, saves screenshots
 ```
