@@ -396,7 +396,7 @@ Minecraft commands use spaces, so `foglurker→spawn` is typed `/foglurker spawn
 | `/foglurker-macarena [loops]` | cheats / op | The Fog Lurker appears in front of you and does the Macarena (default 3 loops, max 20), then vanishes. Harmless and invulnerable, never counts as a hunt. Also `/foglurker macarena` |
 | `/foglurker debugeverything` | op / host | **Temporary.** Checks everything on the server *and* in your game, and lists what passed and failed in chat (see below) |
 | `/flurk voicesnippets terms` | everyone | Shows the voice snippet terms with **[YES] [NO]** buttons |
-| `/fglurk optin` | everyone | Opt in to voice snippets |
+| `/fglurk optin` | everyone | Shows the voice snippet terms with **[YES] [NO]**; you are opted in only after clicking **[YES]** |
 | `/fglurk optout` | everyone | Opt out **and delete every stored snippet** |
 | `/fglurk voicesnippets status` | everyone | Whether you are opted in and how many snippets exist |
 | `/afk` (or `/AFK`) | everyone | Go AFK now: it leaves you alone until you move or look around. Again to come back. Not while it is hunting you |
@@ -421,11 +421,15 @@ It runs dozens of checks and lists each one in chat with ✔ or ✘. It also pla
 
 **Removing it before release:** delete `src/main/java/com/foglurker/debug/`, `network/DebugPacket.java` and `client/ClientDebug.java`, the single `d.register(...)` line marked `TEMPORARY` in `command/FogLurkerCommands.java`, and the five-line `CHANNEL.messageBuilder(DebugPacket...)` block marked `TEMPORARY` in `network/ModNetwork.java`. The fog-event counters in `client/ClientEffects.java` only feed this command and can go too.
 
+## Chat: what players are told
+
+The first time a player joins a world (once per player per world), they are told in plain words what the mod does with chat: it remembers what they type to copy how they write (`learnChat`), it can post fake chat messages and fake "joined the game" lines under their name or a friend's (`impersonateInChat`), and, when the server has a Gemini key, their recent chat lines are sent to Google to write those messages. The message has a clickable **`/fglurk chatlearning off`**, which stops it learning from their chat and forgets what it kept. Fake messages under player names can only be switched off by the server owner (`impersonateInChat = false`). Server owners can turn the notice off with `showChatNoticeOnJoin = false`.
+
 ## Voice snippets (opt-in)
 
-Nobody is ever recorded without opting in. `/flurk voicesnippets terms` shows exactly:
+Nobody is ever recorded without opting in. `/flurk voicesnippets terms` (and `/fglurk optin`, which shows the same terms and the same buttons: nothing is recorded until you click **[YES]**) shows exactly:
 
-> by agreeing to these terms you allow for the mod to make small snippets of your voice and store it in a secure folder in your account/server settings
+> If you agree, the mod records short snippets of your voice from voice chat so the Fog Lurker can play them back in this world. The snippets are kept on this server, encrypted on disk, but the server owner can still open and listen to them (the key is kept on the same server). They are deleted when you opt out (/fglurk optout) or after 30 days without you playing here.
 
 - **YES:** *great! you have now opted in use the command `/fglurk optout` to cancel it NOTE: this will delete all your voice snippets that have been stored*
 - **NO:** *we are sad that you chose this if you want to opt in then use `/fglurk optin`*
@@ -446,7 +450,7 @@ On top of voice snippets, a player can let it make a **synthetic copy of their v
 - `/fglurk ADVANCED terms` shows the terms. Click **[ACCEPT]** (`/fglurk ADVANCED accept-terms`), then **[RECORD]** (`/fglurk ADVANCED record`), and read Google's consent sentence aloud in voice chat, word for word:
   > I am the owner of this voice and I consent to Google using this voice to create a synthetic voice model.
 
-  then talk normally for about 15 seconds. Google checks that both recordings are the same adult person reading that sentence, and refuses otherwise. **Only agree if you are 18 or older and it is your own voice.**
+  then talk normally for about 15 seconds. Google checks that both recordings are the same adult person reading that sentence, and refuses otherwise. **Only agree if you are 18 or older and it is your own voice.** (The age is self-declared: nobody checks it.)
 - Only then are the two recordings sent to Google (24 kHz WAV, nothing that names you), once. They are not kept on the server. What is kept is the id of the voice Google made, encrypted.
 - `/fglurk ADVANCED disable` (or `/fglurk optout`) deletes the voice copy here and at Google and withdraws the accepted terms. If Google cannot be reached right then, the delete is retried until it works. `/fglurk ADVANCED enable` starts it again (the terms first if needed, then a new recording).
 - `/fglurk ADVANCED status` shows whether it is on, whether you accepted the terms, and where your voice copy is.
@@ -522,6 +526,7 @@ What it learns about play style (movement habits, recent chat lines, your dog's 
 | `chatVisibility` | `TARGET_ONLY` | `EVERYONE` lets the impersonated player see their own fake messages too |
 | `learnChat` | true | Remember recent chat lines to copy typing style (players can opt out with `/fglurk chatlearning off`). Off: nothing players type is kept or sent to Gemini |
 | `impersonateInChat` | true | Let it send fake chat as a player (the mimic's lines and the "friend who is not online" haunting). Off: it still copies skins, voices and movement |
+| `showChatNoticeOnJoin` | true | Tell each player once per world, on first join, what it does with chat (copies how they type, fake chat and fake "joined the game" lines under their name, and with a Gemini key sends recent chat lines to Google), with a clickable `/fglurk chatlearning off`. Not shown while `learnChat` and `impersonateInChat` are both off |
 | `bellCooldownMinutes` | 15 | After a bell drives it off a player, bells do not work against it for that player for this long (0 = bells always work) |
 | `escapeEscalation` | true | Each escape makes the next appearance 10% more likely to attack (up to +30%); a bite resets it |
 | `maxConcurrent` | 2 | How many players it can hunt at the same time on a server |

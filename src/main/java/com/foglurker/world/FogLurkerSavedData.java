@@ -43,6 +43,8 @@ public final class FogLurkerSavedData extends SavedData {
     private final Map<UUID, PlayerBehaviorProfile> profiles = new HashMap<>();
     private EntityBehaviorStats entityStats = new EntityBehaviorStats();
     private final Set<UUID> voiceNoticeShown = new HashSet<>();
+    /** Players told, once, what it does with chat (copying how they type, fake chat under their name, Gemini). */
+    private final Set<UUID> chatNoticeShown = new HashSet<>();
 
     public static FogLurkerSavedData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FogLurkerSavedData::load, FogLurkerSavedData::new, NAME);
@@ -236,6 +238,15 @@ public final class FogLurkerSavedData extends SavedData {
         return added;
     }
 
+    /** @return true the first time it is called for this player. */
+    public boolean markChatNoticeShown(UUID id) {
+        boolean added = chatNoticeShown.add(id);
+        if (added) {
+            setDirty();
+        }
+        return added;
+    }
+
     @Override
     public CompoundTag save(CompoundTag tag) {
         boolean keepChat;
@@ -293,6 +304,11 @@ public final class FogLurkerSavedData extends SavedData {
             notice.add(NbtUtils.createUUID(id));
         }
         tag.put("voiceNotice", notice);
+        ListTag chatNotice = new ListTag();
+        for (UUID id : chatNoticeShown) {
+            chatNotice.add(NbtUtils.createUUID(id));
+        }
+        tag.put("chatNotice", chatNotice);
         tag.put("timers", com.foglurker.brain.LurkerDirector.saveTimers());
         return tag;
     }
@@ -331,6 +347,13 @@ public final class FogLurkerSavedData extends SavedData {
                 d.voiceNoticeShown.add(NbtUtils.loadUUID(t));
             } catch (RuntimeException damaged) {
                 // a damaged entry: at worst that player sees the notice once more
+            }
+        }
+        for (Tag t : tag.getList("chatNotice", Tag.TAG_INT_ARRAY)) {
+            try {
+                d.chatNoticeShown.add(NbtUtils.loadUUID(t));
+            } catch (RuntimeException damaged) {
+                // the same: at worst they are told once more
             }
         }
         com.foglurker.brain.LurkerDirector.loadTimers(tag.getCompound("timers"));

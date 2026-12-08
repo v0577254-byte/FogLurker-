@@ -1970,6 +1970,46 @@ public final class FogLurkerGameTests {
         return n;
     }
 
+    // ------------------------------------------------------------------ privacy and consent
+
+    @GameTest(template = "empty", batch = "privacy", timeoutTicks = 100)
+    public static void playersAreToldAboutChatAndOptInNeedsYes(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 24);
+            MinecraftServer server = h.getLevel().getServer();
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            // The chat notice says what it does, offers the opt-out as a click, and is shown once per player per world.
+            String all = com.foglurker.world.PlayerEvents.chatNoticeLines(true, true, true).stream()
+                    .map(net.minecraft.network.chat.Component::getString).reduce("", String::concat);
+            check(all.contains("copy how you write") && all.contains("joined the game") && all.contains("Google")
+                    && all.contains("/fglurk chatlearning off"), "the notice says it all: " + all);
+            boolean clickable = com.foglurker.world.PlayerEvents.chatNoticeLines(true, false, false).stream().anyMatch(c ->
+                    c.toFlatList().stream().anyMatch(part -> part.getStyle().getClickEvent() != null
+                            && part.getStyle().getClickEvent().getValue().equals("/fglurk chatlearning off")));
+            check(clickable, "the opt-out can be clicked");
+            check(!com.foglurker.world.PlayerEvents.chatNoticeLines(false, true, true).stream()
+                    .map(net.minecraft.network.chat.Component::getString).reduce("", String::concat).contains("Google"),
+                    "without chat learning nothing goes to Google, and it does not say it does");
+            FogLurkerSavedData data = FogLurkerSavedData.get(server);
+            com.foglurker.world.PlayerEvents.chatNotice(p);
+            check(!data.markChatNoticeShown(p.getUUID()), "after it was shown it is marked as shown");
+            // The voice terms are honest about who can listen, and when the clips go.
+            check(com.foglurker.voice.VoiceConsent.TERMS.contains("server owner can still open")
+                    && com.foglurker.voice.VoiceConsent.TERMS.contains("30 days")
+                    && com.foglurker.voice.VoiceConsent.TERMS.contains("encrypted"), "honest voice terms");
+            check(com.foglurker.voice.VoiceClone.TERMS.contains("you confirm it yourself"), "the age is self-declared");
+            // /fglurk optin shows the terms: nobody is opted in until they click [YES].
+            server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "fglurk optin");
+            check(!VoiceConsent.isOptedIn(p.getUUID()), "/fglurk optin alone must not opt anyone in");
+            server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "flurk voicesnippets terms accept");
+            check(VoiceConsent.isOptedIn(p.getUUID()), "clicking [YES] opts in");
+            VoiceConsent.optOut(p.getUUID());
+            check(!VoiceConsent.isOptedIn(p.getUUID()), "and opting out works");
+            h.succeed();
+        });
+    }
+
     // ------------------------------------------------------------------ groups
 
     @GameTest(template = "empty", batch = "group", timeoutTicks = 200)

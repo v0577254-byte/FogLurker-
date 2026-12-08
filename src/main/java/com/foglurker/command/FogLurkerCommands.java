@@ -1151,11 +1151,15 @@ public final class FogLurkerCommands {
         return 1;
     }
 
+    /** /fglurk optin: the same as the terms command. It shows the terms and opts in only when they click [YES]. */
     private static int optIn(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer p = ctx.getSource().getPlayerOrException();
-        p.sendSystemMessage(PREFIX.copy().append(Component.literal("By opting in you agree to the terms: ")
-                .withStyle(ChatFormatting.GRAY)).append(Component.literal(VoiceConsent.TERMS).withStyle(ChatFormatting.WHITE)));
-        return acceptTerms(ctx);
+        if (VoiceConsent.isOptedIn(p.getUUID())) {
+            p.sendSystemMessage(PREFIX.copy().append(Component.literal("You are already opted in. Opt out (and delete your snippets) with ")
+                    .withStyle(ChatFormatting.GRAY)).append(suggest("/fglurk optout")));
+            return 1;
+        }
+        return showTerms(ctx);
     }
 
     private static int optOut(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {

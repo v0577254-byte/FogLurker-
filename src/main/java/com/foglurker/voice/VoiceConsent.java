@@ -21,7 +21,10 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class VoiceConsent {
     public static final String TERMS =
-            "by agreeing to these terms you allow for the mod to make small snippets of your voice and store it in a secure folder in your account/server settings";
+"If you agree, the mod records short snippets of your voice from voice chat so the Fog Lurker can play them back "
+            + "in this world. The snippets are kept on this server, encrypted on disk, but the server owner can still open "
+            + "and listen to them (the key is kept on the same server). They are deleted when you opt out (/fglurk optout) "
+            + "or after 30 days without you playing here.";
 
     private static final Set<UUID> OPTED_IN = ConcurrentHashMap.newKeySet();
     /** When each opted-in player was last online (epoch millis). Snippets expire 30 days after. */
