@@ -189,7 +189,12 @@ public final class SleepParalysis {
         THIS_SLEEP.remove(p.getUUID());
     }
 
-    public static void onServerStopped() {
+    static {
+        com.foglurker.world.ServerStateReset.register("SleepParalysis", SleepParalysis::resetState);
+    }
+
+    /** Clears what this keeps for a running world (run by ServerStateReset when the server stops). */
+    private static void resetState() {
         THIS_SLEEP.clear();
         FORCED_WORDS.clear();
         CALM_UNTIL.clear();

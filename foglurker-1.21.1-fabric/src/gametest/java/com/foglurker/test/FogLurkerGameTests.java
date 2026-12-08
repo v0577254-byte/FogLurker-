@@ -605,9 +605,31 @@ public final class FogLurkerGameTests implements FabricGameTest {
             check(l != null, "no spawn");
             check(l.getPathfindingMalus(net.minecraft.world.level.pathfinder.PathType.WATER) < 0,
                     "the crawler must refuse to path through water");
-            // The debug command runs end to end next to real water (results go to the server log).
-            level.getServer().getCommands().getDispatcher().execute("foglurker debugeverything",
-                    p.createCommandSourceStack().withPermission(4));
+            // The debug command (a dev tool): not there unless the config turns it on...
+            boolean refused = false;
+            try {
+                level.getServer().getCommands().getDispatcher().execute("foglurker debugeverything",
+                        p.createCommandSourceStack().withPermission(4));
+            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException expected) {
+                refused = true;
+            }
+            check(refused, "/foglurker debugeverything must not exist while dev.debugCommand is off");
+            // ...and then it runs end to end next to real water (results go to the server log), for ops only.
+            com.foglurker.config.FogLurkerConfig.COMMON.debugCommand.set(true);
+            try {
+                boolean notForPlayers = false;
+                try {
+                    level.getServer().getCommands().getDispatcher().execute("foglurker debugeverything",
+                            p.createCommandSourceStack().withPermission(0));
+                } catch (com.mojang.brigadier.exceptions.CommandSyntaxException expected) {
+                    notForPlayers = true;
+                }
+                check(notForPlayers, "debugeverything is for ops only");
+                level.getServer().getCommands().getDispatcher().execute("foglurker debugeverything",
+                        p.createCommandSourceStack().withPermission(4));
+            } finally {
+                com.foglurker.config.FogLurkerConfig.COMMON.debugCommand.set(false);
+            }
             l.teleportTo(pool.getX() + 0.5, pool.getY(), pool.getZ() + 0.5);
             // Thrown in the water, the attacking form is driven away within a few seconds.
             h.succeedWhen(() -> check(l.isRemoved(), "the crawler is still in the water ("
@@ -623,6 +645,23 @@ public final class FogLurkerGameTests implements FabricGameTest {
                     + com.foglurker.config.FogLurkerConfig.COMMON.spawnRollMinutes.get());
             check(com.foglurker.config.FogLurkerConfig.COMMON.configRevision.get() >= 1, "the config should be marked as updated");
             check(LurkerDirector.rollInterval() == 10 * 60 * 20, "roll interval in ticks");
+            // The always-there fog: a world with no setting of its own takes the config's default (by default, the mode's).
+            var cfg = com.foglurker.config.FogLurkerConfig.COMMON;
+            check(cfg.alwaysFog.get() && cfg.alwaysFogStrength.get() == -1, "the fog defaults are unchanged (on, follow the mode)");
+            check(FogLurkerSavedData.defaultFog(LurkerDifficulty.HARD) == LurkerDifficulty.HARD.alwaysFog(), "by default it follows the mode");
+            try {
+                cfg.alwaysFogStrength.set(30);
+                check(FogLurkerSavedData.defaultFog(LurkerDifficulty.HARD) == 30, "the config's strength wins over the mode");
+                FogLurkerSavedData fogWorld = new FogLurkerSavedData();
+                check(fogWorld.alwaysFog() == 30, "a world with no setting of its own uses it");
+                fogWorld.setAlwaysFog(70);
+                check(fogWorld.alwaysFog() == 70, "a world's own /foglurker fog still wins");
+                cfg.alwaysFog.set(false);
+                check(FogLurkerSavedData.defaultFog(LurkerDifficulty.HARD) == 0, "alwaysFog off: no fog by default");
+            } finally {
+                cfg.alwaysFogStrength.set(-1);
+                cfg.alwaysFog.set(true);
+            }
             FogLurkerSavedData d = new FogLurkerSavedData();
             check(!d.rollSpawn(0.9, 0.5), "a 0.9 roll on a 50/50 must not spawn");
             check(d.nextIsGuaranteed(), "after a miss the next roll is guaranteed");
@@ -867,6 +906,21 @@ public final class FogLurkerGameTests implements FabricGameTest {
                 }
             }
             check(dw[0] == 0.75F && dw[1] == 0.75F, "Deathwish fog and teeth should be at the 75% maximum");
+            // The Ascension template: a rare drop (half the Ingot's chance), the way to it without finding a structure.
+            for (LurkerDifficulty d : LurkerDifficulty.values()) {
+                float[] c = com.foglurker.entity.LurkerLoot.chances(d);
+                check(c.length == 5 && c[4] > 0 && Math.abs(c[4] - c[3] / 2) < 1e-6, d + ": the template is half as likely as the ingot");
+            }
+            int templates = 0;
+            RandomSource tr = RandomSource.create(99);
+            for (int i = 0; i < 4000; i++) {
+                for (ItemStack s : com.foglurker.entity.LurkerLoot.roll(LurkerDifficulty.DEATHWISH, true, tr)) {
+                    if (s.is(com.foglurker.registry.ModItems.ASCENSION_FROM_THE_FOG_SMITHING_TEMPLATE.get())) {
+                        templates++;
+                    }
+                }
+            }
+            check(templates > 60 && templates < 200, "about 3% of Deathwish kills drop the template, got " + templates + "/4000");
             h.succeed();
         });
     }
@@ -1934,12 +1988,16 @@ public final class FogLurkerGameTests implements FabricGameTest {
             // outside (no sky beyond it), so nothing looks in through it.
             net.minecraft.core.BlockPos glass = h.absolutePos(new net.minecraft.core.BlockPos(5, 2, 5));
             level.setBlockAndUpdate(glass, net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState());
-            try {
-                check(com.foglurker.brain.Omens.windowsNear(level, glass).isEmpty(), "no sky outside it: not a window to look in through");
-            } finally {
-                level.setBlockAndUpdate(glass, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
-            }
-            h.succeed();
+            // "Can it see the sky" goes by the sky light, which the light engine works out a little later: let it catch
+            // up with the room just carved before looking (in the same tick the old light can still say "sky").
+            h.runAfterDelay(20, () -> logged(h, () -> {
+                try {
+                    check(com.foglurker.brain.Omens.windowsNear(level, glass).isEmpty(), "no sky outside it: not a window to look in through");
+                } finally {
+                    level.setBlockAndUpdate(glass, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                }
+                h.succeed();
+            }));
         });
     }
 
@@ -1985,6 +2043,107 @@ public final class FogLurkerGameTests implements FabricGameTest {
             }
         }
         return n;
+    }
+
+    // ------------------------------------------------------------------ privacy and consent
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "privacy", timeoutTicks = 100)
+    public void playersAreToldAboutChatAndOptInNeedsYes(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 24);
+            MinecraftServer server = h.getLevel().getServer();
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            // The chat notice says what it does, offers the opt-out as a click, and is shown once per player per world.
+            String all = com.foglurker.world.PlayerEvents.chatNoticeLines(true, true, true).stream()
+                    .map(net.minecraft.network.chat.Component::getString).reduce("", String::concat);
+            check(all.contains("copy how you write") && all.contains("joined the game") && all.contains("Google")
+                    && all.contains("/fglurk chatlearning off"), "the notice says it all: " + all);
+            boolean clickable = com.foglurker.world.PlayerEvents.chatNoticeLines(true, false, false).stream().anyMatch(c ->
+                    c.toFlatList().stream().anyMatch(part -> part.getStyle().getClickEvent() != null
+                            && part.getStyle().getClickEvent().getValue().equals("/fglurk chatlearning off")));
+            check(clickable, "the opt-out can be clicked");
+            check(!com.foglurker.world.PlayerEvents.chatNoticeLines(false, true, true).stream()
+                    .map(net.minecraft.network.chat.Component::getString).reduce("", String::concat).contains("Google"),
+                    "without chat learning nothing goes to Google, and it does not say it does");
+            FogLurkerSavedData data = FogLurkerSavedData.get(server);
+            com.foglurker.world.PlayerEvents.chatNotice(p);
+            check(!data.markChatNoticeShown(p.getUUID()), "after it was shown it is marked as shown");
+            // The voice terms are honest about who can listen, and when the clips go.
+            check(com.foglurker.voice.VoiceConsent.TERMS.contains("server owner can still open")
+                    && com.foglurker.voice.VoiceConsent.TERMS.contains("30 days")
+                    && com.foglurker.voice.VoiceConsent.TERMS.contains("encrypted"), "honest voice terms");
+            check(com.foglurker.voice.VoiceClone.TERMS.contains("you confirm it yourself"), "the age is self-declared");
+            // /fglurk optin shows the terms: nobody is opted in until they click [YES].
+            server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "fglurk optin");
+            check(!VoiceConsent.isOptedIn(p.getUUID()), "/fglurk optin alone must not opt anyone in");
+            server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "flurk voicesnippets terms accept");
+            check(VoiceConsent.isOptedIn(p.getUUID()), "clicking [YES] opts in");
+            VoiceConsent.optOut(p.getUUID());
+            check(!VoiceConsent.isOptedIn(p.getUUID()), "and opting out works");
+            // Once someone's snippets expire (30 days away) their counter is dropped, and nothing older can match again.
+            UUID away = UUID.randomUUID();
+            long now = System.currentTimeMillis();
+            check(VoiceConsent.optIn(away), "opt in");
+            VoiceConsent.optOut(away);
+            VoiceConsent.optIn(away);
+            VoiceConsent.touch(away, now - 40L * 24 * 60 * 60 * 1000);
+            long before = VoiceConsent.generation(away);
+            check(VoiceConsent.hasGenerationEntry(away), "an opt-out leaves a counter while it may be needed");
+            check(VoiceConsent.expireStale(now, 30L * 24 * 60 * 60 * 1000) >= 1 && !VoiceConsent.isOptedIn(away), "expired after 30 days");
+            check(!VoiceConsent.hasGenerationEntry(away), "the expired player's counter is dropped");
+            check(VoiceConsent.generation(away) != before, "and a recording from before can never match again");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "mixins", timeoutTicks = 40)
+    public void theOptionalMixinsGoInAndAreChecked(GameTestHelper h) {
+        logged(h, () -> {
+            // Loading the classes applies their mixins; the plugin then reports which optional handlers went in.
+            Class.forName("net.minecraft.world.inventory.AnvilMenu");
+            Class.forName("net.minecraft.world.level.levelgen.structure.Structure");
+            var plugin = com.foglurker.mixinsupport.FogLurkerMixinPlugin.class;
+            check(com.foglurker.mixinsupport.FogLurkerMixinPlugin.MISSING.isEmpty(),
+                    "an optional mixin did not go in: " + com.foglurker.mixinsupport.FogLurkerMixinPlugin.MISSING);
+            check(com.foglurker.mixinsupport.FogLurkerMixinPlugin.APPLIED.containsAll(java.util.List.of("foglurker$checkVillageWells",
+                    "foglurker$finishFourthIngot")),
+                    "the plugin should see every optional mixin go in, saw " + com.foglurker.mixinsupport.FogLurkerMixinPlugin.APPLIED
+                            + " (" + plugin.getSimpleName() + ")");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "reset", timeoutTicks = 40)
+    public void everyStatefulClassRegistersItsReset(GameTestHelper h) {
+        logged(h, () -> {
+            // Each class registers when it is first loaded (one never loaded holds nothing): load them all first.
+            List<String> classes = List.of("brain.LurkerDirector", "world.UnderTheBed", "world.AfkTracker", "world.SleepParalysis",
+                    "learning.BehaviorTracker", "brain.Hauntings", "brain.Omens", "learning.RecentChat", "learning.ChatMemory",
+                    "voice.VoiceClone", "voice.VoiceConsent", "world.CameraModes");
+            for (String c : classes) {
+                try {
+                    Class.forName("com.foglurker." + c, true, FogLurkerGameTests.class.getClassLoader());
+                } catch (ClassNotFoundException e) {
+                    throw new GameTestAssertException("no class " + c);
+                }
+            }
+            List<String> owners = com.foglurker.world.ServerStateReset.owners();
+            for (String c : classes) {
+                String simple = c.substring(c.indexOf('.') + 1);
+                check(owners.contains(simple), simple + " keeps world state but does not clear it when the server stops: " + owners);
+                check(owners.indexOf(simple) == owners.lastIndexOf(simple), simple + " registered twice");
+            }
+            // And a reset really clears it (its own batch: nothing else is running while everything is cleared).
+            ServerPlayer p = player(h, 1.5, 1.5);
+            com.foglurker.world.CameraModes.set(p.getUUID(), false);
+            com.foglurker.learning.RecentChat.add("Steve", "is anyone there");
+            com.foglurker.world.ServerStateReset.resetAll();
+            LurkerDirector.naturalSpawnsPaused = true; // (the reset turned it back on; the other tests want it off)
+            check(com.foglurker.world.CameraModes.firstPerson(p), "the view each player is in should be forgotten");
+            check(com.foglurker.learning.RecentChat.last(16).isEmpty(), "the recent chat should be forgotten");
+            h.succeed();
+        });
     }
 
     // ------------------------------------------------------------------ groups
@@ -2089,8 +2248,11 @@ public final class FogLurkerGameTests implements FabricGameTest {
 
     private static void geminiScenarios() throws Exception {
         List<SeenRequest> seen = java.util.Collections.synchronizedList(new ArrayList<>());
+        java.util.concurrent.atomic.AtomicInteger dropped = new java.util.concurrent.atomic.AtomicInteger();
+        // Bound to 127.0.0.1, the address the client is given (the "loopback address" is ::1 on machines that prefer
+        // IPv6, such as GitHub's: the client was then refused, which Java reports as a ClosedChannelException).
         com.sun.net.httpserver.HttpServer server = com.sun.net.httpserver.HttpServer.create(
-                new java.net.InetSocketAddress(java.net.InetAddress.getLoopbackAddress(), 0), 0);
+                new java.net.InetSocketAddress("127.0.0.1", 0), 0);
         server.setExecutor(java.util.concurrent.Executors.newCachedThreadPool(r -> {
             Thread t = new Thread(r, "FakeGemini");
             t.setDaemon(true);
@@ -2105,7 +2267,12 @@ public final class FogLurkerGameTests implements FabricGameTest {
             }
             int status = 200;
             String reply;
+            if (model.equals("dropper") && dropped.getAndIncrement() == 0) {
+                ex.close(); // hang up without an answer, like a kept-alive connection the other end already closed
+                return;
+            }
             switch (model) {
+                case "dropper" -> reply = "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"ok\"}]}}]}";
                 case "gone", "gone2" -> {
                     status = 404;
                     reply = "{\"error\":{\"code\":404,\"message\":\"models/gone is not found\",\"status\":\"NOT_FOUND\"}}";
@@ -2206,6 +2373,12 @@ public final class FogLurkerGameTests implements FabricGameTest {
                         "unexpected request body " + q.body());
                 check(!q.body().contains(key), "the key leaked into the request body");
             }
+
+            // A connection dropped before any answer: sent once more, not given up on.
+            seen.clear();
+            var again = gem(List.of("dropper"), key);
+            check(again.text().orElse("").equals("ok") && dropped.get() == 2,
+                    "a dropped connection should be retried once, gave " + again + " after " + dropped.get() + " tries");
 
             // A model that must think: retried once without the budget, and remembered.
             seen.clear();
@@ -3390,6 +3563,15 @@ public final class FogLurkerGameTests implements FabricGameTest {
             Vec3 cover = com.foglurker.brain.SpotFinder.findCover(level, rel(h, 20, 0, 1), p.position(), 14, 20);
             check(cover != null && cover.distanceTo(Vec3.atBottomCenterOf(rel(h, 26, 0, 0))) < 4,
                     "it should find the tall grass to hide in, found " + cover);
+            // The creature's own search, spread over ticks: a few rows a tick, the same answer.
+            var spread = new com.foglurker.brain.SpotFinder.CoverSearch(rel(h, 20, 0, 1), p.position(), 14, 20);
+            int ticks = 0;
+            while (!spread.step(level, com.foglurker.brain.SpotFinder.CoverSearch.ROWS_PER_TICK)) {
+                ticks++;
+                check(spread.result() == null, "no answer before the search is done");
+            }
+            check(ticks + 1 == 5 && cover.equals(spread.result()),
+                    "spread over 5 ticks with the same answer: " + (ticks + 1) + " ticks, " + spread.result());
 
             h.runAfterDelay(80, () -> logged(h, () -> {
                 d.execute("foglurker force hide", op);

@@ -108,7 +108,12 @@ public final class UnderTheBed {
         THIS_SLEEP.remove(p.getUUID());
     }
 
-    public static void onServerStopped() {
+    static {
+        com.foglurker.world.ServerStateReset.register("UnderTheBed", UnderTheBed::resetState);
+    }
+
+    /** Clears what this keeps for a running world (run by ServerStateReset when the server stops). */
+    private static void resetState() {
         THIS_SLEEP.clear();
     }
 }

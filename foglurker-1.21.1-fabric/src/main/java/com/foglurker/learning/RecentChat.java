@@ -9,6 +9,10 @@ import java.util.List;
 public final class RecentChat {
     private static final int MAX = 16;
     private static final Deque<String> LINES = new ArrayDeque<>();
+    static {
+        com.foglurker.world.ServerStateReset.register("RecentChat", RecentChat::clear);
+    }
+
 
     private RecentChat() {
     }

@@ -29,11 +29,15 @@ public final class BehaviorTracker {
     private static final int WINDOW_TICKS = 1200;
     private static final Map<UUID, Window> WINDOWS = new HashMap<>();
 
-    public static void onServerStopped() {
+    static {
+        com.foglurker.world.ServerStateReset.register("BehaviorTracker", BehaviorTracker::resetState);
+    }
+
+    /** Clears what this keeps for a running world (run by ServerStateReset when the server stops). */
+    private static void resetState() {
         WINDOWS.clear();
         CLICKED.clear();
         WATCHED.clear(); // mob ids and positions from this world mean nothing in the next one
-        ChatMemory.reset();
     }
     private static final Map<UUID, Watch> WATCHED = new HashMap<>();
 

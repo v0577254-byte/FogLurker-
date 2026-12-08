@@ -3,6 +3,7 @@
   "minVersion": "0.8",
   "package": "com.foglurker.mixin",
   "compatibilityLevel": "JAVA_21",
+  "plugin": "com.foglurker.mixinsupport.FogLurkerMixinPlugin",
   "mixins": [
     "AnvilMenuMixin",
     "BlockItemMixin",

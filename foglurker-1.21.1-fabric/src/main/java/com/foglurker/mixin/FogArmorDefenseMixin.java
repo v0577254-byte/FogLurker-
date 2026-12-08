@@ -8,7 +8,8 @@ import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -23,17 +24,32 @@ public abstract class FogArmorDefenseMixin {
       }
    }
 
-   @Redirect(
+   /** The damage being reduced by enchantments right now (set at the start of getDamageAfterMagicAbsorb). */
+   @Unique
+   private DamageSource foglurker$magicSource;
+
+   @Inject(method = "getDamageAfterMagicAbsorb", at = @At("HEAD"))
+   private void foglurker$rememberSource(DamageSource source, float damage, CallbackInfoReturnable<Float> cir) {
+      this.foglurker$magicSource = source;
+   }
+
+   /**
+    * Protection enchantments on Armour of the Fog count for less (its own absorption already covers most of it).
+    * Only the protection argument is changed (@ModifyArg): other mods can change the same call too, which a
+    * @Redirect would not allow.
+    */
+   @ModifyArg(
       method = "getDamageAfterMagicAbsorb",
-      at = @At(value = "INVOKE", target = "Lnet/minecraft/world/damagesource/CombatRules;getDamageAfterMagicAbsorb(FF)F")
+      at = @At(value = "INVOKE", target = "Lnet/minecraft/world/damagesource/CombatRules;getDamageAfterMagicAbsorb(FF)F"),
+      index = 1
    )
-   private float foglurker$adjustProtection(float damage, float protection, DamageSource source, float incoming) {
-      if (!source.is(DamageTypeTags.BYPASSES_ARMOR)) {
+   private float foglurker$adjustProtection(float protection) {
+      DamageSource source = this.foglurker$magicSource;
+      if (source != null && !source.is(DamageTypeTags.BYPASSES_ARMOR)) {
          int pieces = FogArmor.protectedPieces((LivingEntity) (Object) this);
          protection = Math.max(0.0F, protection - 4 * pieces);
       }
-
-      return CombatRules.getDamageAfterMagicAbsorb(damage, protection);
+      return protection;
    }
 
    @Inject(method = "tick", at = @At("HEAD"))

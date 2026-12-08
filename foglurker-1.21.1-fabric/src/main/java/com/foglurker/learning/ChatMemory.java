@@ -40,6 +40,10 @@ public final class ChatMemory {
     }
 
     private static Said last;
+    static {
+        com.foglurker.world.ServerStateReset.register("ChatMemory", ChatMemory::reset);
+    }
+
 
     private ChatMemory() {
     }

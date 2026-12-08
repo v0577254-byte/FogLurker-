@@ -14,8 +14,10 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
  */
 @Mixin(AnvilMenu.class)
 public abstract class FogArmorAnvilMixin {
+    // Optional (require = 0): if another mod changes the anvil, the fourth ingot only stops mending the last scrap fully
+    // (FogLurkerMixinPlugin logs a warning).
     @ModifyArg(method = "createResult", at = @At(value = "INVOKE", ordinal = 0,
-            target = "Lnet/minecraft/world/item/ItemStack;setDamageValue(I)V"), index = 0)
+            target = "Lnet/minecraft/world/item/ItemStack;setDamageValue(I)V"), index = 0, require = 0)
     private int foglurker$finishFourthIngot(int remainingDamage) {
         ItemCombinerMenuAccessor self = (ItemCombinerMenuAccessor) this;
         ItemStack left = self.foglurker$inputSlots().getItem(0);

@@ -111,10 +111,58 @@ public final class PlayerEvents {
         }
     }
 
+    /**
+     * Tells a player once per world, the first time they join, what it does with chat, and how to opt out. Not while the
+     * server has both chat learning and fake chat switched off (nothing to tell; they are told if either comes on later).
+     */
+    public static void chatNotice(ServerPlayer player) {
+        boolean learn = FogLurkerConfig.COMMON.learnChat.get();
+        boolean fake = FogLurkerConfig.COMMON.impersonateInChat.get();
+        if (player instanceof net.fabricmc.fabric.api.entity.FakePlayer || !FogLurkerConfig.COMMON.showChatNoticeOnJoin.get()
+                || !learn && !fake || !FogLurkerSavedData.get(player.server).markChatNoticeShown(player.getUUID())) {
+            return;
+        }
+        for (Component line : chatNoticeLines(learn, fake, com.foglurker.chat.GeminiClient.available())) {
+            player.sendSystemMessage(line);
+        }
+    }
+
+    /** The chat notice, in plain words (what is switched on on this server decides what it says). */
+    public static java.util.List<Component> chatNoticeLines(boolean learn, boolean fake, boolean gemini) {
+        java.util.List<Component> lines = new java.util.ArrayList<>();
+        StringBuilder what = new StringBuilder("This world's horror creature uses chat.");
+        if (learn) {
+            what.append(" It remembers what you type so it can copy how you write.");
+        }
+        if (fake) {
+            what.append(" It can post fake chat messages, and fake \"joined the game\" lines, under your name or a friend's.");
+        }
+        if (learn && gemini) {
+            what.append(" This server has a Gemini key: your recent chat lines are sent to Google to write those messages.");
+        }
+        lines.add(Component.literal("[Fog Lurker] ").withStyle(ChatFormatting.DARK_GRAY)
+                .append(Component.literal(what.toString()).withStyle(ChatFormatting.GRAY)));
+        if (learn) {
+            lines.add(Component.literal("To stop it learning from your chat (and forget what it kept): ").withStyle(ChatFormatting.GRAY)
+                    .append(Component.literal("/fglurk chatlearning off").withStyle(net.minecraft.network.chat.Style.EMPTY
+                            .withColor(ChatFormatting.AQUA).withUnderlined(true)
+                            .withClickEvent(new net.minecraft.network.chat.ClickEvent(
+                                    net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND, "/fglurk chatlearning off"))
+                            .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT,
+                                    Component.literal("Click to stop it learning from your chat"))))));
+        }
+        if (fake) {
+            lines.add(Component.literal("Fake messages under player names can only be switched off by the server owner "
+                    + "(impersonateInChat in the config).").withStyle(ChatFormatting.DARK_GRAY));
+        }
+        return lines;
+    }
+
     /** Tell every player once that voice snippets exist and are strictly opt-in. */
     public static void onLogin(ServerPlayer player) {
         sendAlwaysFog(player);
         VoiceConsent.touch(player.getUUID(), System.currentTimeMillis());
+        chatNotice(player);
         if (!VoiceBridge.isActive() || !FogLurkerConfig.COMMON.showVoiceNoticeOnJoin.get()
                 || !VoiceConsent.isReadable() // cannot tell whether they opted in: try at the next join
                 || VoiceConsent.isOptedIn(player.getUUID())) {

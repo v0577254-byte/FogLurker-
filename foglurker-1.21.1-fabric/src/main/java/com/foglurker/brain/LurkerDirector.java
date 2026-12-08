@@ -6,7 +6,6 @@ import com.foglurker.config.LurkerDifficulty;
 import com.foglurker.entity.Disguise;
 import com.foglurker.entity.FogLurkerEntity;
 import com.foglurker.learning.PlayerBehaviorProfile;
-import com.foglurker.learning.RecentChat;
 import com.foglurker.registry.ModEntities;
 import com.foglurker.voice.VoiceBridge;
 import com.foglurker.world.FogLurkerSavedData;
@@ -131,7 +130,7 @@ public final class LurkerDirector {
         }
         data.countDownSpawn();
         if (data.nextSpawnTicks() == 0) {
-            // Every 5 minutes: 50/50. If it did not come, the next roll is guaranteed.
+            // Every spawnRollMinutes (10 by default): spawnChance (50/50 by default). If it did not come, the next roll is guaranteed.
             boolean spawn = data.rollSpawn(server.overworld().getRandom().nextDouble(), spawnChance(server));
             if (spawn && !trySpawnNaturally(server, data)) {
                 // It wanted to come but nobody was eligible / there was no room: keep it owed, retry in 30 s.
@@ -227,19 +226,22 @@ public final class LurkerDirector {
         data.setDirty();
     }
 
-    public static void onServerStopped() {
+    static {
+        com.foglurker.world.ServerStateReset.register("LurkerDirector", LurkerDirector::resetState);
+    }
+
+    /** Clears what this keeps for a running world (run by ServerStateReset when the server stops). */
+    private static void resetState() {
         ACTIVE.clear();
-        com.foglurker.voice.VoiceClone.onServerStopped();
         LAST_VISIT.clear();
         LEFT_ALONE_UNTIL.clear();
         FEAR_UNTIL.clear();
         BELL_IMMUNE_UNTIL.clear();
+        IN_TOWER.clear(); // (game times from this world mean nothing in the next one)
+        TOWER_ROLLED.clear();
         naturalSpawnsPaused = false;
         nightPlannedFor = Long.MIN_VALUE; // (a world opened next must not inherit tonight's plan)
         nightVisitAt = -1;
-        RecentChat.clear();
-        Hauntings.reset();
-        Omens.reset();
     }
 
     /** Counts as the end of a visit to this player (a creature switched away from them). */
@@ -1274,7 +1276,7 @@ public final class LurkerDirector {
                 feet = groundIn(level, x, z, top, bottom);
             }
             if (feet == null || !level.getFluidState(feet.below()).isEmpty() || !level.getFluidState(feet).isEmpty()
-                    || !SpotFinder.isDry(level, feet) || box != null && box.inflatedBy(1).isInside(feet)) {
+                    || !SpotFinder.isDry(level, feet) || box != null && box.inflatedBy(2).isInside(feet)) { // (clear of its walls)
                 continue;
             }
             Vec3 spot = Vec3.atBottomCenterOf(feet);
