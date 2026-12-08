@@ -2093,12 +2093,34 @@ public final class FogLurkerGameTests {
         });
     }
 
-    @GameTest(template = "empty", batch = "mixins", timeoutTicks = 40)
+    @GameTest(template = "empty", batch = "reset", timeoutTicks = 40)
     public static void everyStatefulClassRegistersItsReset(GameTestHelper h) {
         logged(h, () -> {
-            check(com.foglurker.world.ServerStateReset.owners().containsAll(java.util.List.of("LurkerDirector", "UnderTheBed",
-                    "AfkTracker", "SleepParalysis", "BehaviorTracker")),
-                    "every class that keeps world state clears it when the server stops: " + com.foglurker.world.ServerStateReset.owners());
+            // Each class registers when it is first loaded (one never loaded holds nothing): load them all first.
+            List<String> classes = List.of("brain.LurkerDirector", "world.UnderTheBed", "world.AfkTracker", "world.SleepParalysis",
+                    "learning.BehaviorTracker", "brain.Hauntings", "brain.Omens", "learning.RecentChat", "learning.ChatMemory",
+                    "voice.VoiceClone", "voice.VoiceConsent", "world.CameraModes");
+            for (String c : classes) {
+                try {
+                    Class.forName("com.foglurker." + c, true, FogLurkerGameTests.class.getClassLoader());
+                } catch (ClassNotFoundException e) {
+                    throw new GameTestAssertException("no class " + c);
+                }
+            }
+            List<String> owners = com.foglurker.world.ServerStateReset.owners();
+            for (String c : classes) {
+                String simple = c.substring(c.indexOf('.') + 1);
+                check(owners.contains(simple), simple + " keeps world state but does not clear it when the server stops: " + owners);
+                check(owners.indexOf(simple) == owners.lastIndexOf(simple), simple + " registered twice");
+            }
+            // And a reset really clears it (its own batch: nothing else is running while everything is cleared).
+            ServerPlayer p = player(h, 1.5, 1.5);
+            com.foglurker.world.CameraModes.set(p.getUUID(), false);
+            com.foglurker.learning.RecentChat.add("Steve", "is anyone there");
+            com.foglurker.world.ServerStateReset.resetAll();
+            LurkerDirector.naturalSpawnsPaused = true; // (the reset turned it back on; the other tests want it off)
+            check(com.foglurker.world.CameraModes.firstPerson(p), "the view each player is in should be forgotten");
+            check(com.foglurker.learning.RecentChat.last(16).isEmpty(), "the recent chat should be forgotten");
             h.succeed();
         });
     }

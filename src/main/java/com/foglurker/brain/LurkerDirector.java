@@ -6,7 +6,6 @@ import com.foglurker.config.LurkerDifficulty;
 import com.foglurker.entity.Disguise;
 import com.foglurker.entity.FogLurkerEntity;
 import com.foglurker.learning.PlayerBehaviorProfile;
-import com.foglurker.learning.RecentChat;
 import com.foglurker.registry.ModEntities;
 import com.foglurker.voice.VoiceBridge;
 import com.foglurker.world.FogLurkerSavedData;
@@ -245,18 +244,15 @@ public final class LurkerDirector {
     /** Clears what this keeps for a running world (run by ServerStateReset when the server stops). */
     private static void resetState() {
         ACTIVE.clear();
-        com.foglurker.voice.VoiceClone.onServerStopped();
-        com.foglurker.voice.VoiceConsent.forgetGenerations();
         LAST_VISIT.clear();
         LEFT_ALONE_UNTIL.clear();
         FEAR_UNTIL.clear();
         BELL_IMMUNE_UNTIL.clear();
+        IN_TOWER.clear(); // (game times from this world mean nothing in the next one)
+        TOWER_ROLLED.clear();
         naturalSpawnsPaused = false;
         nightPlannedFor = Long.MIN_VALUE; // (a world opened next must not inherit tonight's plan)
         nightVisitAt = -1;
-        RecentChat.clear();
-        Hauntings.reset();
-        Omens.reset();
     }
 
     /** Counts as the end of a visit to this player (a creature switched away from them). */

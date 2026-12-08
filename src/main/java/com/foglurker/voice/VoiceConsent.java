@@ -232,6 +232,10 @@ public final class VoiceConsent {
     /** Bumped for a player on every opt-out or expiry, and for everyone on a wipe. */
     private static final java.util.Map<UUID, Integer> GENERATION = new ConcurrentHashMap<>();
     private static final java.util.concurrent.atomic.AtomicInteger EVERYONE_GENERATION = new java.util.concurrent.atomic.AtomicInteger();
+    static {
+        com.foglurker.world.ServerStateReset.register("VoiceConsent", VoiceConsent::forgetGenerations);
+    }
+
 
     /**
      * Which consent a clip was recorded under. A clip whose generation changed before it was stored was recorded

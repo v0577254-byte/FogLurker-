@@ -122,6 +122,10 @@ public final class VoiceClone {
     private static final Map<UUID, Capture> CAPTURES = new ConcurrentHashMap<>();
     /** player -> the id of their voice at Google. */
     private static final Map<UUID, String> VOICES = new ConcurrentHashMap<>();
+    static {
+        com.foglurker.world.ServerStateReset.register("VoiceClone", VoiceClone::onServerStopped);
+    }
+
     /** Voices to delete at Google that could not be deleted yet. */
     private static final Set<String> PENDING_DELETE = ConcurrentHashMap.newKeySet();
     /** Players who accepted the terms (/fglurk ADVANCED accept-terms); withdrawn by disable or an opt-out. */

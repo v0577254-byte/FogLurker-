@@ -69,6 +69,10 @@ public final class Omens {
     /** Who has died or gone to sleep (a note is written once for each, not every second of it). */
     private static final Set<UUID> DEAD = new HashSet<>();
     private static final Set<UUID> ASLEEP = new HashSet<>();
+    static {
+        com.foglurker.world.ServerStateReset.register("Omens", Omens::reset);
+    }
+
 
     private Omens() {
     }
