@@ -8,7 +8,7 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/** TEMPORARY (remove with /foglurker debugeverything before release): asks the client to check itself. */
+/** For /foglurker debugeverything (a dev tool, off unless the config turns it on): asks the client to check itself. */
 public record DebugPacket() {
 
     public void encode(FriendlyByteBuf buf) {

@@ -8,63 +8,80 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ModNetwork {
-    /** 5: the sleep paralysis picture and the server's always-there fog (1.3.x). Both sides must match. */
-    private static final String VERSION = "9"; // 9: the quieter hauntings (2.3.0)
+    /**
+     * Both sides must match. Bump it whenever a packet is added, removed, renumbered or changes what it carries.
+     * 10: fixed packet ids; /foglurker debugeverything became a dev tool behind a config flag.
+     */
+    private static final String VERSION = "10";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             FogLurkerMod.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
     private ModNetwork() {
     }
 
+    /*
+     * Every packet has a fixed id. Never reuse or renumber one: a client and a server that number them differently
+     * misread each other's packets (that is what VERSION protects against). A packet that is removed leaves a gap.
+     */
+    private static final int FOG = 0;
+    private static final int SCARE = 1;
+    private static final int APPARITION = 2;
+    private static final int ALWAYS_FOG = 3;
+    private static final int SLEEP_VISION = 4;
+    private static final int DEBUG = 5;
+    private static final int FOG_SURGE = 6;
+    private static final int UNDER_BED = 7;
+    private static final int CAMERA = 8;
+    private static final int OMEN = 9;
+
     public static void register() {
-        int id = 0;
-        CHANNEL.messageBuilder(FogPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+        CHANNEL.messageBuilder(FogPacket.class, FOG, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(FogPacket::encode)
                 .decoder(FogPacket::decode)
                 .consumerMainThread(FogPacket::handle)
                 .add();
-        CHANNEL.messageBuilder(ScarePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+        CHANNEL.messageBuilder(ScarePacket.class, SCARE, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(ScarePacket::encode)
                 .decoder(ScarePacket::decode)
                 .consumerMainThread(ScarePacket::handle)
                 .add();
-        CHANNEL.messageBuilder(ApparitionPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+        CHANNEL.messageBuilder(ApparitionPacket.class, APPARITION, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(ApparitionPacket::encode)
                 .decoder(ApparitionPacket::decode)
                 .consumerMainThread(ApparitionPacket::handle)
                 .add();
-        CHANNEL.messageBuilder(AlwaysFogPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+        CHANNEL.messageBuilder(AlwaysFogPacket.class, ALWAYS_FOG, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(AlwaysFogPacket::encode)
                 .decoder(AlwaysFogPacket::decode)
                 .consumerMainThread(AlwaysFogPacket::handle)
                 .add();
-        CHANNEL.messageBuilder(SleepVisionPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+        CHANNEL.messageBuilder(SleepVisionPacket.class, SLEEP_VISION, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(SleepVisionPacket::encode)
                 .decoder(SleepVisionPacket::decode)
                 .consumerMainThread(SleepVisionPacket::handle)
                 .add();
-        // TEMPORARY: /foglurker debugeverything (remove before release)
-        CHANNEL.messageBuilder(DebugPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+        // /foglurker debugeverything (a dev tool, off unless the config turns it on)
+        CHANNEL.messageBuilder(DebugPacket.class, DEBUG, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(DebugPacket::encode)
                 .decoder(DebugPacket::decode)
                 .consumerMainThread(DebugPacket::handle)
                 .add();
-        CHANNEL.messageBuilder(FogSurgePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+        CHANNEL.messageBuilder(FogSurgePacket.class, FOG_SURGE, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(FogSurgePacket::encode)
                 .decoder(FogSurgePacket::decode)
                 .consumerMainThread(FogSurgePacket::handle)
                 .add();
-        CHANNEL.messageBuilder(UnderBedPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+        CHANNEL.messageBuilder(UnderBedPacket.class, UNDER_BED, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(UnderBedPacket::encode)
                 .decoder(UnderBedPacket::decode)
                 .consumerMainThread(UnderBedPacket::handle)
                 .add();
-        CHANNEL.messageBuilder(CameraPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+        CHANNEL.messageBuilder(CameraPacket.class, CAMERA, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(CameraPacket::encode)
                 .decoder(CameraPacket::decode)
                 .consumerMainThread(CameraPacket::handle)
                 .add();
-        CHANNEL.messageBuilder(OmenPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+        CHANNEL.messageBuilder(OmenPacket.class, OMEN, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(OmenPacket::encode)
                 .decoder(OmenPacket::decode)
                 .consumerMainThread(OmenPacket::handle)

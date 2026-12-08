@@ -63,10 +63,9 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 /**
- * TEMPORARY: {@code /foglurker debugeverything}. Runs every check it can on the server, asks your
- * client to check its side (renderer, model, textures, sounds), and prints what passed and failed
- * in chat. Delete this package, {@code DebugPacket}, {@code ClientDebug} and the two lines marked
- * TEMPORARY before releasing.
+ * {@code /foglurker debugeverything}, a dev tool: runs every check it can on the server, asks your client to
+ * check its side (renderer, model, textures, sounds), and prints what passed and failed in chat. Only there when
+ * the config turns it on ({@code dev.debugCommand}, off by default), and only for ops.
  */
 public final class DebugCommand {
     private DebugCommand() {
@@ -74,8 +73,8 @@ public final class DebugCommand {
 
     public static LiteralArgumentBuilder<CommandSourceStack> node() {
         return Commands.literal("debugeverything")
-                .requires(s -> s.getEntity() instanceof ServerPlayer p
-                        && (s.hasPermission(2) || s.getServer().isSingleplayerOwner(p.getGameProfile())))
+                // A dev tool: only when the config turns it on (dev.debugCommand), and only for ops.
+                .requires(s -> FogLurkerConfig.COMMON.debugCommand.get() && s.getEntity() instanceof ServerPlayer && s.hasPermission(2))
                 .executes(DebugCommand::run);
     }
 
@@ -152,7 +151,7 @@ public final class DebugCommand {
         ServerPlayer player = src.getPlayerOrException();
         MinecraftServer server = src.getServer();
         Report r = new Report(src);
-        r.send(Component.literal("[Fog Lurker] debugeverything (temporary)").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD));
+        r.send(Component.literal("[Fog Lurker] debugeverything (dev tool)").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD));
 
         registration(r, player, server);
         modes(r, server);

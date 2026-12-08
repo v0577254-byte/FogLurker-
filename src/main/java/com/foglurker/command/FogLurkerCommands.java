@@ -193,7 +193,7 @@ public final class FogLurkerCommands {
                 .then(Commands.literal("despawn")
                         .executes(cheats(FogLurkerCommands::despawn))));
 
-        // TEMPORARY: delete this one line (and the debug package) before release.
+        // /foglurker debugeverything: a dev tool, only there when the config turns it on (dev.debugCommand), ops only.
         d.register(Commands.literal("foglurker").then(com.foglurker.debug.DebugCommand.node()));
 
         // Cheats only: it does the Macarena. /foglurker-macarena [loops], also /foglurker macarena [loops]

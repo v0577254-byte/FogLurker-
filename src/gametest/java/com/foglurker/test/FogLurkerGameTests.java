@@ -592,9 +592,31 @@ public final class FogLurkerGameTests {
             check(l != null, "no spawn");
             check(l.getPathfindingMalus(net.minecraft.world.level.pathfinder.BlockPathTypes.WATER) < 0,
                     "the crawler must refuse to path through water");
-            // The debug command runs end to end next to real water (results go to the server log).
-            level.getServer().getCommands().getDispatcher().execute("foglurker debugeverything",
-                    p.createCommandSourceStack().withPermission(4));
+            // The debug command (a dev tool): not there unless the config turns it on...
+            boolean refused = false;
+            try {
+                level.getServer().getCommands().getDispatcher().execute("foglurker debugeverything",
+                        p.createCommandSourceStack().withPermission(4));
+            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException expected) {
+                refused = true;
+            }
+            check(refused, "/foglurker debugeverything must not exist while dev.debugCommand is off");
+            // ...and then it runs end to end next to real water (results go to the server log), for ops only.
+            com.foglurker.config.FogLurkerConfig.COMMON.debugCommand.set(true);
+            try {
+                boolean notForPlayers = false;
+                try {
+                    level.getServer().getCommands().getDispatcher().execute("foglurker debugeverything",
+                            p.createCommandSourceStack().withPermission(0));
+                } catch (com.mojang.brigadier.exceptions.CommandSyntaxException expected) {
+                    notForPlayers = true;
+                }
+                check(notForPlayers, "debugeverything is for ops only");
+                level.getServer().getCommands().getDispatcher().execute("foglurker debugeverything",
+                        p.createCommandSourceStack().withPermission(4));
+            } finally {
+                com.foglurker.config.FogLurkerConfig.COMMON.debugCommand.set(false);
+            }
             l.teleportTo(pool.getX() + 0.5, pool.getY(), pool.getZ() + 0.5);
             // Thrown in the water, the attacking form is driven away within a few seconds.
             h.succeedWhen(() -> check(l.isRemoved(), "the crawler is still in the water ("

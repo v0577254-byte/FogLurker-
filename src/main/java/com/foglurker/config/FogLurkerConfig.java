@@ -74,6 +74,7 @@ public final class FogLurkerConfig {
         public final ForgeConfigSpec.BooleanValue jumpscares;
         public final ForgeConfigSpec.BooleanValue villagersHide;
         public final ForgeConfigSpec.IntValue configRevision;
+        public final ForgeConfigSpec.BooleanValue debugCommand;
 
         public final ForgeConfigSpec.ConfigValue<String> geminiModel;
         public final ForgeConfigSpec.ConfigValue<List<? extends String>> geminiFallbackModels;
@@ -176,6 +177,12 @@ public final class FogLurkerConfig {
             // (A new name: the old "timeoutSeconds" default of 10 was too short for newer models and would have stayed.)
             geminiTimeoutSeconds = b.comment("How long to wait for one answer from Gemini, in seconds.")
                     .defineInRange("requestTimeoutSeconds", 20, 2, 60);
+            b.pop();
+
+            b.push("dev");
+            debugCommand = b.comment("Developer tool: /foglurker debugeverything (ops only) checks the server and the client and lists",
+                            "what passed and failed in chat. Leave it off on a normal server.")
+                    .define("debugCommand", false);
             b.pop();
 
             b.push("voice");

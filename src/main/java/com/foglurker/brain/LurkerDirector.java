@@ -140,7 +140,7 @@ public final class LurkerDirector {
         }
         data.countDownSpawn();
         if (data.nextSpawnTicks() == 0) {
-            // Every 5 minutes: 50/50. If it did not come, the next roll is guaranteed.
+            // Every spawnRollMinutes (10 by default): spawnChance (50/50 by default). If it did not come, the next roll is guaranteed.
             boolean spawn = data.rollSpawn(server.overworld().getRandom().nextDouble(), spawnChance(server));
             if (spawn && !trySpawnNaturally(server, data)) {
                 // It wanted to come but nobody was eligible / there was no room: keep it owed, retry in 30 s.
