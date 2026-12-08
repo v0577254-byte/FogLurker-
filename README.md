@@ -508,9 +508,38 @@ What it learns about play style (movement habits, recent chat lines, your dog's 
 
 ## Installing
 
+(For Fabric 1.21.1 or 1.21.11, see the README in that version's folder.)
+
 1. Install **Minecraft Forge 1.20.1** (47.x).
 2. Put `FogLurker-2.4.1.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
 3. Optional, for voices: install **Simple Voice Chat** for Forge 1.20.1 on the server and every client.
+
+## Sounds: use your own
+
+Every sound the creature and its scares make is a sound event of the mod's own, so you can swap any of them for a
+recording without touching code. Put your `.ogg` files (mono, so they come from where the scare is) in a resource
+pack under `assets/foglurker/sounds/`, and point the event at them in the pack's `assets/foglurker/sounds.json`:
+
+```json
+{
+  "scare.giggle": { "replace": true, "sounds": ["foglurker:my_giggle"] }
+}
+```
+
+| Sound event | When | Plays by default |
+| --- | --- | --- |
+| `lurker.scream` / `lurker.reveal` / `lurker.vanish` | it screams, sheds its disguise, is gone | Enderman scream, Warden roar, Enderman portal (pitched down) |
+| `lurker.whisper` / `lurker.heartbeat` / `lurker.hurt` / `lurker.attack` | whispers, your heartbeat while hunted, hit, bite | cave ambience, Warden heartbeat, Enderman hit, Warden sonic charge |
+| `lurker.whisper_see` / `_scared` / `_house` | "can you see me", "dont be scared", "interesting house" | the mod's own recordings |
+| `scare.scream_behind`, `scare.face_scream` | a scream behind you / with the face at your screen | Enderman scream |
+| `scare.face_shriek`, `scare.shriek` | the face's shriek / a shriek beside you | Ghast scream / sculk shrieker |
+| `scare.roar_far`, `scare.distant_scream` | its roar far off / someone screaming in the trees | Warden roar / player hurt |
+| `scare.whisper_ear`, `scare.fog_whisper` | a whisper at your ear / in the fog surge | cave ambience |
+| `scare.heartbeat`, `scare.sniff`, `scare.giggle`, `scare.hum` | your racing heart, sniffing at your neck, a giggle, a rising hum | Warden heartbeat, Warden sniff, witch celebrating, Enderman stare |
+| `scare.wall_slam`, `scare.glass_break` | something slams into the wall / glass breaking | zombie hitting a door / glass breaking |
+
+A player without the mod on their game hears the vanilla sounds. Footsteps, knocking, doors and chests use the sound
+of the block they come from and are not replaced.
 
 ## Configuration
 

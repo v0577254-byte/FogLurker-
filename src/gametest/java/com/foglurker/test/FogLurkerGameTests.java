@@ -4688,4 +4688,34 @@ public final class FogLurkerGameTests {
             h.succeed();
         });
     }
+
+    @GameTest(template = "empty", batch = "sounds", timeoutTicks = 20)
+    public static void everyScareHasItsOwnSoundEventThatDefaultsToTheOldSound(GameTestHelper h) {
+        logged(h, () -> {
+            // Each sudden sound of the hauntings is its own event, so a recording can be dropped in for it; until then
+            // the event plays the vanilla sound it always did, the same one a player without the mod hears.
+            com.google.gson.JsonObject sounds;
+            try (var in = FogLurkerGameTests.class.getResourceAsStream("/assets/foglurker/sounds.json")) {
+                check(in != null, "sounds.json should be in the mod");
+                sounds = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            for (com.foglurker.registry.ModSounds.Scare scare : com.foglurker.registry.ModSounds.Scare.values()) {
+                var own = scare.own().getLocation();
+                check(own.getNamespace().equals("foglurker") && own.getPath().startsWith("scare."), scare + " should have a foglurker:scare.* event, has " + own);
+                check(seen.add(own.getPath()), scare + " shares its event with another scare");
+                check(net.minecraftforge.registries.ForgeRegistries.SOUND_EVENTS.containsKey(own), own + " should be registered");
+                check(sounds.has(own.getPath()), "sounds.json should have " + own.getPath());
+                var entry = sounds.getAsJsonObject(own.getPath());
+                check(entry.has("subtitle"), own.getPath() + " should have a subtitle");
+                var first = entry.getAsJsonArray("sounds").get(0).getAsJsonObject();
+                check("event".equals(first.get("type").getAsString())
+                                && scare.vanilla().getLocation().toString().equals(first.get("name").getAsString()),
+                        own.getPath() + " should play " + scare.vanilla().getLocation() + " by default, plays " + first);
+            }
+            h.succeed();
+        });
+    }
 }

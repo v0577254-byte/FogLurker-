@@ -6,6 +6,7 @@ import com.foglurker.config.FogLurkerConfig;
 import com.foglurker.learning.PlayerBehaviorProfile;
 import com.foglurker.network.ApparitionPacket;
 import com.foglurker.network.ModNetwork;
+import com.foglurker.registry.ModSounds;
 import com.foglurker.world.FogLurkerSavedData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -270,12 +271,12 @@ public final class Hauntings {
         ServerLevel level = p.serverLevel();
         Vec3 look = flatLook(p);
         Vec3 side = new Vec3(-look.z, 0, look.x).scale(r.nextBoolean() ? 1 : -1);
-        later(p.server, 25 + r.nextInt(hold - 20), () -> playScare(p, level, SoundEvents.AMBIENT_CAVE.value(), SoundSource.AMBIENT,
+        later(p.server, 25 + r.nextInt(hold - 20), () -> playScare(p, level, ModSounds.Scare.FOG_WHISPER, SoundSource.AMBIENT,
                 p.position().add(side.scale(1.5)).add(0, 1.6, 0), 1.0F, 0.7F));
         return true;
     }
 
-    /** One sudden sound (vanilla sounds, so it works without the mod on the client too). */
+    /** One sudden sound (the mod's own scare sounds; the vanilla ones for a player without the mod). */
     public static boolean jumpscare(ServerPlayer p, RandomSource r) {
         ServerLevel level = p.serverLevel();
         MinecraftServer server = p.server;
@@ -286,75 +287,75 @@ public final class Hauntings {
             case 0 -> {
                 // A scream right behind you, and a jolt (the camera shakes and the screen goes dark red for a moment:
                 // never a bright flash).
-                playScare(p, level, SoundEvents.ENDERMAN_SCREAM, SoundSource.HOSTILE, p.position().add(behind.scale(2)).add(0, 1.5, 0),
+                playScare(p, level, ModSounds.Scare.SCREAM_BEHIND, SoundSource.HOSTILE, p.position().add(behind.scale(2)).add(0, 1.5, 0),
                         1.0F, 0.5F);
                 if (ModNetwork.CHANNEL.isRemotePresent(p.connection.connection)) {
                     ModNetwork.send(p, new com.foglurker.network.ScarePacket(24));
                 }
             }
             // Its roar, far off, from somewhere you are not looking.
-            case 1 -> playScare(p, level, SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, p.position().add(behind.scale(30)).add(side.scale(10)),
+            case 1 -> playScare(p, level, ModSounds.Scare.ROAR_FAR, SoundSource.HOSTILE, p.position().add(behind.scale(30)).add(side.scale(10)),
                     3.0F, 1.35F);
             // A whisper right at your ear.
-            case 2 -> playScare(p, level, SoundEvents.AMBIENT_CAVE.value(), SoundSource.AMBIENT, p.position().add(side.scale(0.8)).add(0, 1.6, 0),
+            case 2 -> playScare(p, level, ModSounds.Scare.WHISPER_EAR, SoundSource.AMBIENT, p.position().add(side.scale(0.8)).add(0, 1.6, 0),
                     1.0F, 0.75F);
             case 3 -> {
                 // Your heartbeat, faster and faster... then nothing.
                 int t = 0;
                 for (int gap : new int[]{20, 17, 14, 11, 9, 7, 6, 5, 4}) {
                     t += gap;
-                    later(server, t, () -> playScare(p, level, SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE,
+                    later(server, t, () -> playScare(p, level, ModSounds.Scare.HEARTBEAT, SoundSource.HOSTILE,
                             p.position().add(0, 1, 0), 1.0F, 1.0F));
                 }
             }
             case 5 -> {
                 // Its face lunges at your screen for a split second, with a shriek (dark red, never a bright flash).
-                playScare(p, level, SoundEvents.GHAST_SCREAM, SoundSource.HOSTILE, p.position().add(look.scale(1.5)).add(0, 1.6, 0), 1.0F, 0.55F);
-                playScare(p, level, SoundEvents.ENDERMAN_SCREAM, SoundSource.HOSTILE, p.position().add(look.scale(1.5)).add(0, 1.6, 0), 1.0F, 0.45F);
+                playScare(p, level, ModSounds.Scare.FACE_SHRIEK, SoundSource.HOSTILE, p.position().add(look.scale(1.5)).add(0, 1.6, 0), 1.0F, 0.55F);
+                playScare(p, level, ModSounds.Scare.FACE_SCREAM, SoundSource.HOSTILE, p.position().add(look.scale(1.5)).add(0, 1.6, 0), 1.0F, 0.45F);
                 jolt(p, 22, true);
             }
             case 6 -> {
                 // A shriek right beside you, out of nowhere.
-                playScare(p, level, SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.HOSTILE, p.position().add(side.scale(2)).add(0, 1, 0), 1.0F, 0.7F);
+                playScare(p, level, ModSounds.Scare.SHRIEK, SoundSource.HOSTILE, p.position().add(side.scale(2)).add(0, 1, 0), 1.0F, 0.7F);
                 jolt(p, 14, false);
             }
             case 7 -> {
                 // Someone screaming, far off in the trees... then it stops.
                 Vec3 at = p.position().add(look.scale(26)).add(side.scale(12)).add(0, 2, 0);
                 for (int i = 0; i < 3; i++) {
-                    later(server, i * 9, () -> playScare(p, level, SoundEvents.PLAYER_HURT, SoundSource.HOSTILE, at, 3.0F, 0.75F));
+                    later(server, i * 9, () -> playScare(p, level, ModSounds.Scare.DISTANT_SCREAM, SoundSource.HOSTILE, at, 3.0F, 0.75F));
                 }
             }
             case 8 -> {
                 // Something sniffing at the back of your neck.
                 Vec3 at = p.position().add(behind.scale(0.8)).add(0, 1.6, 0);
                 for (int i = 0; i < 3; i++) {
-                    later(server, i * 16, () -> playScare(p, level, SoundEvents.WARDEN_SNIFF, SoundSource.HOSTILE, at, 0.9F, 0.9F));
+                    later(server, i * 16, () -> playScare(p, level, ModSounds.Scare.SNIFF, SoundSource.HOSTILE, at, 0.9F, 0.9F));
                 }
             }
             // A low giggle behind you.
-            case 9 -> playScare(p, level, SoundEvents.WITCH_CELEBRATE, SoundSource.HOSTILE, p.position().add(behind.scale(3)).add(0, 1.5, 0),
+            case 9 -> playScare(p, level, ModSounds.Scare.GIGGLE, SoundSource.HOSTILE, p.position().add(behind.scale(3)).add(0, 1.5, 0),
                     1.0F, 0.55F);
             case 10 -> {
                 // Something slams into the wall behind you, three times.
                 Vec3 at = p.position().add(behind.scale(3)).add(0, 1, 0);
                 jolt(p, 12, false);
                 for (int i = 0; i < 3; i++) {
-                    later(server, i * 7, () -> playScare(p, level, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.HOSTILE, at, 1.0F, 0.7F));
+                    later(server, i * 7, () -> playScare(p, level, ModSounds.Scare.WALL_SLAM, SoundSource.HOSTILE, at, 1.0F, 0.7F));
                 }
             }
             case 11 -> {
                 // Glass breaking somewhere behind you, and a moment later a whisper at your ear.
-                playScare(p, level, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, p.position().add(behind.scale(6)).add(side.scale(2)).add(0, 1.5, 0),
+                playScare(p, level, ModSounds.Scare.GLASS_BREAK, SoundSource.BLOCKS, p.position().add(behind.scale(6)).add(side.scale(2)).add(0, 1.5, 0),
                         1.0F, 0.8F);
-                later(server, 40, () -> playScare(p, level, SoundEvents.AMBIENT_CAVE.value(), SoundSource.AMBIENT,
+                later(server, 40, () -> playScare(p, level, ModSounds.Scare.WHISPER_EAR, SoundSource.AMBIENT,
                         p.position().add(side.scale(-0.8)).add(0, 1.6, 0), 1.0F, 0.7F));
             }
             case 12 -> {
                 // A low hum rising in your ears... then a scream right behind you.
-                playScare(p, level, SoundEvents.ENDERMAN_STARE, SoundSource.HOSTILE, p.position().add(0, 1.6, 0), 1.0F, 0.6F);
+                playScare(p, level, ModSounds.Scare.HUM, SoundSource.HOSTILE, p.position().add(0, 1.6, 0), 1.0F, 0.6F);
                 later(server, 34, () -> {
-                    playScare(p, level, SoundEvents.ENDERMAN_SCREAM, SoundSource.HOSTILE, p.position().add(behind.scale(1.5)).add(0, 1.5, 0),
+                    playScare(p, level, ModSounds.Scare.SCREAM_BEHIND, SoundSource.HOSTILE, p.position().add(behind.scale(1.5)).add(0, 1.5, 0),
                             1.0F, 0.5F);
                     if (canScare(p, level)) {
                         jolt(p, 20, false);
@@ -396,6 +397,14 @@ public final class Hauntings {
     // =================================================================== sounds only you can hear
 
     /** A jumpscare's sound: like {@link #play}, and not once jumpscares have been switched off meanwhile. */
+    /**
+     * A scare sound: the mod's own sound event (so a resource pack can replace it), or the vanilla sound it defaults to
+     * for a player without the mod on their game (who would hear nothing for an event their game does not know).
+     */
+    private static void playScare(ServerPlayer p, ServerLevel where, ModSounds.Scare scare, SoundSource source, Vec3 at, float volume, float pitch) {
+        playScare(p, where, com.foglurker.util.Ver.hasMod(p) ? scare.own() : scare.vanilla(), source, at, volume, pitch);
+    }
+
     private static void playScare(ServerPlayer p, ServerLevel where, SoundEvent sound, SoundSource source, Vec3 at, float volume, float pitch) {
         if (FogLurkerConfig.COMMON.jumpscares.get()) {
             play(p, where, sound, source, at, volume, pitch);

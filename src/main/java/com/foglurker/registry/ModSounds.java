@@ -2,6 +2,7 @@ package com.foglurker.registry;
 
 import com.foglurker.FogLurkerMod;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -21,6 +22,49 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> WHISPER_SEE = register("lurker.whisper_see");
     public static final RegistryObject<SoundEvent> WHISPER_SCARED = register("lurker.whisper_scared");
     public static final RegistryObject<SoundEvent> WHISPER_HOUSE = register("lurker.whisper_house");
+
+    /**
+     * The sudden sounds of the hauntings, one sound event each ({@code foglurker:scare.*}), so they can be replaced
+     * with recordings without touching code: point the event at your own .ogg in a resource pack's (or this mod's)
+     * {@code assets/foglurker/sounds.json}. By default each plays the vanilla sound it always did. A player without
+     * the mod on their game hears that vanilla sound directly ({@link #vanilla()}).
+     */
+    public enum Scare {
+        SCREAM_BEHIND("scare.scream_behind", () -> SoundEvents.ENDERMAN_SCREAM),
+        ROAR_FAR("scare.roar_far", () -> SoundEvents.WARDEN_ROAR),
+        WHISPER_EAR("scare.whisper_ear", () -> SoundEvents.AMBIENT_CAVE.value()),
+        FOG_WHISPER("scare.fog_whisper", () -> SoundEvents.AMBIENT_CAVE.value()),
+        HEARTBEAT("scare.heartbeat", () -> SoundEvents.WARDEN_HEARTBEAT),
+        FACE_SHRIEK("scare.face_shriek", () -> SoundEvents.GHAST_SCREAM),
+        FACE_SCREAM("scare.face_scream", () -> SoundEvents.ENDERMAN_SCREAM),
+        SHRIEK("scare.shriek", () -> SoundEvents.SCULK_SHRIEKER_SHRIEK),
+        DISTANT_SCREAM("scare.distant_scream", () -> SoundEvents.PLAYER_HURT),
+        SNIFF("scare.sniff", () -> SoundEvents.WARDEN_SNIFF),
+        GIGGLE("scare.giggle", () -> SoundEvents.WITCH_CELEBRATE),
+        WALL_SLAM("scare.wall_slam", () -> SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR),
+        GLASS_BREAK("scare.glass_break", () -> SoundEvents.GLASS_BREAK),
+        HUM("scare.hum", () -> SoundEvents.ENDERMAN_STARE);
+
+        private final RegistryObject<SoundEvent> own;
+        private final java.util.function.Supplier<SoundEvent> vanilla;
+
+        Scare(String name, java.util.function.Supplier<SoundEvent> vanilla) {
+            this.own = register(name);
+            this.vanilla = vanilla;
+        }
+
+        public SoundEvent own() {
+            return own.get();
+        }
+
+        public SoundEvent vanilla() {
+            return vanilla.get();
+        }
+    }
+
+    static {
+        Scare.values(); // (registered with the rest, before the registry event)
+    }
 
     private ModSounds() {
     }
