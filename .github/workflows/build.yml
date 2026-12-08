@@ -28,6 +28,13 @@ jobs:
       - name: Build
         run: ./gradlew build --no-daemon
 
+      # The jar players download, not the dev environment the game tests run in: metadata, mixin configs and their
+      # refmap, resources, and no test code. (No real server: that would mean accepting the Minecraft EULA.)
+      - name: Check the built jar
+        run: |
+          v=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
+          python3 tools/check_jar.py forge "build/libs/FogLurker-$v.jar" "$v"
+
       # The game tests run on a headless test server (no EULA or display needed). They fail the job if any fails.
       - name: Game tests
         run: ./gradlew runGameTestServer --no-daemon
@@ -76,6 +83,12 @@ jobs:
 
       - name: Build
         run: ./gradlew build -x test --no-daemon
+
+      - name: Check the built jar
+        run: |
+          v=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
+          mc=${{ matrix.project }}; mc=${mc#foglurker-}; mc=${mc%-fabric}
+          python3 ../tools/check_jar.py fabric "build/libs/FogLurker-$v-Fabric-$mc.jar" "$v"
 
       - name: Game tests
         run: ./gradlew runGametest --no-daemon

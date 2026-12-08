@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""Checks a built Fog Lurker jar: the file players download, not the dev environment the game tests run in.
+
+    python3 tools/check_jar.py forge  build/libs/FogLurker-2.4.2.jar 2.4.2
+    python3 tools/check_jar.py fabric foglurker-1.21.11-fabric/build/libs/FogLurker-2.4.2-Fabric-1.21.11.jar 2.4.2
+
+It needs no Minecraft server (running one would mean accepting the Minecraft EULA). It fails (exit 1) when:
+- the mod metadata is missing or has the wrong version;
+- a mixin config named by the jar is missing, or names a mixin class that is not in the jar;
+- (Forge) the refmap is missing or has no entry for a mixin that needs one: those would fail in the real game
+  even though they pass in the dev environment, where names are not remapped;
+- the main resources are missing (sounds, language, loot tables, structures, textures);
+- test classes or the Discord code (private build only) were shipped.
+"""
+import json
+import re
+import sys
+import zipfile
+
+
+def fail(problems):
+    for p in problems:
+        print("FAIL:", p)
+    sys.exit(1)
+
+
+def main():
+    if len(sys.argv) != 4 or sys.argv[1] not in ("forge", "fabric"):
+        print(__doc__)
+        sys.exit(2)
+    loader, path, version = sys.argv[1:]
+    problems = []
+    with zipfile.ZipFile(path) as jar:
+        names = set(jar.namelist())
+
+        def text(name):
+            return jar.read(name).decode("utf-8")
+
+        # --- metadata and the mixin configs it names
+        if loader == "forge":
+            if "META-INF/mods.toml" not in names:
+                fail(["no META-INF/mods.toml"])
+            manifest = text("META-INF/MANIFEST.MF")
+            m = re.search(r"Implementation-Version: (\S+)", manifest)
+            if not m or m.group(1) != version:
+                problems.append(f"Implementation-Version is {m.group(1) if m else None}, expected {version}")
+            m = re.search(r"MixinConfigs: ([^\r\n]+)", manifest)
+            configs = [c.strip() for c in m.group(1).split(",")] if m else []
+            if 'modId="foglurker"' not in text("META-INF/mods.toml"):
+                problems.append("mods.toml does not declare modId foglurker")
+        else:
+            if "fabric.mod.json" not in names:
+                fail(["no fabric.mod.json"])
+            meta = json.loads(text("fabric.mod.json"))
+            if meta.get("id") != "foglurker":
+                problems.append(f"fabric.mod.json id is {meta.get('id')}")
+            if meta.get("version") != version:
+                problems.append(f"fabric.mod.json version is {meta.get('version')}, expected {version}")
+            configs = [c if isinstance(c, str) else c.get("config") for c in meta.get("mixins", [])]
+            for kind, entries in meta.get("entrypoints", {}).items():
+                for e in entries:
+                    cls = (e if isinstance(e, str) else e.get("value")).split("::")[0]
+                    if cls.replace(".", "/") + ".class" not in names:
+                        problems.append(f"entrypoint {kind} class {cls} is not in the jar")
+        if not configs:
+            problems.append("no mixin configs are named")
+        mixin_count = 0
+        for cfg_name in configs:
+            if cfg_name not in names:
+                problems.append(f"mixin config {cfg_name} is named but not in the jar")
+                continue
+            cfg = json.loads(text(cfg_name))
+            package = cfg["package"].replace(".", "/")
+            listed = cfg.get("mixins", []) + cfg.get("client", []) + cfg.get("server", [])
+            for mixin in listed:
+                mixin_count += 1
+                if f"{package}/{mixin}.class" not in names:
+                    problems.append(f"{cfg_name}: mixin {mixin} is not in the jar")
+            if cfg.get("plugin") and cfg["plugin"].replace(".", "/") + ".class" not in names:
+                problems.append(f"{cfg_name}: plugin {cfg['plugin']} is not in the jar")
+            if loader == "forge":
+                refmap = cfg.get("refmap")
+                if not refmap or refmap not in names:
+                    problems.append(f"{cfg_name}: refmap {refmap} is not in the jar (mixins would not find their targets)")
+                    continue
+                mapped = json.loads(text(refmap)).get("mappings", {})
+                for mixin in listed:
+                    if f"{cfg['package']}.{mixin}".replace(".", "/") not in mapped:
+                        problems.append(f"{refmap}: no mappings for {mixin} (it would fail in the real game)")
+
+        # --- resources
+        base = "assets/foglurker/"
+        for need in (base + "sounds.json", base + "lang/en_us.json"):
+            if need not in names:
+                problems.append(f"missing {need}")
+        loot = "data/foglurker/loot_tables/" if loader == "forge" else None
+        loot_dirs = [loot] if loot else ["data/foglurker/loot_table/", "data/foglurker/loot_tables/"]
+        if not any(n.startswith(d) and n.endswith(".json") for d in loot_dirs for n in names):
+            problems.append("no loot tables")
+        if not any(n.startswith("data/foglurker/structure") and n.endswith(".nbt") for n in names):
+            problems.append("no structure templates")
+        if not any(n.startswith(base + "textures/") and n.endswith(".png") for n in names):
+            problems.append("no textures")
+
+        # --- what must never ship
+        for n in names:
+            if n.startswith("com/foglurker/test/") or "/gametest/" in n:
+                problems.append(f"test code shipped: {n}")
+                break
+        if "private" not in path and any("Discord" in n for n in names):
+            problems.append("Discord code in a public jar")
+
+    if problems:
+        fail(problems)
+    print(f"OK: {path} ({loader} {version}, {len(configs)} mixin config(s), {mixin_count} mixins, {len(names)} files)")
+
+
+if __name__ == "__main__":
+    main()
