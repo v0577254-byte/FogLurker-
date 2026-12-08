@@ -314,9 +314,13 @@ public final class FogLurkerCommands {
     private static int showFog(CommandContext<CommandSourceStack> ctx) {
         FogLurkerSavedData data = FogLurkerSavedData.get(ctx.getSource().getServer());
         int level = data.alwaysFog();
+        int fallback = FogLurkerSavedData.defaultFog(data.difficulty());
+        String byDefault = !FogLurkerConfig.COMMON.alwaysFog.get() ? "the server config turns it off"
+                : FogLurkerConfig.COMMON.alwaysFogStrength.get() >= 0 ? "the server config's default"
+                : "the " + data.difficulty().displayName() + " default";
         reply(ctx.getSource(), Component.literal("The fog that is always there: " + level
-                + (data.alwaysFogFollowsMode() ? " (the " + data.difficulty().displayName() + " default)" : " (set with /foglurker fog; "
-                + data.difficulty().displayName() + "'s own is " + data.difficulty().alwaysFog() + ", /foglurker fog default goes back to it)")
+                + (data.alwaysFogFollowsMode() ? " (" + byDefault + ")" : " (set with /foglurker fog; without it it would be "
+                + fallback + ", " + byDefault + ": /foglurker fog default goes back to it)")
                 + ". 0 = none, 100 = thickest. It thickens on its own when it attacks.")
                 .withStyle(ChatFormatting.GRAY));
         return level;
@@ -333,14 +337,16 @@ public final class FogLurkerCommands {
         return 1;
     }
 
-    /** /foglurker fog default: back to the mode's own fog (15/25/45/55/60). */
+    /** /foglurker fog default: back to the config's default fog, or the mode's own (15/25/45/55/60). */
     private static int modeFog(CommandContext<CommandSourceStack> ctx) {
         var server = ctx.getSource().getServer();
         FogLurkerSavedData data = FogLurkerSavedData.get(server);
         data.useModeFog();
         com.foglurker.world.PlayerEvents.sendAlwaysFogToAll(server);
-        ctx.getSource().sendSuccess(() -> PREFIX.copy().append(Component.literal("The fog follows the mode again: "
-                + data.alwaysFog() + " (" + data.difficulty().displayName() + ").").withStyle(ChatFormatting.GRAY)), true);
+        ctx.getSource().sendSuccess(() -> PREFIX.copy().append(Component.literal("The fog is back to the default: "
+                + data.alwaysFog() + (!FogLurkerConfig.COMMON.alwaysFog.get() ? " (the server config turns it off)"
+                : FogLurkerConfig.COMMON.alwaysFogStrength.get() >= 0 ? " (the server config's default)"
+                : " (" + data.difficulty().displayName() + ")") + ".").withStyle(ChatFormatting.GRAY)), true);
         return data.alwaysFog();
     }
 

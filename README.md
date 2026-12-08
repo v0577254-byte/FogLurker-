@@ -136,13 +136,13 @@ It has 4 armour points (2 armour icons), and it does not take fall, suffocation,
 
 ### What it drops (only when a player lands the killing blow)
 
-| Mode | The Fog of the Day / Night | Teeth of the Lurker | Foggy Stick | Ingot of the Fog |
-|---|---|---|---|---|
-| Very Easy | 25% | 15% | 4% | 1% |
-| Easy | 40% | 25% | 7% | 2% |
-| Medium | 60% | 40% | 10% | 3% |
-| Hard | 75% | 60% | 14% | 4% |
-| Deathwish | 75% | 75% | 18% | 6% (1.5x Hard) |
+| Mode | The Fog of the Day / Night | Teeth of the Lurker | Foggy Stick | Ingot of the Fog | Ascension template |
+|---|---|---|---|---|---|
+| Very Easy | 25% | 15% | 4% | 1% | 0.5% |
+| Easy | 40% | 25% | 7% | 2% | 1% |
+| Medium | 60% | 40% | 10% | 3% | 1.5% |
+| Hard | 75% | 60% | 14% | 4% | 2% |
+| Deathwish | 75% | 75% | 18% | 6% (1.5x Hard) | 3% |
 
 No drop is ever more than 75% likely.
 
@@ -171,7 +171,7 @@ A spiky black, grey and white blade wrapped in a slowly drifting mist. **It cann
 
 Made at a **smithing table**: the **Ascension From The Fog** smithing template, a piece of **netherite** (or **diamond**) armour, and an **Ingot of the Fog** give the Helmet, Chestplate, Leggings or Boots of the Fog. Enchantments on the piece carry over.
 
-- **The template** is found in fortified castle chests (rarely). Copy it in a crafting table: Foggy Stick, Ingot of the Fog, Foggy Stick / Teeth, the template, Teeth / The Fog of the Day, The Fog of the Night, The Fog of the Day gives **two**.
+- **The template** is found in fortified castle chests (rarely) and always in the destroyed lookout tower's chest. Killing the Fog Lurker can also drop one, rarely (0.5% on Very Easy up to 3% on Deathwish, see the drops table). Copy it in a crafting table: Foggy Stick, Ingot of the Fog, Foggy Stick / Teeth, the template, Teeth / The Fog of the Day, The Fog of the Night, The Fog of the Day gives **two**.
 - **Protection:** the same armour points as netherite, toughness 3, a little knockback resistance, and it does not burn. Each piece made from netherite takes away 4% of the damage per armour point (a full set: **80%**), one made from diamond 3.5% (a full set: **70%**). Protection IV adds 1.25% per piece. Holding the Protector of the Fog costs 10% of it. Damage that goes through armour (starving, the void, `/kill`) still goes through.
 - **It cannot be enchanted** (not at a table, not with books on an anvil). Repair it on an anvil with **Ingots of the Fog**: each one mends a quarter, so four mend it fully.
 - A faint mist drifts around you while you wear it (more with more pieces).
@@ -373,7 +373,7 @@ Minecraft commands use spaces, so `foglurker→spawn` is typed `/foglurker spawn
 | `/foglurker force stalk [player]` | cheats / op | The Fog Lurker creeps closer from hiding spot to hiding spot. Whenever you look at it, it drops flat and freezes. Stare it down and it leaves |
 | `/foglurker force patrol [player]` | cheats / op | It comes as one of a pillager patrol: the others are puppets that fall apart when it sheds its skin |
 | `/foglurker force attack [player]` | cheats / op | The Fog Lurker appears nearby in its real shape and hunts you immediately |
-| `/foglurker fog [0-100\|default]` | view: everyone · set: op / host | How thick the fog that is always there is, for everyone in this world (0 = none, 100 = thickest). By default it follows the mode: Very Easy 15, Easy 25, Medium 45, Hard 55, Deathwish 60. `default` goes back to that. Saved with the world |
+| `/foglurker fog [0-100\|default]` | view: everyone · set: op / host | How thick the fog that is always there is, for everyone in this world (0 = none, 100 = thickest). A world without a setting of its own uses the server config (`alwaysFog`, `alwaysFogStrength`); by default that follows the mode: Very Easy 15, Easy 25, Medium 45, Hard 55, Deathwish 60. `default` goes back to that. Saved with the world |
 | `/foglurker force sleep-paralysis [player]` | cheats / op | The next time that player goes to sleep they get sleep paralysis: "Done! the next time you go to sleep you will experience sleep paralysis" |
 | `/foglurker force sleep-words [player]` | cheats / op | The next time that player goes to sleep, the red words show |
 | `/foglurker force meet [player]` | cheats / op | The Deathwish night meeting, right now: "hello", "please dont run", "i will not hurt you"... and a coin flip whether it means it |
@@ -526,6 +526,8 @@ What it learns about play style (movement habits, recent chat lines, your dog's 
 | `chatVisibility` | `TARGET_ONLY` | `EVERYONE` lets the impersonated player see their own fake messages too |
 | `learnChat` | true | Remember recent chat lines to copy typing style (players can opt out with `/fglurk chatlearning off`). Off: nothing players type is kept or sent to Gemini |
 | `impersonateInChat` | true | Let it send fake chat as a player (the mimic's lines and the "friend who is not online" haunting). Off: it still copies skins, voices and movement |
+| `alwaysFog` | true | The fog that is always there, in every world without its own `/foglurker fog` setting. false: no fog except while it attacks |
+| `alwaysFogStrength` | -1 | How thick that fog is (0-100). -1 follows the world's mode (Very Easy 15 ... Deathwish 60) |
 | `showChatNoticeOnJoin` | true | Tell each player once per world, on first join, what it does with chat (copies how they type, fake chat and fake "joined the game" lines under their name, and with a Gemini key sends recent chat lines to Google), with a clickable `/fglurk chatlearning off`. Not shown while `learnChat` and `impersonateInChat` are both off |
 | `bellCooldownMinutes` | 15 | After a bell drives it off a player, bells do not work against it for that player for this long (0 = bells always work) |
 | `escapeEscalation` | true | Each escape makes the next appearance 10% more likely to attack (up to +30%); a bite resets it |

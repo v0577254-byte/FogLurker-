@@ -73,6 +73,8 @@ public final class FogLurkerConfig {
         public final ForgeConfigSpec.IntValue afkMinutes;
         public final ForgeConfigSpec.BooleanValue jumpscares;
         public final ForgeConfigSpec.BooleanValue villagersHide;
+        public final ForgeConfigSpec.BooleanValue alwaysFog;
+        public final ForgeConfigSpec.IntValue alwaysFogStrength;
         public final ForgeConfigSpec.IntValue configRevision;
         public final ForgeConfigSpec.BooleanValue debugCommand;
 
@@ -131,6 +133,12 @@ public final class FogLurkerConfig {
             villagersHide = b.comment("Villagers sense it: when it comes within 32 blocks of them (48 while it attacks), in any form, they",
                             "run into their houses and hide, like when a bell rings. So villagers running inside is a warning.")
                     .define("villagersHide", true);
+            alwaysFog = b.comment("The fog that is always there, in every world that has no setting of its own (/foglurker fog sets one",
+                            "for a world; /foglurker fog default goes back to this). false = no fog except while it attacks.")
+                    .define("alwaysFog", true);
+            alwaysFogStrength = b.comment("How thick that fog is, 0 (none) to 100 (thickest). -1 = follow the world's mode",
+                            "(Very Easy 15, Easy 25, Medium 45, Hard 55, Deathwish 60).")
+                    .defineInRange("alwaysFogStrength", -1, -1, 100);
             overworldOnly = b.comment("Only appear on its own in the Overworld (/foglurker spawn works everywhere).")
                     .define("overworldOnly", true);
             allowDoppelganger = b.comment("Let it copy the player it is hunting (used when nobody else is online).")

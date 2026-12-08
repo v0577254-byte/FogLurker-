@@ -171,12 +171,27 @@ public final class FogLurkerSavedData extends SavedData {
         return naturalSpawning;
     }
 
-    /** The fog that is always there right now: what /foglurker fog set, or else the mode's own. */
+    /**
+     * The fog that is always there right now: what /foglurker fog set for this world, or else the server's config
+     * default (alwaysFog off: 0; alwaysFogStrength 0-100), or else the mode's own.
+     */
     public int alwaysFog() {
-        return alwaysFog >= 0 ? alwaysFog : difficulty().alwaysFog();
+        if (alwaysFog >= 0) {
+            return alwaysFog;
+        }
+        return defaultFog(difficulty());
     }
 
-    /** True while it follows the mode (nobody set it with /foglurker fog). */
+    /** What a world with no fog setting of its own gets: the config's default, or the mode's own. */
+    public static int defaultFog(com.foglurker.config.LurkerDifficulty mode) {
+        if (!com.foglurker.config.FogLurkerConfig.COMMON.alwaysFog.get()) {
+            return 0;
+        }
+        int strength = com.foglurker.config.FogLurkerConfig.COMMON.alwaysFogStrength.get();
+        return strength >= 0 ? strength : mode.alwaysFog();
+    }
+
+    /** True while this world has no fog setting of its own (it follows the config default, or the mode). */
     public boolean alwaysFogFollowsMode() {
         return alwaysFog < 0;
     }
@@ -186,7 +201,7 @@ public final class FogLurkerSavedData extends SavedData {
         setDirty();
     }
 
-    /** Back to the mode's own fog (/foglurker fog default). */
+    /** Back to the default: the config's, or the mode's own (/foglurker fog default). */
     public void useModeFog() {
         alwaysFog = -1;
         setDirty();

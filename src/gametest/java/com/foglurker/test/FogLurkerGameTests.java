@@ -632,6 +632,23 @@ public final class FogLurkerGameTests {
                     + com.foglurker.config.FogLurkerConfig.COMMON.spawnRollMinutes.get());
             check(com.foglurker.config.FogLurkerConfig.COMMON.configRevision.get() >= 1, "the config should be marked as updated");
             check(LurkerDirector.rollInterval() == 10 * 60 * 20, "roll interval in ticks");
+            // The always-there fog: a world with no setting of its own takes the config's default (by default, the mode's).
+            var cfg = com.foglurker.config.FogLurkerConfig.COMMON;
+            check(cfg.alwaysFog.get() && cfg.alwaysFogStrength.get() == -1, "the fog defaults are unchanged (on, follow the mode)");
+            check(FogLurkerSavedData.defaultFog(LurkerDifficulty.HARD) == LurkerDifficulty.HARD.alwaysFog(), "by default it follows the mode");
+            try {
+                cfg.alwaysFogStrength.set(30);
+                check(FogLurkerSavedData.defaultFog(LurkerDifficulty.HARD) == 30, "the config's strength wins over the mode");
+                FogLurkerSavedData fogWorld = new FogLurkerSavedData();
+                check(fogWorld.alwaysFog() == 30, "a world with no setting of its own uses it");
+                fogWorld.setAlwaysFog(70);
+                check(fogWorld.alwaysFog() == 70, "a world's own /foglurker fog still wins");
+                cfg.alwaysFog.set(false);
+                check(FogLurkerSavedData.defaultFog(LurkerDifficulty.HARD) == 0, "alwaysFog off: no fog by default");
+            } finally {
+                cfg.alwaysFogStrength.set(-1);
+                cfg.alwaysFog.set(true);
+            }
             FogLurkerSavedData d = new FogLurkerSavedData();
             check(!d.rollSpawn(0.9, 0.5), "a 0.9 roll on a 50/50 must not spawn");
             check(d.nextIsGuaranteed(), "after a miss the next roll is guaranteed");
@@ -871,6 +888,21 @@ public final class FogLurkerGameTests {
                 }
             }
             check(dw[0] == 0.75F && dw[1] == 0.75F, "Deathwish fog and teeth should be at the 75% maximum");
+            // The Ascension template: a rare drop (half the Ingot's chance), the way to it without finding a structure.
+            for (LurkerDifficulty d : LurkerDifficulty.values()) {
+                float[] c = com.foglurker.entity.LurkerLoot.chances(d);
+                check(c.length == 5 && c[4] > 0 && Math.abs(c[4] - c[3] / 2) < 1e-6, d + ": the template is half as likely as the ingot");
+            }
+            int templates = 0;
+            RandomSource tr = RandomSource.create(99);
+            for (int i = 0; i < 4000; i++) {
+                for (ItemStack s : com.foglurker.entity.LurkerLoot.roll(LurkerDifficulty.DEATHWISH, true, tr)) {
+                    if (s.is(com.foglurker.registry.ModItems.ASCENSION_FROM_THE_FOG_SMITHING_TEMPLATE.get())) {
+                        templates++;
+                    }
+                }
+            }
+            check(templates > 60 && templates < 200, "about 3% of Deathwish kills drop the template, got " + templates + "/4000");
             h.succeed();
         });
     }
