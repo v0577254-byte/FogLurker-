@@ -43,8 +43,14 @@ public final class FogLurkerSavedData extends SavedData {
     private final Map<UUID, PlayerBehaviorProfile> profiles = new HashMap<>();
     private EntityBehaviorStats entityStats = new EntityBehaviorStats();
     private final Set<UUID> voiceNoticeShown = new HashSet<>();
-    /** Players told, once, what it does with chat (copying how they type, fake chat under their name, Gemini). */
-    private final Set<UUID> chatNoticeShown = new HashSet<>();
+    /**
+     * What each player was told it does with chat ({@link #CHAT_LEARN}, {@link #CHAT_FAKE}, {@link #CHAT_GEMINI} bits):
+     * they are told again only when something they were not told about is switched on.
+     */
+    private final Map<UUID, Integer> chatNoticeSeen = new HashMap<>();
+    public static final int CHAT_LEARN = 1;
+    public static final int CHAT_FAKE = 2;
+    public static final int CHAT_GEMINI = 4;
 
     public static FogLurkerSavedData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FogLurkerSavedData::load, FogLurkerSavedData::new, NAME);
@@ -253,13 +259,18 @@ public final class FogLurkerSavedData extends SavedData {
         return added;
     }
 
-    /** @return true the first time it is called for this player. */
-    public boolean markChatNoticeShown(UUID id) {
-        boolean added = chatNoticeShown.add(id);
-        if (added) {
-            setDirty();
+    /**
+     * Records that this player is being told about {@code what} (bits); true when any of it is news to them (then they
+     * should be told), false when they already know all of it.
+     */
+    public boolean markChatNoticeShown(UUID id, int what) {
+        int seen = chatNoticeSeen.getOrDefault(id, 0);
+        if ((what & ~seen) == 0) {
+            return false;
         }
-        return added;
+        chatNoticeSeen.put(id, seen | what);
+        setDirty();
+        return true;
     }
 
     @Override
@@ -319,11 +330,9 @@ public final class FogLurkerSavedData extends SavedData {
             notice.add(NbtUtils.createUUID(id));
         }
         tag.put("voiceNotice", notice);
-        ListTag chatNotice = new ListTag();
-        for (UUID id : chatNoticeShown) {
-            chatNotice.add(NbtUtils.createUUID(id));
-        }
-        tag.put("chatNotice", chatNotice);
+        CompoundTag chatSeen = new CompoundTag();
+        chatNoticeSeen.forEach((id, what) -> chatSeen.putInt(id.toString(), what));
+        tag.put("chatNoticeSeen", chatSeen);
         tag.put("timers", com.foglurker.brain.LurkerDirector.saveTimers());
         return tag;
     }
@@ -364,11 +373,21 @@ public final class FogLurkerSavedData extends SavedData {
                 // a damaged entry: at worst that player sees the notice once more
             }
         }
+        // (2.4.0 and 2.4.1 kept only who was told: they knew about the learning and the fake chat then; if there was a
+        // Gemini key they are told about it once more, which does no harm.)
         for (Tag t : tag.getList("chatNotice", Tag.TAG_INT_ARRAY)) {
             try {
-                d.chatNoticeShown.add(NbtUtils.loadUUID(t));
+                d.chatNoticeSeen.put(NbtUtils.loadUUID(t), CHAT_LEARN | CHAT_FAKE);
             } catch (RuntimeException damaged) {
                 // the same: at worst they are told once more
+            }
+        }
+        CompoundTag chatSeen = tag.getCompound("chatNoticeSeen");
+        for (String key : chatSeen.getAllKeys()) {
+            try {
+                d.chatNoticeSeen.put(UUID.fromString(key), chatSeen.getInt(key));
+            } catch (RuntimeException damaged) {
+                // the same
             }
         }
         com.foglurker.brain.LurkerDirector.loadTimers(tag.getCompound("timers"));

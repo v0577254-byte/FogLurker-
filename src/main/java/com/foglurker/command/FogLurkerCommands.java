@@ -620,23 +620,27 @@ public final class FogLurkerCommands {
     }
 
     /**
-     * /fglurk chatlearning [on|off]: whether it may learn how you type. Off forgets every message it
-     * kept from you and keeps your chat out of what it sends to Gemini.
+     * /fglurk chatlearning [on|off]: whether it may learn how you type and use your name in fake chat. Off forgets
+     * every message it kept from you, keeps your chat out of what it sends to Gemini, and keeps your name out of
+     * fake chat, join and leave lines.
      */
     private static int chatLearning(CommandContext<CommandSourceStack> ctx, Boolean on) throws CommandSyntaxException {
         ServerPlayer p = ctx.getSource().getPlayerOrException();
         FogLurkerSavedData data = FogLurkerSavedData.get(p.server);
         var profile = data.profile(p.getUUID());
-        if (on == null && !profile.chatLearningOff && !FogLurkerConfig.COMMON.learnChat.get()) {
+        if (on == null && !profile.chatLearningOff && !FogLurkerConfig.COMMON.learnChat.get()
+                && !FogLurkerConfig.COMMON.impersonateInChat.get()) {
             p.sendSystemMessage(PREFIX.copy().append(Component.literal(
-                    "This server has chat learning switched off, so nothing is learned from anyone's chat.")
+                    "This server has chat learning switched off, so nothing is learned from anyone's chat. "
+                            + "You can still keep your name out of fake chat with /fglurk chatlearning off.")
                     .withStyle(ChatFormatting.GRAY)));
             return 0;
         }
         if (on == null) {
             p.sendSystemMessage(PREFIX.copy().append(Component.literal(profile.chatLearningOff
-                    ? "It is not learning from your chat. Turn it back on with "
-                    : "It learns how you type from your chat (" + profile.chatSamples.size() + " messages kept). Turn it off with ")
+                    ? "It is not learning from your chat, and does not use your name in fake chat. Turn it back on with "
+                    : "It learns how you type from your chat (" + profile.chatSamples.size() + " messages kept) and may use "
+                    + "your name in fake chat. Turn it off with ")
                     .withStyle(ChatFormatting.GRAY)).append(suggest(profile.chatLearningOff ? "/fglurk chatlearning on" : "/fglurk chatlearning off")));
             return profile.chatLearningOff ? 0 : 1;
         }
@@ -652,7 +656,8 @@ public final class FogLurkerCommands {
             profile.forgetChat();
             com.foglurker.learning.ChatMemory.forget(data.profiles().values(), p.getUUID()); // (their words in others' answers too)
             com.foglurker.learning.RecentChat.forget(p.getGameProfile().getName());
-            p.sendSystemMessage(PREFIX.copy().append(Component.literal("It will no longer learn from your chat on this world/server. Forgot "
+            p.sendSystemMessage(PREFIX.copy().append(Component.literal("It will no longer learn from your chat on this world/server, "
+                    + "or use your name in fake chat, join or leave lines. Forgot "
                     + forgotten + " message" + (forgotten == 1 ? "" : "s") + " it had kept.").withStyle(ChatFormatting.GRAY)));
         }
         data.setDirty();
@@ -957,6 +962,8 @@ public final class FogLurkerCommands {
         }
         reply(src, Component.literal("Gemini API key " + ApiKeyStore.masked(key)
                 + " saved (encrypted) in the secure foglurker_secure folder. Testing it...").withStyle(ChatFormatting.GRAY));
+        // Chat now goes to Google too: everyone online who was not told that yet is told now (the rest when they join).
+        com.foglurker.world.PlayerEvents.chatNoticeForEveryone(src.getServer());
         testGemini(src);
         return 1;
     }

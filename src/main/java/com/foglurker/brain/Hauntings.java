@@ -535,7 +535,8 @@ public final class Hauntings {
         for (Map.Entry<UUID, PlayerBehaviorProfile> e : data.profiles().entrySet()) {
             String name = e.getValue().lastKnownName;
             // Someone who really plays here, just not right now (not a name from a year ago).
-            if (!e.getKey().equals(p.getUUID()) && name != null && !name.isEmpty()
+            // Never someone who keeps their name out of fake chat (/fglurk chatlearning off).
+            if (!e.getKey().equals(p.getUUID()) && name != null && !name.isEmpty() && !e.getValue().chatLearningOff
                     && e.getValue().recentlySeen(System.currentTimeMillis())
                     && server.getPlayerList().getPlayer(e.getKey()) == null) {
                 offline.add(e);
@@ -561,6 +562,7 @@ public final class Hauntings {
                             && FogLurkerConfig.COMMON.hauntings.get() && FogLurkerSavedData.get(server).naturalSpawning()
                             // (not if the real one logged in meanwhile, or the listener died, went creative or is at peace)
                             && server.getPlayerList().getPlayer(pick.getKey()) == null && p.isAlive()
+                            && !pick.getValue().chatLearningOff // (opted out meanwhile: no line in their name)
                             && !p.isCreative() && !p.isSpectator() && LurkerDirector.leftAloneTicks(p) == 0
                             && !LurkerDirector.isHunted(p.getUUID()) && !com.foglurker.world.AfkTracker.isAfk(p)) {
                         p.sendSystemMessage(Component.translatable("chat.type.text", name, text));

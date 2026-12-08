@@ -2049,9 +2049,32 @@ public final class FogLurkerGameTests {
             check(!com.foglurker.world.PlayerEvents.chatNoticeLines(false, true, true).stream()
                     .map(net.minecraft.network.chat.Component::getString).reduce("", String::concat).contains("Google"),
                     "without chat learning nothing goes to Google, and it does not say it does");
+            check(com.foglurker.world.PlayerEvents.chatNoticeLines(false, true, false).stream()
+                    .map(net.minecraft.network.chat.Component::getString).reduce("", String::concat)
+                    .contains("using your name in fake chat"), "the opt-out keeps their name out of fake chat, and it says so");
             FogLurkerSavedData data = FogLurkerSavedData.get(server);
             com.foglurker.world.PlayerEvents.chatNotice(p);
-            check(!data.markChatNoticeShown(p.getUUID()), "after it was shown it is marked as shown");
+            int told = FogLurkerSavedData.CHAT_LEARN | FogLurkerSavedData.CHAT_FAKE;
+            check(!data.markChatNoticeShown(p.getUUID(), told), "after it was shown it is marked as shown");
+            // A Gemini key added later is news: they are told again, once.
+            check(data.markChatNoticeShown(p.getUUID(), told | FogLurkerSavedData.CHAT_GEMINI), "told again when chat starts going to Google");
+            check(!data.markChatNoticeShown(p.getUUID(), told | FogLurkerSavedData.CHAT_GEMINI), "and only once");
+            check(!data.markChatNoticeShown(p.getUUID(), FogLurkerSavedData.CHAT_FAKE), "something switched off is not news");
+            // Someone who opted out is never the "friend who is not online": no fake join, chat or leave line in their name.
+            java.util.Map<UUID, Long> seenBefore = new java.util.HashMap<>();
+            data.profiles().forEach((id, other) -> {
+                seenBefore.put(id, other.lastSeenMillis);
+                other.lastSeenMillis = 0; // (only the one below is a recent player who is offline now; put back after)
+            });
+            var friend = data.profile(UUID.randomUUID());
+            friend.lastKnownName = "OptedOutFriend";
+            friend.lastSeenMillis = System.currentTimeMillis();
+            friend.chatLearningOff = true;
+            check(!com.foglurker.brain.Hauntings.ghostFriend(p, data, RandomSource.create(3)), "an opted-out player must never be used");
+            friend.chatLearningOff = false;
+            check(com.foglurker.brain.Hauntings.ghostFriend(p, data, RandomSource.create(3)), "(the same friend, not opted out, is)");
+            friend.lastSeenMillis = 0;
+            seenBefore.forEach((id, t) -> data.profile(id).lastSeenMillis = t);
             // The voice terms are honest about who can listen, and when the clips go.
             check(com.foglurker.voice.VoiceConsent.TERMS.contains("server owner can still open")
                     && com.foglurker.voice.VoiceConsent.TERMS.contains("30 days")
