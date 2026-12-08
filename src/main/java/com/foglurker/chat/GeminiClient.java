@@ -488,7 +488,7 @@ public final class GeminiClient {
             // Never include the exception text: it can quote the header value (the key).
             return CompletableFuture.completedFuture(Result.fail(0, "Could not build the request for model " + model));
         }
-        return HTTP.sendAsync(req, cappedBody())
+        return sendRetryingDroppedConnection(req)
                 .thenApply(resp -> scrubKey(withRetryAfter(parse(resp.statusCode(), resp.body()),
                         resp.headers().firstValue("Retry-After").orElse(null)), key))
                 .exceptionally(t -> {
@@ -665,6 +665,36 @@ public final class GeminiClient {
     private static String oneLine(String s) {
         String t = s.replaceAll("\\s+", " ").trim();
         return t.length() > 200 ? t.substring(0, 200) + "..." : t;
+    }
+
+    /**
+     * Sends the request; if the connection was dropped before any answer came (a kept-alive connection the other end
+     * had already closed), sends it once more on a fresh one. A timeout is not retried: that host is not answering.
+     */
+    private static CompletableFuture<HttpResponse<String>> sendRetryingDroppedConnection(HttpRequest req) {
+        return HTTP.sendAsync(req, cappedBody()).handle((resp, t) -> {
+            if (t == null) {
+                return CompletableFuture.completedFuture(resp);
+            }
+            if (isDroppedConnection(t)) {
+                return HTTP.sendAsync(req, cappedBody());
+            }
+            return CompletableFuture.<HttpResponse<String>>failedFuture(t);
+        }).thenCompose(f -> f);
+    }
+
+    private static boolean isDroppedConnection(Throwable t) {
+        if (isTimeout(t)) {
+            return false;
+        }
+        for (Throwable c = t; c != null; c = c.getCause() == c ? null : c.getCause()) {
+            if (c instanceof java.nio.channels.ClosedChannelException || c instanceof java.io.EOFException
+                    || (c instanceof java.io.IOException && c.getMessage() != null
+                    && (c.getMessage().contains("closed") || c.getMessage().contains("reset")))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean isTimeout(Throwable t) {

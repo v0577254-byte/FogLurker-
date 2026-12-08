@@ -1291,7 +1291,7 @@ public final class LurkerDirector {
                 feet = groundIn(level, x, z, top, bottom);
             }
             if (feet == null || !level.getFluidState(feet.below()).isEmpty() || !level.getFluidState(feet).isEmpty()
-                    || !SpotFinder.isDry(level, feet) || box != null && box.inflatedBy(1).isInside(feet)) {
+                    || !SpotFinder.isDry(level, feet) || box != null && box.inflatedBy(2).isInside(feet)) { // (clear of its walls)
                 continue;
             }
             Vec3 spot = Vec3.atBottomCenterOf(feet);

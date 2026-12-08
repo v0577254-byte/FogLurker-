@@ -2205,6 +2205,7 @@ public final class FogLurkerGameTests {
 
     private static void geminiScenarios() throws Exception {
         List<SeenRequest> seen = java.util.Collections.synchronizedList(new ArrayList<>());
+        java.util.concurrent.atomic.AtomicInteger dropped = new java.util.concurrent.atomic.AtomicInteger();
         com.sun.net.httpserver.HttpServer server = com.sun.net.httpserver.HttpServer.create(
                 new java.net.InetSocketAddress(java.net.InetAddress.getLoopbackAddress(), 0), 0);
         server.setExecutor(java.util.concurrent.Executors.newCachedThreadPool(r -> {
@@ -2221,7 +2222,12 @@ public final class FogLurkerGameTests {
             }
             int status = 200;
             String reply;
+            if (model.equals("dropper") && dropped.getAndIncrement() == 0) {
+                ex.close(); // hang up without an answer, like a kept-alive connection the other end already closed
+                return;
+            }
             switch (model) {
+                case "dropper" -> reply = "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"ok\"}]}}]}";
                 case "gone", "gone2" -> {
                     status = 404;
                     reply = "{\"error\":{\"code\":404,\"message\":\"models/gone is not found\",\"status\":\"NOT_FOUND\"}}";
@@ -2322,6 +2328,12 @@ public final class FogLurkerGameTests {
                         "unexpected request body " + q.body());
                 check(!q.body().contains(key), "the key leaked into the request body");
             }
+
+            // A connection dropped before any answer: sent once more, not given up on.
+            seen.clear();
+            var again = gem(List.of("dropper"), key);
+            check(again.text().orElse("").equals("ok") && dropped.get() == 2,
+                    "a dropped connection should be retried once, gave " + again + " after " + dropped.get() + " tries");
 
             // A model that must think: retried once without the budget, and remembered.
             seen.clear();
