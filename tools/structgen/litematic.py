@@ -1,6 +1,7 @@
 """Turns a Litematica schematic (.litematic) into a structure template (.nbt) the mod's worldgen can place.
 
 usage: python litematic.py <in.litematic> <out.nbt> [--loot TABLE] [--keep-air] [--info]
+       (from Python, convert(..., fixed=[...]) puts exactly these items in a hand-filled chest instead: see gen.py)
 
   --loot TABLE  every chest and barrel that was filled by hand gets this loot table instead of its items (so a written
                 book's author, title and pages come from the loot table, not from whoever built it); empty ones stay empty
@@ -72,7 +73,8 @@ def read(path):
     return blocks, entities, size, int(root.get("MinecraftDataVersion", 3465)), root.get("Metadata", {})
 
 
-def convert(path, out, loot=None, keep_air=False):
+def convert(path, out, loot=None, keep_air=False, fixed=None):
+    """@param fixed: item compounds (with their Slot) that a hand-filled chest holds instead of a loot table"""
     blocks, entities, size, data_version, _ = read(path)
     palette, index, out_blocks = [], {}, List[Compound]()
     for (x, y, z) in sorted(blocks, key=lambda p: (p[1], p[2], p[0])):
@@ -87,7 +89,9 @@ def convert(path, out, loot=None, keep_air=False):
         b = Compound({"pos": List[Int]([Int(x), Int(y), Int(z)]), "state": Int(index[key])})
         if nbt is not None:
             n = Compound({k: v for k, v in nbt.items() if k not in ("x", "y", "z", "ForgeCaps")})
-            if loot and name in CONTAINERS and n.get("Items"):
+            if fixed and name in CONTAINERS and n.get("Items"):
+                n["Items"] = List[Compound]([Compound(i) for i in fixed])  # the same things in the same slots, always
+            elif loot and name in CONTAINERS and n.get("Items"):
                 n.pop("Items", None)
                 n["LootTable"] = String(loot)
             b["nbt"] = n

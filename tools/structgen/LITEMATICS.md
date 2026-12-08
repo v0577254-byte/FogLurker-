@@ -22,5 +22,8 @@ ground, template loads, chest loot) and the README. To change it, replace the fi
 resources (`1.20.1` for Forge and the private build, `1.21.1`, `1.21.11`).
 
 - Same biomes as the lookout tower, in the wilderness set with weight 2 (campfire 5, tower 3, bunker 3).
-- The filled chest always holds: a spyglass, the written book "Its weakness..." by UNKNOWN with the note, and the
-  Ascension From The Fog smithing template. The other two chests are empty.
+- The filled chest always holds, in the middle three slots of its middle row (slots 12, 13, 14) and in this order: a
+  spyglass, the written book "Its weakness..." by UNKNOWN with the note, and the Ascension From The Fog smithing
+  template. They are written into the template's chest by `gen.py` (`FIXED_CHESTS`), not rolled from the loot table
+  (a loot table puts things in random slots); the loot table `chests/tower_destroyed` still holds the same three. The
+  other two chests are empty.

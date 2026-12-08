@@ -4063,6 +4063,20 @@ public final class FogLurkerGameTests {
                 var t = templates.get(fid(n));
                 check(t.isPresent() && t.get().getSize().getX() > 0, "template " + n + " did not load");
             }
+            // The destroyed tower's chest is laid out by hand: the middle three slots, spyglass, note, template.
+            var destroyed = templates.get(fid("tower_destroyed")).orElseThrow().save(new net.minecraft.nbt.CompoundTag());
+            java.util.Map<Integer, String> slots = new java.util.TreeMap<>();
+            String note = "";
+            for (net.minecraft.nbt.Tag b : destroyed.getList("blocks", 10)) {
+                net.minecraft.nbt.CompoundTag be = ((net.minecraft.nbt.CompoundTag) b).getCompound("nbt");
+                for (net.minecraft.nbt.Tag it : be.getList("Items", 10)) {
+                    slots.put((int) ((net.minecraft.nbt.CompoundTag) it).getByte("Slot"), ((net.minecraft.nbt.CompoundTag) it).getString("id"));
+                    note += it.toString();
+                }
+            }
+            check(slots.equals(java.util.Map.of(12, "minecraft:spyglass", 13, "minecraft:written_book",
+                    14, "foglurker:ascension_from_the_fog_smithing_template")), "the destroyed tower's chest, slot by slot: " + slots);
+            check(note.contains("UNKNOWN") && note.contains("Its weakness...") && note.contains("USE WA"), "the note is in it, signed UNKNOWN: " + note);
             h.succeed();
         });
     }

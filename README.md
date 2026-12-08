@@ -93,7 +93,7 @@ Seven places in the world belong to it. Their chests hold the mod's own items. *
 | **Fortified castle** (very rare) | plains, meadows, forests | The same castle kept up and warded: a stepped roof over the hall, roofed corner turrets, towers with pointed roofs and spires, wide arched doors, soul lanterns along the walls, banners, a lord's seat and long tables, armour stands, villagers and an iron golem living in it. A full Protector of the Fog, diamond and iron gear, golden apples, emeralds. |
 | **Hunters' bunker** (uncommon) | hills, mountains, taigas | A dugout deep under the grass: a stone-lined, railed trench of twelve steps down to an arched door, a lantern post and a skull on a stake at the top, a hearth whose chimney pokes out of the ground, and inside a bunk, books, a workbench - and a hole clawed through one wall. Its teeth, a Protector of the Fog nearly spent, and a note on how to recharge it. |
 | **Fog-choked well** (rare) | plains, taigas, savannas, and now and then in their villages | A roofed well with a winch and its rope hanging into the dark, lantern posts and a bench, whose shaft is choked with cobwebs and grey powder, and a hidden chamber at the bottom with someone's bones. Fog of the Night, a Foggy Stick, bones. |
-| **Destroyed lookout tower** (uncommon) | forests, taigas, windswept hills | What it left of a lookout tower: the stumps of its legs still standing, the tallest 7 blocks high, and the rest of it a heap of dark oak logs, planks and beams thrown across the grass. Three chests lie in the wreck; two are empty. The third holds a spyglass, the Ascension From The Fog smithing template, and a note someone managed to hide from it: "Its weakness..." by UNKNOWN. |
+| **Destroyed lookout tower** (uncommon) | forests, taigas, windswept hills | What it left of a lookout tower: the stumps of its legs still standing, the tallest 7 blocks high, and the rest of it a heap of dark oak logs, planks and beams thrown across the grass. Three chests lie in the wreck; two are empty. The third holds, always in the middle three slots and in this order, a spyglass, a note someone managed to hide from it ("Its weakness..." by UNKNOWN), and the Ascension From The Fog smithing template. |
 
 What they change:
 - The lookout tower, the abandoned castle and the hunters' bunker are its **hotspots**: at night it is half again as likely to come when someone is in one, picks them first, and stalks more. Sleep in a bed in one and the chance of sleep paralysis is **25%** instead of 5%.
@@ -490,7 +490,7 @@ What it learns about play style (movement habits, recent chat lines, your dog's 
 ## Installing
 
 1. Install **Minecraft Forge 1.20.1** (47.x).
-2. Put `FogLurker-2.3.0.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
+2. Put `FogLurker-2.3.1.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
 3. Optional, for voices: install **Simple Voice Chat** for Forge 1.20.1 on the server and every client.
 
 ## Configuration
@@ -546,7 +546,7 @@ The number lives in `mod_version` in `gradle.properties`.
 Requires Java 17.
 
 ```bash
-./gradlew build               # -> build/libs/FogLurker-2.3.0.jar
+./gradlew build               # -> build/libs/FogLurker-2.3.1.jar
 ./gradlew runGameTestServer   # boots a real server and runs the in-game tests
 ```
 

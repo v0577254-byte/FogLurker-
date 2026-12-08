@@ -166,6 +166,26 @@ TOWER_DESTROYED_NOTE = ["It destroyed my tower.\nI managed to hide this message 
                         "I managed to find ONE weakness in it.\n\nUSE WA...\n\nPLAYER FOUND DECEASED"]
 
 
+def tower_destroyed_chest():
+    """The destroyed tower's chest, laid out by hand: the middle three slots of the middle row, in this order: the
+    spyglass, the note, the Ascension From The Fog template. (In the template's own 1.20.1 item format: Minecraft
+    upgrades it when it loads the template in 1.21.1 and 1.21.11.)"""
+    from nbtlib import Byte, Compound, List as NList, String as NString
+    def stack(slot, name, tag=None):
+        c = Compound({"Slot": Byte(slot), "id": NString(name), "Count": Byte(1)})
+        if tag is not None:
+            c["tag"] = tag
+        return c
+    note = Compound({"title": NString("Its weakness..."), "author": NString("UNKNOWN"), "resolved": Byte(1),
+                     "pages": NList[NString]([NString(json.dumps({"text": p})) for p in TOWER_DESTROYED_NOTE])})
+    return [stack(12, "minecraft:spyglass"), stack(13, "minecraft:written_book", note),
+            stack(14, "foglurker:ascension_from_the_fog_smithing_template")]
+
+
+# Hand-built structures whose chest is laid out by hand instead of rolled from its loot table.
+FIXED_CHESTS = {"tower_destroyed": tower_destroyed_chest}
+
+
 def pool(elements):
     return {"fallback": "minecraft:empty", "elements": [
         {"weight": w, "element": {"element_type": "minecraft:single_pool_element", "location": loc,
@@ -331,7 +351,8 @@ def main():
         tmpl.save(path, data_version, entity_fix(version))
     for name in HAND_BUILT:
         size, n, _ = litematic.convert(os.path.join(HERE, "litematics", name + ".litematic"),
-                                       os.path.join(base, name + ".nbt"), loot=LITEMATICS[name][3])
+                                       os.path.join(base, name + ".nbt"), loot=LITEMATICS[name][3],
+                                       fixed=FIXED_CHESTS[name]() if name in FIXED_CHESTS else None)
         print(f"{name}: from its litematic, size {size}, {n} blocks, ground at y {GROUND[name][0]}")
     worldgen(res, version)
     loot(res, version, loot_dir)
