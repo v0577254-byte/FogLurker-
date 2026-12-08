@@ -172,6 +172,20 @@
           "weight": 94
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "foglurker:ascension_from_the_fog_smithing_template",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:empty",
+          "weight": 96
+        }
+      ]
     }
   ]
 }

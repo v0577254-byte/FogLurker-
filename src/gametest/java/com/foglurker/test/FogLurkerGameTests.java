@@ -4324,6 +4324,20 @@ public final class FogLurkerGameTests {
                 }
                 check(seen.contains(must.get(n)), "chests/" + n + " never gave " + must.get(n) + " in 40 rolls: " + seen);
             }
+            // The common campfire can give the Ascension template too (4% a chest): not only the rare structures and the kill.
+            var campfire = server.getLootData().getLootTable(fid("chests/abandoned_campfire"));
+            int fromCampfire = 0;
+            for (int seed = 0; seed < 500; seed++) {
+                var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(h.getLevel())
+                        .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.ZERO)
+                        .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+                for (ItemStack st : campfire.getRandomItems(params, seed)) {
+                    if (st.is(com.foglurker.registry.ModItems.ASCENSION_FROM_THE_FOG_SMITHING_TEMPLATE.get())) {
+                        fromCampfire++;
+                    }
+                }
+            }
+            check(fromCampfire >= 8 && fromCampfire <= 40, "about 4% of campfire chests hold the template: " + fromCampfire + " in 500");
             // Every template loads.
             var templates = server.getStructureManager();
             for (String n : List.of("lookout_tower", "abandoned_campfire", "hunters_bunker", "fog_well", "fog_well_village",
