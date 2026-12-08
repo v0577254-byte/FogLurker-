@@ -528,7 +528,7 @@ What it learns about play style (movement habits, recent chat lines, your dog's 
 | `impersonateInChat` | true | Let it send fake chat as a player (the mimic's lines and the "friend who is not online" haunting). Off: it still copies skins, voices and movement |
 | `alwaysFog` | true | The fog that is always there, in every world without its own `/foglurker fog` setting. false: no fog except while it attacks |
 | `alwaysFogStrength` | -1 | How thick that fog is (0-100). -1 follows the world's mode (Very Easy 15 ... Deathwish 60) |
-| `coverSearchRadius` | 14 | How far (4-14 blocks) it looks for tall grass or a bush to lie down in while it watches. The search runs once per sighting on the server thread; lower it on a busy server |
+| `coverSearchRadius` | 14 | How far (4-14 blocks) it looks for tall grass or a bush to lie down in while it watches. The search runs once per sighting, spread over about 5 ticks; lower it on a busy server |
 | `showChatNoticeOnJoin` | true | Tell each player once per world, on first join, what it does with chat (copies how they type, fake chat and fake "joined the game" lines under their name, and with a Gemini key sends recent chat lines to Google), with a clickable `/fglurk chatlearning off`. Not shown while `learnChat` and `impersonateInChat` are both off |
 | `bellCooldownMinutes` | 15 | After a bell drives it off a player, bells do not work against it for that player for this long (0 = bells always work) |
 | `escapeEscalation` | true | Each escape makes the next appearance 10% more likely to attack (up to +30%); a bite resets it |

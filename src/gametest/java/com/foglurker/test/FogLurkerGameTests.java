@@ -3175,6 +3175,15 @@ public final class FogLurkerGameTests {
             Vec3 cover = com.foglurker.brain.SpotFinder.findCover(level, rel(h, 20, 0, 1), p.position(), 14, 20);
             check(cover != null && cover.distanceTo(Vec3.atBottomCenterOf(rel(h, 26, 0, 0))) < 4,
                     "it should find the tall grass to hide in, found " + cover);
+            // The creature's own search, spread over ticks: a few rows a tick, the same answer.
+            var spread = new com.foglurker.brain.SpotFinder.CoverSearch(rel(h, 20, 0, 1), p.position(), 14, 20);
+            int ticks = 0;
+            while (!spread.step(level, com.foglurker.brain.SpotFinder.CoverSearch.ROWS_PER_TICK)) {
+                ticks++;
+                check(spread.result() == null, "no answer before the search is done");
+            }
+            check(ticks + 1 == 5 && cover.equals(spread.result()),
+                    "spread over 5 ticks with the same answer: " + (ticks + 1) + " ticks, " + spread.result());
 
             h.runAfterDelay(80, () -> logged(h, () -> {
                 d.execute("foglurker force hide", op);

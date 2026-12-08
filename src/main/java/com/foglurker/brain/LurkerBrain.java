@@ -156,7 +156,9 @@ public final class LurkerBrain {
     private boolean saidArrived;
     @Nullable
     private Vec3 coverSpot;
-    private boolean coverSearched;
+    /** The search for cover, a few rows each tick (null: not started). */
+    @Nullable
+    private SpotFinder.CoverSearch coverSearch;
     /** A watcher picks once how it watches: from cover, standing up taller than the trees, or hanging from a tree. */
     private boolean postureChosen;
     private boolean standTall;
@@ -813,10 +815,20 @@ public final class LurkerBrain {
         }
         // It does not stand about in the open: it slinks to tall grass, ferns or a bush and lies down
         // in it like a dog, legs tucked under, only its head and eyes showing.
-        if (!coverSearched) {
-            coverSearched = true;
-            coverSpot = SpotFinder.findCover(level(), mob.blockPosition(), t.position(), 14,
+        if (coverSearch == null) {
+            coverSearch = new SpotFinder.CoverSearch(mob.blockPosition(), t.position(), 14,
                     Math.min(24, Math.max(watchFleeDistance + 3, dist - 2)));
+        }
+        if (!coverSearch.done()) {
+            // Still looking (a few ticks): it waits where it is, watching them.
+            if (coverSearch.step(level(), SpotFinder.CoverSearch.ROWS_PER_TICK)) {
+                coverSpot = coverSearch.result();
+            } else {
+                halt();
+                stare(t);
+                watchedFor(t, dist);
+                return;
+            }
         }
         boolean goingToCover = coverSpot != null && mob.position().distanceToSqr(coverSpot) > 0.8 && phaseAge < 400;
         if (goingToCover) {

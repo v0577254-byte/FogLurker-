@@ -224,16 +224,62 @@ public final class SpotFinder {
     /**
      * The best patch of tall grass, ferns or bushes within {@code radius} of {@code around} that is at
      * least {@code minDistFromPlayer} from the player, dry, and somewhere it can lie flat. Null if none
-     * is good enough. It runs once per sighting, on the server thread: the box is (2 radius + 1)^2 x 7 blocks
-     * (radius 14: about 5,900), and an unloaded column is skipped as a whole. The radius is capped by the config
-     * (coverSearchRadius).
+     * is good enough. Searches the whole box at once; the creature uses {@link CoverSearch} instead, which spreads the
+     * same search over a few ticks.
      */
     @Nullable
     public static Vec3 findCover(ServerLevel level, BlockPos around, Vec3 player, int radius, double minDistFromPlayer) {
-        radius = Math.min(radius, com.foglurker.config.FogLurkerConfig.COMMON.coverSearchRadius.get());
-        Vec3 best = null;
-        double bestScore = 0;
-        for (int dx = -radius; dx <= radius; dx++) {
+        CoverSearch search = new CoverSearch(around, player, radius, minDistFromPlayer);
+        while (!search.step(level, Integer.MAX_VALUE)) {
+            // (all rows in one go)
+        }
+        return search.result();
+    }
+
+    /**
+     * The cover search spread over several ticks: the box is (2 radius + 1)^2 x 7 blocks (radius 14: about 5,900), so
+     * each {@link #step} looks at a few rows of it ({@link #ROWS_PER_TICK}: radius 14 is done in 5 ticks). The radius
+     * is capped by the config (coverSearchRadius), and an unloaded column is skipped as a whole. Same answer as
+     * searching all at once.
+     */
+    public static final class CoverSearch {
+        /** Rows (of 2 radius + 1 columns, 7 blocks each) looked at per tick: about 1,200 blocks at radius 14. */
+        public static final int ROWS_PER_TICK = 6;
+        private final BlockPos around;
+        private final Vec3 player;
+        private final int radius;
+        private final double minDistFromPlayer;
+        private int dx;
+        private Vec3 best;
+        private double bestScore;
+
+        public CoverSearch(BlockPos around, Vec3 player, int radius, double minDistFromPlayer) {
+            this.around = around.immutable();
+            this.player = player;
+            this.radius = Math.min(radius, com.foglurker.config.FogLurkerConfig.COMMON.coverSearchRadius.get());
+            this.minDistFromPlayer = minDistFromPlayer;
+            this.dx = -this.radius;
+        }
+
+        public boolean done() {
+            return dx > radius;
+        }
+
+        /** Looks at up to {@code rows} more rows; true once the whole box has been looked at. */
+        public boolean step(ServerLevel level, int rows) {
+            for (int i = 0; i < rows && !done(); i++, dx++) {
+                row(level, dx);
+            }
+            return done();
+        }
+
+        /** The best spot found (once {@link #done()}), or null if none is good enough. */
+        @Nullable
+        public Vec3 result() {
+            return done() && bestScore >= 6 ? best : null;
+        }
+
+        private void row(ServerLevel level, int dx) {
             for (int dz = -radius; dz <= radius; dz++) {
                 if (!loaded(level, around.getX() + dx, around.getZ() + dz)) {
                     continue; // (the whole column: checked once, not for each of its 7 blocks)
@@ -266,7 +312,6 @@ public final class SpotFinder {
                 }
             }
         }
-        return bestScore >= 6 ? best : null;
     }
 
     // ---- water: only a real body of water counts (a single bucket poured on the ground does not stop it)

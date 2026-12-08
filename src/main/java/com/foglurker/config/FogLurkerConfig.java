@@ -141,7 +141,7 @@ public final class FogLurkerConfig {
                             "(Very Easy 15, Easy 25, Medium 45, Hard 55, Deathwish 60).")
                     .defineInRange("alwaysFogStrength", -1, -1, 100);
             coverSearchRadius = b.comment("How far (blocks) it looks for tall grass or a bush to lie down in while it watches. The search runs",
-                            "once per sighting on the server thread and grows with the square of this: lower it on a busy server.")
+                            "once per sighting, spread over a few ticks, and grows with the square of this: lower it on a busy server.")
                     .defineInRange("coverSearchRadius", 14, 4, 14);
             overworldOnly = b.comment("Only appear on its own in the Overworld (/foglurker spawn works everywhere).")
                     .define("overworldOnly", true);
