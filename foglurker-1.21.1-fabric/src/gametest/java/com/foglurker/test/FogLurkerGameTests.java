@@ -4533,6 +4533,17 @@ public final class FogLurkerGameTests implements FabricGameTest {
     private static final java.util.Map<String, Integer> GROUND_DEPTH = java.util.Map.of("lookout_tower", 0,
             "abandoned_campfire", 1, "abandoned_castle", 5, "fortified_castle", 5, "fog_well", 13, "tower_destroyed", 1);
 
+    /**
+     * The ground here was cut away after the terrain was made (a cave or ravine opening up next to the structure):
+     * the terrain the structure was placed by stands at its ground, the real ground well below it. The structure
+     * was placed right; the carvers that run afterwards know nothing of structures (vanilla ones get the same).
+     */
+    private static boolean carvedAway(ServerLevel level, net.minecraft.world.level.chunk.ChunkGenerator gen, int x, int z, int top, int ground) {
+        int terrain = gen.getFirstFreeHeight(x, z, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG,
+                level, level.getChunkSource().randomState());
+        return Math.abs(terrain - ground) <= MAX_GROUND_STEP + 1 && top < terrain - MAX_GROUND_STEP;
+    }
+
     /** The top of the natural ground here (first air above it), skipping trees, plants and snow layers. */
     private static int naturalSurface(ServerLevel level, int x, int z, int fromY) {
         var pos = new net.minecraft.core.BlockPos.MutableBlockPos(x, fromY, z);
@@ -4569,6 +4580,7 @@ public final class FogLurkerGameTests implements FabricGameTest {
                 java.util.Set<Long> seen = new java.util.HashSet<>();
                 int copies = 0;
                 int worst = 0;
+                int carved = 0;
                 java.util.List<Integer> all = new java.util.ArrayList<>();
                 for (int o = 0; o < 6; o++) {
                     var origin = new net.minecraft.core.BlockPos(6000 + o * 2600, 64, -4000 + o * 1700);
@@ -4602,6 +4614,10 @@ public final class FogLurkerGameTests implements FabricGameTest {
                                 int top = naturalSurface(level, x, z, b.maxY() + 12);
                                 if (top != Integer.MIN_VALUE) {
                                     int d = top - ground;
+                                    if (d < -MAX_GROUND_STEP && carvedAway(level, gen, x, z, top, ground)) {
+                                        carved++;
+                                        continue;
+                                    }
                                     lo = Math.min(lo, d);
                                     hi = Math.max(hi, d);
                                     all.add(d);
@@ -4615,7 +4631,8 @@ public final class FogLurkerGameTests implements FabricGameTest {
                 }
                 java.util.Collections.sort(all);
                 int p90 = all.isEmpty() ? 0 : Math.max(Math.abs(all.get(all.size() / 20)), Math.abs(all.get(all.size() - 1 - all.size() / 20)));
-                com.foglurker.FogLurkerMod.LOGGER.info("Structure heights {}: {} copies, worst {}, 90% within {}", n, copies, worst, p90);
+                com.foglurker.FogLurkerMod.LOGGER.info("Structure heights {}: {} copies, worst {}, 90% within {} ({} spots carved away by caves)",
+                        n, copies, worst, p90, carved);
                 if (p90 > MAX_GROUND_STEP) {
                     bad.append(n).append(" (90% within ").append(p90).append(", worst ").append(worst).append(") ");
                 }

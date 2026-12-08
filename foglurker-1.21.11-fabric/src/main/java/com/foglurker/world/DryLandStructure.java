@@ -36,7 +36,8 @@ public final class DryLandStructure extends Structure {
     public static final MapCodec<DryLandStructure> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Structure.DIRECT_CODEC.fieldOf("structure").forGetter(DryLandStructure::inner),
             Codec.INT.optionalFieldOf("ground").forGetter(DryLandStructure::ground),
-            Codec.INT.optionalFieldOf("max_slope", 8).forGetter(DryLandStructure::maxSlope))
+            Codec.INT.optionalFieldOf("max_slope", 8).forGetter(DryLandStructure::maxSlope),
+            Codec.INT.optionalFieldOf("slope_margin", 0).forGetter(DryLandStructure::slopeMargin))
             .apply(i, DryLandStructure::new));
 
     public static final StructureType<DryLandStructure> TYPE = Registry.register(BuiltInRegistries.STRUCTURE_TYPE,
@@ -64,16 +65,23 @@ public final class DryLandStructure extends Structure {
      */
     private final Optional<Integer> ground;
     private final int maxSlope;
+    /**
+     * How far round its pieces the ground counts for {@link #maxSlope} too (blocks). The terrain is blended only a
+     * few blocks up or down to meet it, so a small structure on a slope that drops away just outside it would stand
+     * above the ground on that side.
+     */
+    private final int slopeMargin;
 
-    public DryLandStructure(Structure inner, Optional<Integer> ground, int maxSlope) {
+    public DryLandStructure(Structure inner, Optional<Integer> ground, int maxSlope, int slopeMargin) {
         super(new StructureSettings(inner.biomes(), inner.spawnOverrides(), inner.step(), inner.terrainAdaptation()));
         this.inner = inner;
         this.ground = ground;
         this.maxSlope = maxSlope;
+        this.slopeMargin = slopeMargin;
     }
 
     public DryLandStructure(Structure inner) {
-        this(inner, Optional.empty(), DEFAULT_MAX_SLOPE);
+        this(inner, Optional.empty(), DEFAULT_MAX_SLOPE, 0);
     }
 
     public Structure inner() {
@@ -86,6 +94,10 @@ public final class DryLandStructure extends Structure {
 
     public int maxSlope() {
         return maxSlope;
+    }
+
+    public int slopeMargin() {
+        return slopeMargin;
     }
 
     @Override
@@ -120,7 +132,7 @@ public final class DryLandStructure extends Structure {
                 movedZ = nudge[1];
             }
             int[] lowHigh = new int[2];
-            int level = groundLevel(context, list, heights, lowHigh);
+            int level = groundLevel(context, list, heights, lowHigh, slopeMargin);
             if (lowHigh[1] - lowHigh[0] > maxSlope
                     || !onDryLand(context.chunkGenerator(), context.heightAccessor(), context.randomState(), list)) {
                 continue;
@@ -160,28 +172,34 @@ public final class DryLandStructure extends Structure {
 
     /**
      * The middle height of the ground (first air above the terrain, before anything is built) under these pieces;
-     * {@code lowHigh} gets the lowest and highest. Heights are kept in {@code heights} by column.
+     * {@code lowHigh} gets the lowest and highest, under them and up to {@code margin} blocks round them. Heights are
+     * kept in {@code heights} by column.
      */
     private static int groundLevel(GenerationContext context, List<StructurePiece> pieces, java.util.Map<Long, Integer> heights,
-                                   int[] lowHigh) {
+                                   int[] lowHigh, int margin) {
         java.util.List<Integer> all = new java.util.ArrayList<>();
         Set<Long> seen = new HashSet<>();
+        lowHigh[0] = Integer.MAX_VALUE;
+        lowHigh[1] = Integer.MIN_VALUE;
         for (StructurePiece piece : pieces) {
             BoundingBox b = piece.getBoundingBox();
-            for (int x : across(b.minX(), b.maxX())) {
-                for (int z : across(b.minZ(), b.maxZ())) {
+            for (int x : across(b.minX() - margin, b.maxX() + margin)) {
+                for (int z : across(b.minZ() - margin, b.maxZ() + margin)) {
                     long key = ((long) x << 32) ^ (z & 0xFFFFFFFFL);
                     if (seen.add(key)) {
-                        all.add(heights.computeIfAbsent(key, k -> context.chunkGenerator().getFirstFreeHeight(x, z,
+                        int h = heights.computeIfAbsent(key, k -> context.chunkGenerator().getFirstFreeHeight(x, z,
                                 net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, context.heightAccessor(),
-                                context.randomState())));
+                                context.randomState()));
+                        lowHigh[0] = Math.min(lowHigh[0], h);
+                        lowHigh[1] = Math.max(lowHigh[1], h);
+                        if (x >= b.minX() && x <= b.maxX() && z >= b.minZ() && z <= b.maxZ()) {
+                            all.add(h); // (the middle height: under it only)
+                        }
                     }
                 }
             }
         }
         java.util.Collections.sort(all);
-        lowHigh[0] = all.get(0);
-        lowHigh[1] = all.get(all.size() - 1);
         return all.get(all.size() / 2);
     }
 

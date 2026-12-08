@@ -16,5 +16,6 @@
     "use_expansion_hack": false
   },
   "ground": 13,
-  "max_slope": 6
+  "max_slope": 4,
+  "slope_margin": 3
 }

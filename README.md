@@ -87,7 +87,7 @@ Only while you sleep (about one sleep in three, after the grace period): a momen
 
 ## Structures
 
-Seven places in the world belong to it. Their chests hold the mod's own items. **None of them is ever built on water:** before one is built, the ground under every part of it (and 3 blocks round) is checked, and if any of it is sea, river or lake, it is built somewhere else instead. **They also stand level on the ground:** each is set at the middle height of the ground under all of it (not just the spot under its middle), a little way off if the ground there is too steep, and the land round it is shaped to meet its floor, so nothing floats over a slope or sinks into a hill.
+Seven places in the world belong to it. Their chests hold the mod's own items. **None of them is ever built on water:** before one is built, the ground under every part of it (and 3 blocks round) is checked, and if any of it is sea, river or lake, it is built somewhere else instead. **They also stand level on the ground:** each is set at the middle height of the ground under all of it (not just the spot under its middle), a little way off if the ground there is too steep (for the small fog well and destroyed tower, the ground just round them counts too, as the land is only reshaped a few blocks), and the land round it is shaped to meet its floor, so nothing floats over a slope or sinks into a hill. A cave or ravine can still open up right beside one: those are cut into the land after it is built.
 
 | Structure | Where | What is there |
 | --- | --- | --- |
