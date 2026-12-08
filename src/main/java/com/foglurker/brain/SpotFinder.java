@@ -224,19 +224,22 @@ public final class SpotFinder {
     /**
      * The best patch of tall grass, ferns or bushes within {@code radius} of {@code around} that is at
      * least {@code minDistFromPlayer} from the player, dry, and somewhere it can lie flat. Null if none
-     * is good enough.
+     * is good enough. It runs once per sighting, on the server thread: the box is (2 radius + 1)^2 x 7 blocks
+     * (radius 14: about 5,900), and an unloaded column is skipped as a whole. The radius is capped by the config
+     * (coverSearchRadius).
      */
     @Nullable
     public static Vec3 findCover(ServerLevel level, BlockPos around, Vec3 player, int radius, double minDistFromPlayer) {
+        radius = Math.min(radius, com.foglurker.config.FogLurkerConfig.COMMON.coverSearchRadius.get());
         Vec3 best = null;
         double bestScore = 0;
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
+                if (!loaded(level, around.getX() + dx, around.getZ() + dz)) {
+                    continue; // (the whole column: checked once, not for each of its 7 blocks)
+                }
                 for (int dy = -3; dy <= 3; dy++) {
                     BlockPos p = around.offset(dx, dy, dz);
-                    if (!loaded(level, p.getX(), p.getZ())) {
-                        continue;
-                    }
                     BlockState s = level.getBlockState(p);
                     BlockPos below = p.below();
                     int score = coverValue(s) * 2;

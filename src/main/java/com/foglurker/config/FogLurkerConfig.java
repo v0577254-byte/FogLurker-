@@ -73,6 +73,7 @@ public final class FogLurkerConfig {
         public final ForgeConfigSpec.IntValue afkMinutes;
         public final ForgeConfigSpec.BooleanValue jumpscares;
         public final ForgeConfigSpec.BooleanValue villagersHide;
+        public final ForgeConfigSpec.IntValue coverSearchRadius;
         public final ForgeConfigSpec.BooleanValue alwaysFog;
         public final ForgeConfigSpec.IntValue alwaysFogStrength;
         public final ForgeConfigSpec.IntValue configRevision;
@@ -139,6 +140,9 @@ public final class FogLurkerConfig {
             alwaysFogStrength = b.comment("How thick that fog is, 0 (none) to 100 (thickest). -1 = follow the world's mode",
                             "(Very Easy 15, Easy 25, Medium 45, Hard 55, Deathwish 60).")
                     .defineInRange("alwaysFogStrength", -1, -1, 100);
+            coverSearchRadius = b.comment("How far (blocks) it looks for tall grass or a bush to lie down in while it watches. The search runs",
+                            "once per sighting on the server thread and grows with the square of this: lower it on a busy server.")
+                    .defineInRange("coverSearchRadius", 14, 4, 14);
             overworldOnly = b.comment("Only appear on its own in the Overworld (/foglurker spawn works everywhere).")
                     .define("overworldOnly", true);
             allowDoppelganger = b.comment("Let it copy the player it is hunting (used when nobody else is online).")

@@ -2060,6 +2060,18 @@ public final class FogLurkerGameTests {
             check(VoiceConsent.isOptedIn(p.getUUID()), "clicking [YES] opts in");
             VoiceConsent.optOut(p.getUUID());
             check(!VoiceConsent.isOptedIn(p.getUUID()), "and opting out works");
+            // Once someone's snippets expire (30 days away) their counter is dropped, and nothing older can match again.
+            UUID away = UUID.randomUUID();
+            long now = System.currentTimeMillis();
+            check(VoiceConsent.optIn(away), "opt in");
+            VoiceConsent.optOut(away);
+            VoiceConsent.optIn(away);
+            VoiceConsent.touch(away, now - 40L * 24 * 60 * 60 * 1000);
+            long before = VoiceConsent.generation(away);
+            check(VoiceConsent.hasGenerationEntry(away), "an opt-out leaves a counter while it may be needed");
+            check(VoiceConsent.expireStale(now, 30L * 24 * 60 * 60 * 1000) >= 1 && !VoiceConsent.isOptedIn(away), "expired after 30 days");
+            check(!VoiceConsent.hasGenerationEntry(away), "the expired player's counter is dropped");
+            check(VoiceConsent.generation(away) != before, "and a recording from before can never match again");
             h.succeed();
         });
     }

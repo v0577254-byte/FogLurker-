@@ -242,6 +242,7 @@ public final class LurkerDirector {
     public static void onServerStopped(ServerStoppedEvent event) {
         ACTIVE.clear();
         com.foglurker.voice.VoiceClone.onServerStopped();
+        com.foglurker.voice.VoiceConsent.forgetGenerations();
         LAST_VISIT.clear();
         LEFT_ALONE_UNTIL.clear();
         FEAR_UNTIL.clear();

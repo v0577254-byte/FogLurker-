@@ -241,6 +241,27 @@ public final class VoiceConsent {
         return ((long) EVERYONE_GENERATION.get() << 32) + GENERATION.getOrDefault(player, 0);
     }
 
+    /**
+     * Drops a player's counter (so the map does not grow forever) without ever letting an older recording match
+     * again: the shared counter goes up first, so anything recorded before now, by anyone, is never stored (at most a
+     * few seconds of clips in progress are lost). Used once their snippets expired.
+     */
+    private static void forgetGeneration(UUID player) {
+        EVERYONE_GENERATION.incrementAndGet();
+        GENERATION.remove(player);
+    }
+
+    /** The server stopped: every counter goes, the same safe way. */
+    public static void forgetGenerations() {
+        EVERYONE_GENERATION.incrementAndGet();
+        GENERATION.clear();
+    }
+
+    /** For the game tests: whether a player still has a counter of their own. */
+    public static boolean hasGenerationEntry(UUID player) {
+        return GENERATION.containsKey(player);
+    }
+
     public static boolean isOptedIn(UUID player) {
         return ensureLoaded() && OPTED_IN.contains(player);
     }
@@ -450,6 +471,7 @@ public final class VoiceConsent {
                 save(false);
             } else if (nowMillis - seen > maxAgeMillis) {
                 optOut(id);
+                forgetGeneration(id); // (gone for 30 days: nothing of theirs can be recording)
                 expired++;
             }
         }
@@ -458,7 +480,7 @@ public final class VoiceConsent {
 
     /** Forgets every opt-in and deletes every snippet (used when the mod was unused for too long). */
     public static int wipeEverything() {
-        EVERYONE_GENERATION.incrementAndGet();
+        forgetGenerations(); // (the shared counter goes up: no recording from before survives)
         if (!ensureLoaded()) {
             synchronized (VoiceConsent.class) {
                 if (!loaded) {
