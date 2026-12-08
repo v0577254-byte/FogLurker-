@@ -219,11 +219,12 @@ public final class LurkerBrain {
     /** Most creatures go for the easiest prey in a group; a few stay fixated on their first target. */
     private boolean switchesTargets;
     private int lastSwitch = -1000;
-    /** Everyone it has sent fog to, so all of it clears when it leaves. */
-    private final java.util.Set<UUID> fogged = new java.util.HashSet<>();
+    /** The fog it sends whoever it is after (see LurkerFog). */
+    private final LurkerFog fogs;
 
     public LurkerBrain(FogLurkerEntity mob, Encounter enc) {
         this.mob = mob;
+        this.fogs = new LurkerFog(this, mob, this::difficulty, () -> beatGap);
         this.enc = enc;
         this.random = mob.getRandom();
         this.switchesTargets = random.nextFloat() < 0.8F;
@@ -1959,7 +1960,7 @@ public final class LurkerBrain {
         }
         // Confused: it stops, turns its head to its right, toward the rumbling.
         halt();
-        fogLevel = 0F; // (the big one keeps the fog and your heartbeat now: two senders would fight over it)
+        fogs.level = 0F; // (the big one keeps the fog and your heartbeat now: two senders would fight over it)
         Vec3 look = partner.position();
         mob.getLookControl().setLookAt(look.x, mob.getEyeY(), look.z, 40F, 40F);
         if (since % 12 == 0) {
@@ -2097,7 +2098,7 @@ public final class LurkerBrain {
         kicked = true;
         kickedAt = age;
         meetingChase = false; // nobody outran it: the big one has the chase now
-        fogLevel = 0F; // the big one's fog and heartbeat from here on
+        fogs.level = 0F; // the big one's fog and heartbeat from here on
         beatGap = 0;
         halt();
         mob.setLying(false);
@@ -2870,61 +2871,35 @@ public final class LurkerBrain {
         mob.getLookControl().setLookAt(e, 30.0F, 30.0F);
     }
 
-    /** How thick the fog should be for its target right now (set by whatever it is doing). */
-    private float fogLevel;
-    /** What was last sent, and to whom. */
-    private float fogSent = -1F;
     /**
      * While it stalks, hides, lures or watches it adds no fog of its own: the light fog that is always there (on
      * every player's game) is all there is, so the fog never gives it away. It thickens only once it attacks.
      */
     private static final float QUIET = 0F;
-    @Nullable
-    private UUID fogSentTo;
 
-    /**
-     * Sets the fog for what it is doing now. A big change (it attacks) goes out at once; otherwise
-     * {@link #keepFogAlive} repeats it every second, whatever it is doing.
-     */
+    /** Sets the fog for what it is doing now (see LurkerFog). */
     private void fog(ServerPlayer t, float intensity) {
-        fogLevel = intensity;
-        if (Math.abs(nightFog(intensity) - fogSent) >= 0.2F || !t.getUUID().equals(fogSentTo)) {
-            sendFog(t);
-        }
+        fogs.set(t, intensity);
     }
 
-    private float nightFog(float intensity) {
-        return mob.level().isNight() ? Math.min(1F, intensity * difficulty().nightFogMultiplier()) : intensity; // thicker at night
-    }
-
+    /** Sends the fog as it is now (with the heartbeat as it is now). */
     private void sendFog(ServerPlayer t) {
-        float f = nightFog(fogLevel);
-        ModNetwork.send(t, new FogPacket(f, beatGap));
-        fogSent = f;
-        fogSentTo = t.getUUID();
-        fogged.add(t.getUUID());
+        fogs.send(t);
     }
 
     /** Every second, even while it thrashes in water or does something without its own fog. */
     private void keepFogAlive(ServerPlayer t) {
-        if (age % 20 == 1 && fogLevel > 0F) {
-            sendFog(t);
-        }
+        fogs.keepAlive(t, age);
     }
 
     /** Clears one victim's fog (unless another creature is still fogging them). */
     private void clearFogFor(UUID id, @Nullable ServerPlayer player) {
-        fogged.remove(id);
-        if (player != null && !LurkerDirector.foggedByAnother(id, this)) {
-            ModNetwork.send(player, new FogPacket(0F));
-        }
+        fogs.clearFor(id, player);
     }
 
     /** Clears the fog for everyone it hunted this time (not for anyone another creature is still fogging). */
     private void clearFog() {
-        for (UUID id : List.copyOf(fogged)) {
-            clearFogFor(id, server().getPlayerList().getPlayer(id));
-        }
+        fogs.clearAll(server());
     }
 
     /** With an empty hand it holds whatever the real player holds most (their pickaxe, their sword...). */

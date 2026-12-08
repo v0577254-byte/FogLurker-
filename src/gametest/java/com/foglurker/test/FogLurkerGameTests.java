@@ -2093,6 +2093,16 @@ public final class FogLurkerGameTests {
         });
     }
 
+    @GameTest(template = "empty", batch = "mixins", timeoutTicks = 40)
+    public static void everyStatefulClassRegistersItsReset(GameTestHelper h) {
+        logged(h, () -> {
+            check(com.foglurker.world.ServerStateReset.owners().containsAll(java.util.List.of("LurkerDirector", "UnderTheBed",
+                    "AfkTracker", "SleepParalysis", "BehaviorTracker")),
+                    "every class that keeps world state clears it when the server stops: " + com.foglurker.world.ServerStateReset.owners());
+            h.succeed();
+        });
+    }
+
     // ------------------------------------------------------------------ groups
 
     @GameTest(template = "empty", batch = "group", timeoutTicks = 200)

@@ -331,8 +331,12 @@ public final class AfkTracker {
         STATES.remove(event.getEntity().getUUID());
     }
 
-    @SubscribeEvent
-    public static void onServerStopped(ServerStoppedEvent event) {
+    static {
+        com.foglurker.world.ServerStateReset.register("AfkTracker", AfkTracker::resetState);
+    }
+
+    /** Clears what this keeps for a running world (run by ServerStateReset when the server stops). */
+    private static void resetState() {
         STATES.clear();
     }
 

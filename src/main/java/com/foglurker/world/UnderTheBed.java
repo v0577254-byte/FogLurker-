@@ -113,8 +113,12 @@ public final class UnderTheBed {
         THIS_SLEEP.remove(event.getEntity().getUUID());
     }
 
-    @SubscribeEvent
-    public static void onServerStopped(ServerStoppedEvent event) {
+    static {
+        com.foglurker.world.ServerStateReset.register("UnderTheBed", UnderTheBed::resetState);
+    }
+
+    /** Clears what this keeps for a running world (run by ServerStateReset when the server stops). */
+    private static void resetState() {
         THIS_SLEEP.clear();
     }
 }

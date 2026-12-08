@@ -238,8 +238,12 @@ public final class LurkerDirector {
         data.setDirty();
     }
 
-    @SubscribeEvent
-    public static void onServerStopped(ServerStoppedEvent event) {
+    static {
+        com.foglurker.world.ServerStateReset.register("LurkerDirector", LurkerDirector::resetState);
+    }
+
+    /** Clears what this keeps for a running world (run by ServerStateReset when the server stops). */
+    private static void resetState() {
         ACTIVE.clear();
         com.foglurker.voice.VoiceClone.onServerStopped();
         com.foglurker.voice.VoiceConsent.forgetGenerations();
