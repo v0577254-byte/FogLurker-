@@ -23,7 +23,9 @@ public abstract class FogArmorAnvilMixin {
    @Final
    private DataSlot cost;
 
-   @ModifyArg(method = "createResult", at = @At(value = "INVOKE", ordinal = 0, target = "Lnet/minecraft/world/item/ItemStack;setDamageValue(I)V"), index = 0)
+   // Optional (require = 0): if another mod changes the anvil, the fourth ingot only stops mending the last scrap fully.
+   @ModifyArg(method = "createResult", at = @At(value = "INVOKE", ordinal = 0, target = "Lnet/minecraft/world/item/ItemStack;setDamageValue(I)V"),
+         index = 0, require = 0)
    private int foglurker$finishFourthIngot(int remainingDamage) {
       AnvilMenu menu = (AnvilMenu) (Object) this;
       ItemStack left = menu.getSlot(0).getItem();
@@ -34,7 +36,8 @@ public abstract class FogArmorAnvilMixin {
          : remainingDamage;
    }
 
-   @Inject(method = "createResult", at = @At("RETURN"))
+   // Optional (require = 0): if another mod changes the anvil, books can enchant the armour there (a warning is logged).
+   @Inject(method = "createResult", at = @At("RETURN"), require = 0)
    private void foglurker$lockEnchantments(CallbackInfo ci) {
       AnvilMenu menu = (AnvilMenu) (Object) this;
       ItemStack left = menu.getSlot(0).getItem();

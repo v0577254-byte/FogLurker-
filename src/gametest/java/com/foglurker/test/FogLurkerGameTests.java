@@ -2064,6 +2064,23 @@ public final class FogLurkerGameTests {
         });
     }
 
+    @GameTest(template = "empty", batch = "mixins", timeoutTicks = 40)
+    public static void theOptionalMixinsGoInAndAreChecked(GameTestHelper h) {
+        logged(h, () -> {
+            // Loading the classes applies their mixins; the plugin then reports which optional handlers went in.
+            Class.forName("net.minecraft.world.inventory.AnvilMenu");
+            Class.forName("net.minecraft.world.level.levelgen.structure.Structure");
+            var plugin = com.foglurker.mixinsupport.FogLurkerMixinPlugin.class;
+            check(com.foglurker.mixinsupport.FogLurkerMixinPlugin.MISSING.isEmpty(),
+                    "an optional mixin did not go in: " + com.foglurker.mixinsupport.FogLurkerMixinPlugin.MISSING);
+            check(com.foglurker.mixinsupport.FogLurkerMixinPlugin.APPLIED.containsAll(java.util.List.of("foglurker$checkVillageWells",
+                    "foglurker$finishFourthIngot", "foglurker$lockEnchantments")),
+                    "the plugin should see every optional mixin go in, saw " + com.foglurker.mixinsupport.FogLurkerMixinPlugin.APPLIED
+                            + " (" + plugin.getSimpleName() + ")");
+            h.succeed();
+        });
+    }
+
     // ------------------------------------------------------------------ groups
 
     @GameTest(template = "empty", batch = "group", timeoutTicks = 200)

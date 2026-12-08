@@ -563,6 +563,10 @@ Requires Java 17.
 ./gradlew runGameTestServer   # boots a real server and runs the in-game tests
 ```
 
+GitHub Actions (`.github/workflows/build.yml`) builds the mod and runs the game tests on every push and pull request.
+
+**Mixins and other mods.** The armour's damage reduction changes only the protection argument of one call (`@ModifyArg`), which other mods can change as well. The optional mixins (the anvil rules for Armour of the Fog, and the village fog wells' water and ground checks) never stop the game from loading: if another mod's changes keep one out, the log says which feature is lost (look for "Fog Lurker: another mod changed") and everything else works.
+
 The in-game tests (`src/gametest`, never shipped in the jar) check:
 - every disguise spawns and its AI runs
 - a mimic copies the far-away friend's skin and name, walks up, greets and starts luring
