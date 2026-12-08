@@ -90,7 +90,10 @@ public final class LurkerDirector {
             if (server.getTickCount() % 12000 == 0) {
                 // Running, just empty: not "unused". The 30-day expiry still runs, so someone who returns after
                 // 30 days away finds their clips gone, as promised, even if nobody else came by.
-                safely("voice clean-up", () -> com.foglurker.voice.VoiceRetention.emptyHeartbeat(System.currentTimeMillis()));
+                // (Listing and deleting files: on the snippet thread, never on the server thread.)
+                long now = System.currentTimeMillis();
+                com.foglurker.voice.SnippetStore.io().execute(() ->
+                        safely("voice clean-up", () -> com.foglurker.voice.VoiceRetention.emptyHeartbeat(now)));
             }
             return; // the spawn countdown, grace and hauntings only run while someone is playing (rest, fear, peace and
                     // the bell cooldown are world time and keep counting, like the kill message's "30 minutes")
@@ -102,7 +105,11 @@ public final class LurkerDirector {
         if (server.getTickCount() % 12000 == 0) { // every 10 minutes
             List<java.util.UUID> online = new ArrayList<>();
             server.getPlayerList().getPlayers().forEach(p -> online.add(p.getUUID()));
-            safely("voice clean-up", () -> com.foglurker.voice.VoiceRetention.heartbeat(System.currentTimeMillis(), online));
+            // Listing and deleting files (possibly many clips) happens on the snippet thread, in order with the clips being
+            // written, never on the server thread: a slow disk can no longer make the game stutter every 10 minutes.
+            long now = System.currentTimeMillis();
+            com.foglurker.voice.SnippetStore.io().execute(() ->
+                    safely("voice clean-up", () -> com.foglurker.voice.VoiceRetention.heartbeat(now, online)));
         }
         ACTIVE.removeIf(Entity::isRemoved);
         // One left standing in a loaded chunk that no longer ticks (outside the simulation distance) would never leave
