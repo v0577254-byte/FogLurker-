@@ -150,7 +150,9 @@ public final class DisguiseCache {
         if (living instanceof Wolf wolf && d == Disguise.DOG) {
             wolf.setTame(true, false);
             wolf.setHealth(wolf.getMaxHealth()); // a healthy dog wags its tail high
-            ((com.foglurker.mixin.WolfInvoker) wolf).foglurker$setCollarColor(DyeColor.byId(lurker.getVariant()));
+            if ((Object) wolf instanceof com.foglurker.mixin.WolfInvoker collar) { // (an optional mixin)
+                collar.foglurker$setCollarColor(DyeColor.byId(lurker.getVariant()));
+            }
         }
         dress(level, lurker, living);
         return living;
@@ -193,7 +195,9 @@ public final class DisguiseCache {
 
     /** A grazing sheep copy keeps its head down, like a real one eating grass. */
     private static void graze(Sheep sheep, boolean grazing) {
-        var acc = (com.foglurker.mixin.SheepAccessor) sheep;
+        if (!((Object) sheep instanceof com.foglurker.mixin.SheepAccessor acc)) {
+            return; // (an optional mixin: without it the copy just does not graze)
+        }
         int now = acc.foglurker$eatAnimationTick();
         // 40 = just started (head still up), 4..36 = head down, counting down to 0 (head back up).
         acc.foglurker$setEatAnimationTick(grazing ? (now <= 4 ? 40 : Math.max(20, now - 1)) : Math.max(0, now - 1));

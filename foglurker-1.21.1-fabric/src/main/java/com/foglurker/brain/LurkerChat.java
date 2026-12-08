@@ -86,7 +86,7 @@ final class LurkerChat {
 
     void say(ServerPlayer t, MimicChat.Intent intent, @Nullable String heard) {
         Encounter enc = brain.encounter();
-        if (!FogLurkerConfig.COMMON.impersonateInChat.get() || enc.copiedName() == null) {
+        if (!FogLurkerConfig.COMMON.impersonateInChat.get() || enc.copiedName() == null || copiedOptedOut()) {
             return;
         }
         if (inFlight || pending != null) {
@@ -114,13 +114,20 @@ final class LurkerChat {
         }));
     }
 
+    /** The player it copies keeps their name out of fake chat (/fglurk chatlearning off). */
+    private boolean copiedOptedOut() {
+        UUID id = brain.encounter().copiedId();
+        PlayerBehaviorProfile prof = id == null ? null : brain.savedData().profileOrNull(id);
+        return prof != null && prof.chatLearningOff;
+    }
+
     private void deliver(ServerPlayer t) {
         if (pending == null || brain.age() < pendingAt) {
             return;
         }
         String text = pending;
         pending = null;
-        if (!FogLurkerConfig.COMMON.impersonateInChat.get()) {
+        if (!FogLurkerConfig.COMMON.impersonateInChat.get() || copiedOptedOut()) {
             return; // turned off while the line was being written
         }
         said.add(text);

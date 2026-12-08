@@ -26,6 +26,8 @@ public final class FogLurkerMixinPlugin implements IMixinConfigPlugin {
     private static final Map<String, Map<String, String>> OPTIONAL = Map.of(
             "com.foglurker.mixin.VillageWellPlacementMixin", Map.of(
                     "foglurker$checkVillageWells", "village fog wells are not kept off water or levelled with the village"),
+            "com.foglurker.mixin.FogArmorTextureMixin", Map.of(
+                    "foglurker$animatedArmor", "Armour of the Fog shows its still texture instead of the drifting fog"),
             "com.foglurker.mixin.FogArmorAnvilMixin", Map.of(
                     "foglurker$finishFourthIngot", "the fourth Ingot of the Fog does not always mend Armour of the Fog fully"));
 

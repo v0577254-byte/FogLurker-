@@ -77,5 +77,19 @@
   "advancements.foglurker.mapped_the_fog.description": "Find every kind of place it haunts",
   "subtitles.foglurker.lurker.whisper_see": "Something whispers: can you see me",
   "subtitles.foglurker.lurker.whisper_scared": "Something whispers: dont be scared",
-  "subtitles.foglurker.lurker.whisper_house": "Something whispers: interesting house"
+  "subtitles.foglurker.lurker.whisper_house": "Something whispers: interesting house",
+  "subtitles.foglurker.scare.scream_behind": "Something screams behind you",
+  "subtitles.foglurker.scare.roar_far": "A roar, far off",
+  "subtitles.foglurker.scare.whisper_ear": "A whisper at your ear",
+  "subtitles.foglurker.scare.fog_whisper": "Something whispers in the fog",
+  "subtitles.foglurker.scare.heartbeat": "Your heart pounds",
+  "subtitles.foglurker.scare.face_shriek": "A face shrieks",
+  "subtitles.foglurker.scare.face_scream": "A face screams",
+  "subtitles.foglurker.scare.shriek": "A shriek beside you",
+  "subtitles.foglurker.scare.distant_scream": "Someone screams in the trees",
+  "subtitles.foglurker.scare.sniff": "Sniffing at your neck",
+  "subtitles.foglurker.scare.giggle": "A low giggle",
+  "subtitles.foglurker.scare.wall_slam": "Something slams into the wall",
+  "subtitles.foglurker.scare.glass_break": "Glass breaks",
+  "subtitles.foglurker.scare.hum": "A rising hum"
 }

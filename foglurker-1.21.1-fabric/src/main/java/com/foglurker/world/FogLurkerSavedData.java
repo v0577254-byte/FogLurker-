@@ -42,8 +42,14 @@ public final class FogLurkerSavedData extends SavedData {
     private final Map<UUID, PlayerBehaviorProfile> profiles = new HashMap<>();
     private EntityBehaviorStats entityStats = new EntityBehaviorStats();
     private final Set<UUID> voiceNoticeShown = new HashSet<>();
-    /** Players told, once, what it does with chat (copying how they type, fake chat under their name, Gemini). */
-    private final Set<UUID> chatNoticeShown = new HashSet<>();
+    /**
+     * What each player was told it does with chat ({@link #CHAT_LEARN}, {@link #CHAT_FAKE}, {@link #CHAT_GEMINI} bits):
+     * they are told again only when something they were not told about is switched on.
+     */
+    private final Map<UUID, Integer> chatNoticeSeen = new HashMap<>();
+    public static final int CHAT_LEARN = 1;
+    public static final int CHAT_FAKE = 2;
+    public static final int CHAT_GEMINI = 4;
 
     /** Saved as one compound tag, as before (world/data/foglurker.dat). */
     private static final SavedData.Factory<FogLurkerSavedData> FACTORY =
@@ -261,13 +267,18 @@ public final class FogLurkerSavedData extends SavedData {
         return added;
     }
 
-    /** @return true the first time it is called for this player. */
-    public boolean markChatNoticeShown(UUID id) {
-        boolean added = chatNoticeShown.add(id);
-        if (added) {
-            setDirty();
+    /**
+     * Records that this player is being told about {@code what} (bits); true when any of it is news to them (then they
+     * should be told), false when they already know all of it.
+     */
+    public boolean markChatNoticeShown(UUID id, int what) {
+        int seen = chatNoticeSeen.getOrDefault(id, 0);
+        if ((what & ~seen) == 0) {
+            return false;
         }
-        return added;
+        chatNoticeSeen.put(id, seen | what);
+        setDirty();
+        return true;
     }
 
     public CompoundTag save(CompoundTag tag) {
@@ -326,11 +337,9 @@ public final class FogLurkerSavedData extends SavedData {
             notice.add(new net.minecraft.nbt.IntArrayTag(net.minecraft.core.UUIDUtil.uuidToIntArray(id)));
         }
         tag.put("voiceNotice", notice);
-        ListTag chatNotice = new ListTag();
-        for (UUID id : chatNoticeShown) {
-            chatNotice.add(new net.minecraft.nbt.IntArrayTag(net.minecraft.core.UUIDUtil.uuidToIntArray(id)));
-        }
-        tag.put("chatNotice", chatNotice);
+        CompoundTag chatSeen = new CompoundTag();
+        chatNoticeSeen.forEach((id, what) -> chatSeen.putInt(id.toString(), what));
+        tag.put("chatNoticeSeen", chatSeen);
         tag.put("timers", com.foglurker.brain.LurkerDirector.saveTimers());
         return tag;
     }
@@ -371,11 +380,22 @@ public final class FogLurkerSavedData extends SavedData {
                 // a damaged entry: at worst that player sees the notice once more
             }
         }
+        // (2.4.0 and 2.4.1 kept only who was told: they knew about the learning and the fake chat then; if there was a
+        // Gemini key they are told about it once more, which does no harm.)
         for (Tag t : com.foglurker.util.Nbt.getListOrEmpty(tag, "chatNotice")) {
             try {
-                d.chatNoticeShown.add(net.minecraft.core.UUIDUtil.uuidFromIntArray(((net.minecraft.nbt.IntArrayTag) t).getAsIntArray()));
+                d.chatNoticeSeen.put(net.minecraft.core.UUIDUtil.uuidFromIntArray(((net.minecraft.nbt.IntArrayTag) t).getAsIntArray()),
+                        CHAT_LEARN | CHAT_FAKE);
             } catch (RuntimeException damaged) {
                 // the same: at worst they are told once more
+            }
+        }
+        CompoundTag chatSeen = com.foglurker.util.Nbt.getCompoundOrEmpty(tag, "chatNoticeSeen");
+        for (String key : chatSeen.getAllKeys()) {
+            try {
+                d.chatNoticeSeen.put(UUID.fromString(key), chatSeen.getInt(key));
+            } catch (RuntimeException damaged) {
+                // the same
             }
         }
         com.foglurker.brain.LurkerDirector.loadTimers(com.foglurker.util.Nbt.getCompoundOrEmpty(tag, "timers"));

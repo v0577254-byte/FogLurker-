@@ -57,7 +57,9 @@ public final class VillageWells {
     }
 
     private static boolean addTo(StructureTemplatePool pool, StructurePoolElement well, int weight) throws ReflectiveOperationException {
-        var acc = (com.foglurker.mixin.StructureTemplatePoolAccessor) pool;
+        if (!((Object) pool instanceof com.foglurker.mixin.StructureTemplatePoolAccessor acc)) {
+            return false; // its (optional) accessor did not go in: no wells in villages, everything else works
+        }
         List<StructurePoolElement> templates = acc.foglurker$templates();
         if (templates.stream().anyMatch(e -> e.toString().contains(TEMPLATE))) {
             return false; // already there (the server started again in the same game)
@@ -75,7 +77,7 @@ public final class VillageWells {
     public static long count(MinecraftServer server, String village) throws ReflectiveOperationException {
         StructureTemplatePool pool = server.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL)
                 .get(ResourceLocation.fromNamespaceAndPath("minecraft", "village/" + village + "/houses"));
-        return pool == null ? 0 : ((com.foglurker.mixin.StructureTemplatePoolAccessor) pool).foglurker$templates().stream()
-                .filter(e -> e.toString().contains(TEMPLATE)).count();
+        return !((Object) pool instanceof com.foglurker.mixin.StructureTemplatePoolAccessor acc) ? 0
+                : acc.foglurker$templates().stream().filter(e -> e.toString().contains(TEMPLATE)).count();
     }
 }
