@@ -13,7 +13,8 @@ public abstract class FogArmorTextureMixin {
       method = "armorCutoutNoCull(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/renderer/RenderType;",
       at = @At("HEAD"),
       argsOnly = true,
-      ordinal = 0
+      ordinal = 0,
+      require = 0 // optional: without it the armour shows its still texture instead of the drifting fog (a warning is logged)
    )
    private static ResourceLocation foglurker$animatedArmor(ResourceLocation texture) {
       return FogArmorFrames.texture(texture);

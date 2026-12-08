@@ -2128,13 +2128,19 @@ public final class FogLurkerGameTests {
             // Loading the classes applies their mixins; the plugin then reports which optional handlers went in.
             Class.forName("net.minecraft.world.inventory.AnvilMenu");
             Class.forName("net.minecraft.world.level.levelgen.structure.Structure");
+            Class.forName("net.minecraft.world.item.ItemStack");
             var plugin = com.foglurker.mixinsupport.FogLurkerMixinPlugin.class;
             check(com.foglurker.mixinsupport.FogLurkerMixinPlugin.MISSING.isEmpty(),
                     "an optional mixin did not go in: " + com.foglurker.mixinsupport.FogLurkerMixinPlugin.MISSING);
             check(com.foglurker.mixinsupport.FogLurkerMixinPlugin.APPLIED.containsAll(java.util.List.of("foglurker$checkVillageWells",
-                    "foglurker$finishFourthIngot", "foglurker$lockEnchantments")),
+                    "foglurker$finishFourthIngot", "foglurker$lockEnchantments", "foglurker$lockFogArmor")),
                     "the plugin should see every optional mixin go in, saw " + com.foglurker.mixinsupport.FogLurkerMixinPlugin.APPLIED
                             + " (" + plugin.getSimpleName() + ")");
+            // The accessors are in their own, optional mixin config: here (nothing kept them out) they went in.
+            check(com.foglurker.mixin.PoolPieceGroundAccessor.class.isAssignableFrom(
+                    net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece.class), "the ground accessor went in");
+            check(com.foglurker.mixin.FogWellTemplateAccessor.class.isAssignableFrom(
+                    net.minecraft.world.level.levelgen.structure.pools.SinglePoolElement.class), "the well accessor went in");
             h.succeed();
         });
     }
