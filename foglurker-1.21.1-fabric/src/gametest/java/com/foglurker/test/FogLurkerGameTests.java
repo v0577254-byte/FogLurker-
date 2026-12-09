@@ -4850,8 +4850,8 @@ public final class FogLurkerGameTests implements FabricGameTest {
         });
     }
 
-    @GameTest(template = "empty", batch = "boat", timeoutTicks = 100)
-    public static void itsTrueFormWillNotSitInABoat(GameTestHelper h) {
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "boat", timeoutTicks = 100)
+    public void itsTrueFormWillNotSitInABoat(GameTestHelper h) {
         logged(h, () -> {
             flatten(h, 8);
             ServerLevel level = h.getLevel();
