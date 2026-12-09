@@ -48,9 +48,11 @@ public final class SnippetStore {
             return; // never store anything for someone who has not opted in
         }
         long recordedUnder = VoiceConsent.generation(player);
-        io().execute(() -> {
-            // Opted out while this was waiting (even if they opted in again since): it is not kept.
+        Runnable store = () -> {
+            // Opted out while this was waiting (even if they opted in again since), or the server stopped (which retires
+            // every consent counter): it is not kept, and the plain copy in memory is zeroed.
             if (!VoiceConsent.isOptedIn(player) || VoiceConsent.generation(player) != recordedUnder) {
+                java.util.Arrays.fill(pcm, (short) 0);
                 return;
             }
             try {
@@ -73,12 +75,17 @@ public final class SnippetStore {
             } catch (IOException | RuntimeException e) {
                 FogLurkerMod.LOGGER.error("Could not store voice snippet", e);
             }
-        });
+        };
+        try {
+            io().execute(store);
+        } catch (java.util.concurrent.RejectedExecutionException stopping) {
+            java.util.Arrays.fill(pcm, (short) 0); // the server is stopping: the clip is not kept
+        }
     }
 
     /** Trims everyone's clips to maxSnippetsPerPlayer, so lowering it also applies to people who stopped talking. */
     public static void pruneAllAsync() {
-        io().execute(() -> {
+        runOnIo(() -> {
             try (java.util.stream.Stream<Path> dirs = Files.list(SecureStorage.voiceRoot())) {
                 for (Path d : dirs.filter(Files::isDirectory).toList()) {
                     prune(d);
@@ -258,8 +265,24 @@ public final class SnippetStore {
     }
 
     /**
-     * The server stopped: what is queued (the last clips, a clean-up) finishes, for a few seconds at most, then the
-     * thread stops. The next world opened in the same game starts a new one when it needs it.
+     * Runs a task on the snippet thread; if the thread is just being stopped (the server is stopping), the task is
+     * skipped instead of throwing. Returns whether it was queued.
+     */
+    public static boolean runOnIo(Runnable task) {
+        try {
+            io().execute(task);
+            return true;
+        } catch (java.util.concurrent.RejectedExecutionException stopping) {
+            FogLurkerMod.LOGGER.debug("Fog Lurker: the voice snippet thread is stopping; a task was skipped");
+            return false;
+        }
+    }
+
+    /**
+     * The server stopped (called after every other reset): the thread works through what is already queued for up to
+     * 5 seconds, then stops. That finishes clean-ups and deletions (opt-outs, expiry). Clips that were still waiting to
+     * be stored are not kept: the stop has already retired every consent counter, so they no longer match and are
+     * zeroed instead of written. The next world opened in the same game starts a new thread when it needs one.
      */
     public static void stopIo() {
         ExecutorService old;
@@ -273,8 +296,8 @@ public final class SnippetStore {
         old.shutdown();
         try {
             if (!old.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS)) {
-                com.foglurker.FogLurkerMod.LOGGER.warn("Fog Lurker: voice snippet files were still being written when the server "
-                        + "stopped; the rest is left to finish in the background.");
+                com.foglurker.FogLurkerMod.LOGGER.warn("Fog Lurker: the voice snippet thread was still busy 5 seconds after the "
+                        + "server stopped; what is left finishes in the background.");
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

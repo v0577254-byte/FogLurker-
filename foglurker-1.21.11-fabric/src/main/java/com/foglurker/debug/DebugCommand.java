@@ -196,6 +196,11 @@ public final class DebugCommand {
         });
         r.run("Entity attributes", (rep, w) -> rep.check(w, DefaultAttributes.hasSupplier(ModEntities.FOG_LURKER.get()),
                 "max health, speed, follow range"));
+        r.run("Optional mixins went in", (rep, w) -> {
+            List<String> lost = com.foglurker.world.MixinHealth.lost();
+            rep.check(w, lost.isEmpty(), lost.isEmpty() ? "armour, anvil, village wells and the copied animals all work"
+                    : "another mod kept some out; lost: " + String.join("; ", lost));
+        });
         r.run("Sounds registered", (rep, w) -> {
             List<com.foglurker.registry.Reg<?>> sounds = List.of(ModSounds.SCREAM, ModSounds.REVEAL, ModSounds.WHISPER, ModSounds.VANISH,
                     ModSounds.HEARTBEAT, ModSounds.HURT, ModSounds.ATTACK);

@@ -15,6 +15,7 @@ public final class PlayerEvents {
     /** Voice snippet retention: wipe anything that outlived its 30 days before the world even loads. */
     public static void onServerStarted() {
         com.foglurker.voice.VoiceRetention.onStart(System.currentTimeMillis());
+        MixinHealth.logAtStart(); // (an optional mixin another mod kept out: said once, plainly)
     }
 
     public static void onLogout(ServerPlayer player) {
@@ -167,6 +168,7 @@ public final class PlayerEvents {
 
     /** Tell every player once that voice snippets exist and are strictly opt-in. */
     public static void onLogin(ServerPlayer player) {
+        MixinHealth.tellOp(player); // an op is told once if another mod kept part of the mod out (weaker armour...)
         sendAlwaysFog(player);
         VoiceConsent.touch(player.getUUID(), System.currentTimeMillis());
         chatNotice(player);
