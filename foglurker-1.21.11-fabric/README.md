@@ -15,6 +15,10 @@ opt-in voice snippets. Every command and config option works the same; see the m
   standing, upright walk, kick, hanging and lying poses. Walks are played by how far it really moves (no sliding feet),
   its head follows you on its own, it leans into turns, and it twitches, shifts its jaw, clenches its fingers, goes dead
   still and then starts suddenly. Every player sees the same movements.
+- **New sounds for its body and the scares**: claw steps on every footfall of its walk, quieter when it stalks, a
+  gallop when it sprints and booming steps when it walks at full height; its tail dragging, slow breathing, jaw clacks,
+  bone cracks with its twitches and head snaps, a hiss when it notices you, the creak of rising, the thud of falling dead
+  and the creaking branch it hangs from. Every scare now has sounds of the mod's own as well.
 - **GeckoLib 5.4.6 is packed inside the jar**: nothing extra to install. If GeckoLib is missing or cannot be used, the
   creature is drawn with the built-in models from before. This version reads its files from `assets/foglurker/geckolib/models/` and `geckolib/animations/`.
 - See the main README ("What it really looks like", "Editing the model in Blender", "Known limits").

@@ -4770,8 +4770,8 @@ public final class FogLurkerGameTests implements FabricGameTest {
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "sounds", timeoutTicks = 20)
     public void everyScareHasItsOwnSoundEventThatDefaultsToTheOldSound(GameTestHelper h) {
         logged(h, () -> {
-            // Each sudden sound of the hauntings is its own event, so a recording can be dropped in for it; until then
-            // the event plays the vanilla sound it always did, the same one a player without the mod hears.
+            // Each sudden sound of the hauntings is its own event, so a recording can be dropped in for it. Each plays a
+            // sound of the mod's own (or a vanilla sound); a player without the mod hears the vanilla sound instead.
             com.google.gson.JsonObject sounds;
             try (var in = FogLurkerGameTests.class.getResourceAsStream("/assets/foglurker/sounds.json")) {
                 check(in != null, "sounds.json should be in the mod");
@@ -4789,6 +4789,25 @@ public final class FogLurkerGameTests implements FabricGameTest {
                 var e = sounds.getAsJsonObject(event);
                 check(e.has("subtitle") && lang.has(e.get("subtitle").getAsString()),
                         event + " needs a subtitle in the language file (players who rely on subtitles miss it otherwise)");
+                check(net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.containsKey(com.foglurker.FogLurkerMod.id(event)),
+                        event + " is in sounds.json but is not registered");
+                for (var sound : e.getAsJsonArray("sounds")) {
+                    // Every file a sound plays must be in the mod (a missing one is silent, with a warning in the log).
+                    var o = sound.isJsonObject() ? sound.getAsJsonObject() : null;
+                    if (o != null && o.has("type") && "event".equals(o.get("type").getAsString())) {
+                        continue;
+                    }
+                    String name = o != null ? o.get("name").getAsString() : sound.getAsString();
+                    if (name.startsWith("foglurker:")) {
+                        check(FogLurkerGameTests.class.getResource("/assets/foglurker/sounds/"
+                                + name.substring("foglurker:".length()) + ".ogg") != null, event + " plays " + name + ", which is not in the mod");
+                    }
+                }
+            }
+            for (String body : java.util.List.of("step", "step_sprint", "tail_drag", "breathe", "jaw_clack", "bone_crack", "alert",
+                    "stand_creak", "death_fall", "hang_creak")) {
+                // The sounds of its body (played on each player's game with its animations) have sounds of their own.
+                check(sounds.has("lurker." + body), "sounds.json should have lurker." + body);
             }
             java.util.Set<String> seen = new java.util.HashSet<>();
             java.util.Set<String> defaults = new java.util.HashSet<>();
@@ -4801,8 +4820,9 @@ public final class FogLurkerGameTests implements FabricGameTest {
                 check(sounds.has(own.getPath()), "sounds.json should have " + own.getPath());
                 var entry = sounds.getAsJsonObject(own.getPath());
                 check(entry.has("subtitle"), own.getPath() + " should have a subtitle");
-                var first = entry.getAsJsonArray("sounds").get(0).getAsJsonObject();
-                String name = first.get("name").getAsString();
+                var firstSound = entry.getAsJsonArray("sounds").get(0);
+                var first = firstSound.isJsonObject() ? firstSound.getAsJsonObject() : new com.google.gson.JsonObject();
+                String name = firstSound.isJsonObject() ? first.get("name").getAsString() : firstSound.getAsString();
                 if (first.has("type") && "event".equals(first.get("type").getAsString())) {
                     // Played as a vanilla sound: the same one a player without the mod hears.
                     check(scare.vanilla().getLocation().toString().equals(name),
@@ -4816,7 +4836,7 @@ public final class FogLurkerGameTests implements FabricGameTest {
                 }
                 check(defaults.add(name), own.getPath() + " shares its sound " + name + " with another scare");
             }
-            check(ownSounds >= 5, "the heartbeat, hum, fog whisper, sniff and wall slam have sounds of their own, " + ownSounds + " do");
+            check(ownSounds == com.foglurker.registry.ModSounds.Scare.values().length, "every scare has sounds of its own, " + ownSounds + " do");
             h.succeed();
         });
     }

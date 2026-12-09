@@ -23,12 +23,23 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> WHISPER_SCARED = register("lurker.whisper_scared");
     public static final RegistryObject<SoundEvent> WHISPER_HOUSE = register("lurker.whisper_house");
 
+    // The sounds of its body, played on each player's own game in time with its animations (client/LurkerSounds).
+    public static final RegistryObject<SoundEvent> STEP = register("lurker.step");
+    public static final RegistryObject<SoundEvent> STEP_SPRINT = register("lurker.step_sprint");
+    public static final RegistryObject<SoundEvent> TAIL_DRAG = register("lurker.tail_drag");
+    public static final RegistryObject<SoundEvent> BREATHE = register("lurker.breathe");
+    public static final RegistryObject<SoundEvent> JAW_CLACK = register("lurker.jaw_clack");
+    public static final RegistryObject<SoundEvent> BONE_CRACK = register("lurker.bone_crack");
+    public static final RegistryObject<SoundEvent> ALERT = register("lurker.alert");
+    public static final RegistryObject<SoundEvent> STAND_CREAK = register("lurker.stand_creak");
+    public static final RegistryObject<SoundEvent> DEATH_FALL = register("lurker.death_fall");
+    public static final RegistryObject<SoundEvent> HANG_CREAK = register("lurker.hang_creak");
+
     /**
      * The sudden sounds of the hauntings, one sound event each ({@code foglurker:scare.*}), so they can be replaced
      * with recordings without touching code: point the event at your own .ogg in a resource pack's (or this mod's)
-     * {@code assets/foglurker/sounds.json}. Five have sounds of the mod's own (made by tools/make_scare_sounds.py: the
-     * heartbeat, the hum, the fog whisper, the sniffing and the wall slam); the rest play a vanilla sound, no two the
-     * same. A player without the mod on their game hears {@link #vanilla()} directly.
+     * {@code assets/foglurker/sounds.json}. Every one has sounds of the mod's own (assets/foglurker/sounds/scare/). A
+     * player without the mod on their game hears {@link #vanilla()} directly, a different vanilla sound for each.
      */
     public enum Scare {
         SCREAM_BEHIND("scare.scream_behind", () -> SoundEvents.ENDERMAN_SCREAM),

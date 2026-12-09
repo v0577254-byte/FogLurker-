@@ -58,6 +58,8 @@ The old crawler only turns up in two rare Deathwish scenes: **beaten up**, all b
 
 It moves with **GeckoLib animations**: idle, a slow stalk (one paw held in the air before it is placed), a crawl, a bounding sprint, a crouch, an alert head-lift when it notices you, the bite, a flinch when hurt, a death, and its standing, upright-walking, kicking, hanging and lying poses. They blend smoothly into each other, the walks are played by how far it really moves (its feet are planted, they do not slide), it speeds up and slows down, its head follows you on its own, it leans into turns, and it moves wrongly: a head that snaps sideways, a jaw that shifts, fingers that clench and tremble, a dead stillness where even its breathing stops, and then a sudden start. Every player sees the same movements: they come from its synced position, the world's time and its id.
 
+**You hear it move (2.5.0).** Its claws click and thud on every footfall of its walk (barely a sound when it stalks you, a heavy gallop when it sprints, booming steps when it walks at full height), its tail scrapes along behind it, it breathes slowly while it holds still (and goes silent in its dead-still moments), its jaw clacks and its bones crack with its twitches and when its head turns right over, it hisses the moment it notices you, its joints creak as it rises, it hits the ground dead with a thud, and the branch it hangs from creaks. These play on each player's own game in time with the animations, so you hear them even when it is behind you. See [Sounds: use your own](#sounds-use-your-own).
+
 GeckoLib comes packed inside the mod's jar, so there is nothing extra to install; if you already have GeckoLib, the game uses the newer of the two. **If GeckoLib is missing or cannot be used** (or a resource pack removes its files), the creature is drawn with the built-in models from before, moving as before, and the log says so once. The old crawler's GeckoLib body is its old shape.
 
 ## The guide book
@@ -535,25 +537,33 @@ pack under `assets/foglurker/sounds/`, and point the event at them in the pack's
 }
 ```
 
-| Sound event | When | Plays by default |
-| --- | --- | --- |
-| `lurker.scream` / `lurker.reveal` / `lurker.vanish` | it screams, sheds its disguise, is gone | Enderman scream, Warden roar, Enderman portal (pitched down) |
-| `lurker.whisper` / `lurker.heartbeat` / `lurker.hurt` / `lurker.attack` | whispers, your heartbeat while hunted, hit, bite | cave ambience, Warden heartbeat, Enderman hit, Warden sonic charge |
-| `lurker.whisper_see` / `_scared` / `_house` | "can you see me", "dont be scared", "interesting house" | the mod's own recordings |
-| `scare.scream_behind` | a scream right behind you (also after the rising hum) | Enderman scream |
-| `scare.face_scream`, `scare.face_shriek` | the face lunging at your screen | fox screech, Ghast scream (both pitched down) |
-| `scare.shriek` | a shriek beside you | sculk shrieker |
-| `scare.roar_far`, `scare.distant_scream` | its roar far off / someone screaming in the trees | Warden roar / player hurt |
-| `scare.whisper_ear` | a whisper at your ear | cave ambience |
-| `scare.giggle`, `scare.glass_break` | a low giggle / glass breaking behind you | witch celebrating / glass breaking |
-| `scare.heartbeat`, `scare.hum`, `scare.fog_whisper`, `scare.sniff`, `scare.wall_slam` | your racing heart, a hum rising in your ears, a whisper drifting past in the fog surge, sniffing at your neck, something slamming into the wall | **the mod's own sounds** (made from scratch by `tools/make_scare_sounds.py`, no recordings) |
+| Sound event | When |
+| --- | --- |
+| `lurker.scream` / `lurker.reveal` / `lurker.vanish` | it screams, sheds its disguise, is gone |
+| `lurker.whisper` / `lurker.heartbeat` / `lurker.hurt` / `lurker.attack` | whispers, your heartbeat while hunted, hit, bite |
+| `lurker.whisper_see` / `_scared` / `_house` | "can you see me", "dont be scared", "interesting house" |
+| `lurker.step` / `lurker.step_sprint` | each hand or foot coming down as it crawls, stalks (quieter), walks risen (booming, at full height) / each footfall of its gallop |
+| `lurker.tail_drag` | its tail scraping along behind it while it moves |
+| `lurker.breathe` | slow breathing while it holds still (except its dead-still moments: then nothing at all) |
+| `lurker.jaw_clack` / `lurker.bone_crack` | its jaw twitching / its neck jerking, and its head turning right over and snapping back |
+| `lurker.alert` | the moment it notices you |
+| `lurker.stand_creak` / `lurker.death_fall` / `lurker.hang_creak` | rising onto its hind legs / hitting the ground dead / the branch it hangs from |
+| `scare.scream_behind` | a scream right behind you (also after the rising hum) |
+| `scare.face_scream`, `scare.face_shriek` | the face lunging at your screen |
+| `scare.shriek` | a shriek beside you |
+| `scare.roar_far`, `scare.distant_scream` | its roar far off / someone screaming in the trees |
+| `scare.whisper_ear` | a whisper at your ear |
+| `scare.giggle`, `scare.glass_break` | a low giggle / glass breaking behind you |
+| `scare.heartbeat`, `scare.hum`, `scare.fog_whisper`, `scare.sniff`, `scare.wall_slam` | your racing heart, a hum rising in your ears, a whisper drifting past in the fog surge, sniffing at your neck, something slamming into the wall |
 
-No two scares share a sound. The screams, roars, shrieks, the giggle and the glass still play vanilla sounds: they
-want real recordings, which is what the events are for.
+Every event plays sounds of the mod's own (made for it, no real recordings), two or four takes each so it never sounds
+like a loop, and no two scares share a sound. The body sounds come from each player's own game in time with the
+animations (the footfalls land on the beats of its walk, stalk, sprint and risen walk), so everyone hears the same thing
+and nothing extra goes over the network; you hear them even when it is behind you.
 
-[`docs/SOUND_PROMPTS.md`](docs/SOUND_PROMPTS.md) lists every sound, the ones the new body's animations could still use (claw steps, the tail dragging, breathing, jaw clacks, bone cracks), and ready-made prompts for generating each with a sound-effect AI.
+[`docs/SOUND_PROMPTS.md`](docs/SOUND_PROMPTS.md) lists every sound, when it plays, and the prompt each was made from, if you want to make your own.
 
-A player without the mod on their game hears the vanilla sounds. Footsteps, knocking, doors and chests use the sound
+A player without the mod on their game hears vanilla sounds for the scares and none of the body sounds. Footsteps, knocking, doors and chests use the sound
 of the block they come from and are not replaced.
 
 ## Configuration

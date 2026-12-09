@@ -31,7 +31,10 @@ public final class ClientSetup {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
-        FogLurkerEntity.clientTicker = DisguiseCache::tick;
+        FogLurkerEntity.clientTicker = e -> {
+            DisguiseCache.tick(e);
+            LurkerSounds.tick(e);
+        };
     }
 
     @SubscribeEvent

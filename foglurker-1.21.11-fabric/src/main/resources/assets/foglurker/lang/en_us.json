@@ -92,5 +92,15 @@
   "subtitles.foglurker.scare.giggle": "A low giggle",
   "subtitles.foglurker.scare.wall_slam": "Something slams into the wall",
   "subtitles.foglurker.scare.glass_break": "Glass breaks",
-  "subtitles.foglurker.scare.hum": "A rising hum"
+  "subtitles.foglurker.scare.hum": "A rising hum",
+  "subtitles.foglurker.lurker.step": "Claws on the ground",
+  "subtitles.foglurker.lurker.step_sprint": "Something runs on all fours",
+  "subtitles.foglurker.lurker.tail_drag": "Something drags behind it",
+  "subtitles.foglurker.lurker.breathe": "Slow, wet breathing",
+  "subtitles.foglurker.lurker.jaw_clack": "A jaw clacks",
+  "subtitles.foglurker.lurker.bone_crack": "Bones crack",
+  "subtitles.foglurker.lurker.alert": "Something hisses",
+  "subtitles.foglurker.lurker.stand_creak": "Something rises, creaking",
+  "subtitles.foglurker.lurker.death_fall": "Something heavy falls",
+  "subtitles.foglurker.lurker.hang_creak": "A branch creaks under a weight"
 }

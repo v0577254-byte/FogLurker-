@@ -1,10 +1,11 @@
-"""Makes the mod's own scare sounds (assets/foglurker/sounds/scare/*.ogg), synthesized from scratch: no recordings
-and no vanilla sounds go into them. Run from the repository root: python3 tools/make_scare_sounds.py [OUT_DIR]
+"""Made the mod's first scare sounds, synthesized from scratch: no recordings and no vanilla sounds go into them. The
+mod now ships a fuller set (assets/foglurker/sounds/scare/), so this writes to a folder of its own by default and never
+over them. Run from the repository root: python3 tools/make_scare_sounds.py [OUT_DIR]
 Needs numpy and ffmpeg (with libvorbis). The same seed gives the same files.
 
 Made here: a heartbeat, a hum that rises and cuts off, a breathy whisper drifting past in the fog, sniffing at your
 neck, and something heavy slamming into a wall. The screams, roars, shrieks, the giggle and breaking glass are better
-recorded; until someone does, they play vanilla sounds (see the README, "Sounds: use your own").
+made another way (see docs/SOUND_PROMPTS.md).
 """
 import os
 import subprocess
@@ -181,7 +182,7 @@ def write_ogg(path, x):
 
 
 def main():
-    out = sys.argv[1] if len(sys.argv) > 1 else "src/main/resources/assets/foglurker/sounds/scare"
+    out = sys.argv[1] if len(sys.argv) > 1 else "build/scare_sounds"
     os.makedirs(out, exist_ok=True)
     for name, make in MAKERS.items():
         for v in (1, 2):

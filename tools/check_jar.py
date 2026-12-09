@@ -94,6 +94,16 @@ def main():
         for need in (base + "sounds.json", base + "lang/en_us.json"):
             if need not in names:
                 problems.append(f"missing {need}")
+        if base + "sounds.json" in names:
+            # every sound file the definitions name is in the jar (a missing one plays nothing at all)
+            for event, entry in json.loads(text(base + "sounds.json")).items():
+                for sound in entry.get("sounds", []):
+                    if isinstance(sound, dict):
+                        if sound.get("type") == "event":
+                            continue
+                        sound = sound.get("name", "")
+                    if sound.startswith("foglurker:") and f"{base}sounds/{sound[len('foglurker:'):]}.ogg" not in names:
+                        problems.append(f"{event} plays {sound}, which is not in the jar")
         loot = "data/foglurker/loot_tables/" if loader == "forge" else None
         loot_dirs = [loot] if loot else ["data/foglurker/loot_table/", "data/foglurker/loot_tables/"]
         if not any(n.startswith(d) and n.endswith(".json") for d in loot_dirs for n in names):

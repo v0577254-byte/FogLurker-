@@ -1038,6 +1038,8 @@ public class FogLurkerEntity extends PathfinderMob {
 
     /** Client only: what its animation remembers between frames (smoothed speed, blends, where it is looking). */
     public Object rigState;
+    /** Client only: what its body sounds remember between ticks (the gait, when it last breathed, ...). */
+    public Object soundState;
 
     @Override
     public void die(DamageSource source) {

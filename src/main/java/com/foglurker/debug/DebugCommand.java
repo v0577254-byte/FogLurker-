@@ -205,7 +205,9 @@ public final class DebugCommand {
         });
         r.run("Sounds registered", (rep, w) -> {
             List<RegistryObject<?>> sounds = List.of(ModSounds.SCREAM, ModSounds.REVEAL, ModSounds.WHISPER, ModSounds.VANISH,
-                    ModSounds.HEARTBEAT, ModSounds.HURT, ModSounds.ATTACK);
+                    ModSounds.HEARTBEAT, ModSounds.HURT, ModSounds.ATTACK, ModSounds.STEP, ModSounds.STEP_SPRINT, ModSounds.TAIL_DRAG,
+                    ModSounds.BREATHE, ModSounds.JAW_CLACK, ModSounds.BONE_CRACK, ModSounds.ALERT, ModSounds.STAND_CREAK,
+                    ModSounds.DEATH_FALL, ModSounds.HANG_CREAK);
             long ok = sounds.stream().filter(RegistryObject::isPresent).count();
             rep.check(w, ok == sounds.size(), ok + "/" + sounds.size());
         });

@@ -28,7 +28,10 @@ public final class ClientSetup implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         FogLurkerConfig.CLIENT_SPEC.load(FabricLoader.getInstance().getConfigDir().resolve("foglurker-client.toml"));
-        FogLurkerEntity.clientTicker = DisguiseCache::tick;
+        FogLurkerEntity.clientTicker = e -> {
+            DisguiseCache.tick(e);
+            LurkerSounds.tick(e);
+        };
 
         EntityModelLayerRegistry.registerModelLayer(CrawlerModel.LAYER, CrawlerModel::createBodyLayer);
         EntityModelLayerRegistry.registerModelLayer(BigLurkerModel.LAYER, BigLurkerModel::createBodyLayer);
