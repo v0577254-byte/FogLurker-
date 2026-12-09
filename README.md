@@ -569,6 +569,11 @@ and nothing extra goes over the network; you hear them even when it is behind yo
 A player without the mod on their game hears vanilla sounds for the scares and none of the body sounds. Footsteps, knocking, doors and chests use the sound
 of the block they come from and are not replaced.
 
+## Version numbers
+
+Versions read **MAJOR.FEATURES.PATCH**: the first number changes only when the creature gets a completely new model
+(or after x.19), the second when new things are added, the third for bug fixes.
+
 ## Configuration
 
 `config/foglurker-common.toml` (server side):

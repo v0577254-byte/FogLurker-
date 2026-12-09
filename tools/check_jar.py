@@ -128,8 +128,10 @@ def main():
                 problems.append("GeckoLib is not packed inside (META-INF/jars/geckolib-fabric-*.jar)")
             elif not any(j.get("file") in inner for j in meta.get("jars", [])):
                 problems.append("fabric.mod.json does not list the packed GeckoLib under \"jars\"")
-            if "geckolib" not in meta.get("depends", {}):
-                problems.append("fabric.mod.json does not depend on geckolib")
+            # (optional since 2.5.0: without it the creature falls back to the built-in model, so "recommends" is
+            #  enough; the packed copy above is what players get)
+            if "geckolib" not in meta.get("depends", {}) and "geckolib" not in meta.get("recommends", {}):
+                problems.append("fabric.mod.json neither depends on nor recommends geckolib")
         geo_dir = base + ("geckolib/models/" if any(n.startswith(base + "geckolib/") for n in names) else "geo/")
         for model in ("fog_lurker", "big_lurker"):
             if geo_dir + model + ".geo.json" not in names:
