@@ -571,8 +571,9 @@ of the block they come from and are not replaced.
 
 ## Version numbers
 
-Versions read **MAJOR.FEATURES.PATCH**: the first number changes only when the creature gets a completely new model
-(or after x.19), the second when new things are added, the third for bug fixes.
+Versions read **MAJOR.FEATURES.PATCH**: the first number changes only when the creature gets a brand new model made
+from scratch (or after x.19), the second when new things are added or the model is tweaked, the third for bug fixes.
+For example, a new model makes it 2.0.0, and tweaking that model afterwards makes it 2.1.0.
 
 ## Configuration
 

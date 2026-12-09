@@ -5,9 +5,10 @@
 The same version goes on all four builds (Forge 1.20.1, the private build, Fabric 1.21.1, Fabric 1.21.11):
 `mod_version` in each `gradle.properties` and the version in each README (title, install line, build line, "New in").
 
-1. **MAJOR** (`x.0.0`) goes up only when the creature's model is completely changed, or when FEATURES would reach 20
-   (`x.19.y` + a new feature = `x+1.0.0`). FEATURES and PATCH go back to 0. Reworking the existing model is a tweak,
-   not a complete change, and does not count: 2.5.0's longer body, wider shoulders, longer arms, new fingers, tail and
+1. **MAJOR** (`x.0.0`) goes up only when the creature gets a brand new model, made from scratch and not reusing the
+   old one, or when FEATURES would reach 20 (`x.19.y` + a new feature = `x+1.0.0`). FEATURES and PATCH go back to 0.
+   Example: Fog Lurker model 1 → model 2 = 2.0.0; the 2.0.0 model then gets tweaked → 2.1.0. Reworking the existing
+   model is a tweak and does not count: 2.5.0's longer body, wider shoulders, longer arms, new fingers, tail and
    GeckoLib animations were a tweak (a FEATURES step from 2.4.4).
 2. **FEATURES** (`x.y.0`) goes up only when new ideas are added (new behaviour, scares, sounds, items, structures,
    commands...). PATCH goes back to 0.
