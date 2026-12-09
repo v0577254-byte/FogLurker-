@@ -99,6 +99,30 @@ public final class GeminiClient {
     private GeminiClient() {
     }
 
+    static {
+        com.foglurker.world.ServerStateReset.register("GeminiClient", GeminiClient::reset);
+    }
+
+    /**
+     * The server stopped: rate limits, slow models, a rejected key, the last problem and what each model accepted are
+     * forgotten, so the next world starts fresh (with the key it has then).
+     */
+    public static void reset() {
+        THINKING.clear();
+        WARNED_MODELS.clear();
+        MODEL_LIMITED_UNTIL.clear();
+        MODEL_SLOW_UNTIL.clear();
+        keyRejectedUntil = 0;
+        rejectedKey = null;
+        lastProblem = null;
+    }
+
+    /** For the game tests: whether anything from earlier is still remembered. */
+    public static boolean remembersAnything() {
+        return !THINKING.isEmpty() || !WARNED_MODELS.isEmpty() || !MODEL_LIMITED_UNTIL.isEmpty() || !MODEL_SLOW_UNTIL.isEmpty()
+                || keyRejectedUntil != 0 || rejectedKey != null || lastProblem != null;
+    }
+
     /**
      * @param reason Google's machine-readable reason when there is one (API_KEY_INVALID, SAFETY, MAX_TOKENS...)
      */

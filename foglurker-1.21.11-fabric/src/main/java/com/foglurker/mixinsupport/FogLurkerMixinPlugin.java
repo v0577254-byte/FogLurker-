@@ -29,7 +29,12 @@ public final class FogLurkerMixinPlugin implements IMixinConfigPlugin {
             "com.foglurker.mixin.FogArmorTextureMixin", Map.of(
                     "foglurker$animatedArmor", "Armour of the Fog shows its still texture instead of the drifting fog"),
             "com.foglurker.mixin.FogArmorAnvilMixin", Map.of(
-                    "foglurker$finishFourthIngot", "the fourth Ingot of the Fog does not always mend Armour of the Fog fully"));
+                    "foglurker$finishFourthIngot", "the fourth Ingot of the Fog does not always mend Armour of the Fog fully"),
+            "com.foglurker.mixin.FogArmorDefenseMixin", Map.of(
+                    "foglurker$absorbDamage", "Armour of the Fog protects like ordinary armour of its tier",
+                    "foglurker$rememberSource", "Protection enchantments on Armour of the Fog count in full",
+                    "foglurker$adjustProtection", "Protection enchantments on Armour of the Fog count in full",
+                    "foglurker$tickFogArmor", "Armour of the Fog no longer gives off mist or cures Mauled"));
 
     /** Optional handlers that did not go in (for the game tests and the log). */
     public static final Set<String> MISSING = ConcurrentHashMap.newKeySet();

@@ -656,6 +656,7 @@ public final class FogLurkerCommands {
                     + forgotten + " message" + (forgotten == 1 ? "" : "s") + " it had kept.").withStyle(ChatFormatting.GRAY)));
         }
         data.setDirty();
+            com.foglurker.brain.LurkerDirector.stopWearing(p.getUUID()); // (a copy of them out there right now goes)
         return 1;
     }
 

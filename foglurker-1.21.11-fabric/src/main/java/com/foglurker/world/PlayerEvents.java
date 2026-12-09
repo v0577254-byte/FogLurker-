@@ -19,6 +19,7 @@ public final class PlayerEvents {
 
     public static void onLogout(ServerPlayer player) {
         com.foglurker.voice.VoiceConsent.touch(player.getUUID(), System.currentTimeMillis());
+        com.foglurker.voice.VoiceConsent.left(player.getUUID());
     }
 
     /** Ringing a bell drives the Fog Lurker away. Opening the lookout tower's chest puts its Ingot of the Fog in the middle. */

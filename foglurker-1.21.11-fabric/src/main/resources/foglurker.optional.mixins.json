@@ -5,6 +5,8 @@
   "compatibilityLevel": "JAVA_21",
   "plugin": "com.foglurker.mixinsupport.FogLurkerMixinPlugin",
   "mixins": [
+    "FogArmorDefenseMixin",
+    "FogArmorAnvilMixin",
     "StructureTemplatePoolAccessor",
     "FogWellTemplateAccessor",
     "PoolPieceGroundAccessor",
@@ -13,7 +15,8 @@
     "WolfInvoker"
   ],
   "client": [
-    "SheepAccessor"
+    "SheepAccessor",
+    "FogArmorTextureMixin"
   ],
   "injectors": {
     "defaultRequire": 0

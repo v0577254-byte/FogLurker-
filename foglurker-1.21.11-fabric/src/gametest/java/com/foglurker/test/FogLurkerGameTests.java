@@ -2102,13 +2102,20 @@ public final class FogLurkerGameTests {
                 seenBefore.put(id, other.lastSeenMillis);
                 other.lastSeenMillis = 0; // (only the one below is a recent player who is offline now; put back after)
             });
-            var friend = data.profile(UUID.randomUUID());
+            UUID friendId = UUID.randomUUID();
+            var friend = data.profile(friendId);
             friend.lastKnownName = "OptedOutFriend";
             friend.lastSeenMillis = System.currentTimeMillis();
             friend.chatLearningOff = true;
             check(!com.foglurker.brain.Hauntings.ghostFriend(p, data, RandomSource.create(3)), "an opted-out player must never be used");
+            check(com.foglurker.brain.Hauntings.friendName(data, p.getUUID(), RandomSource.create(3)) == null,
+                    "nor named in a haunted book");
+            check(LurkerDirector.optedOut(data, friendId), "nor copied (name, skin and voice) while online");
             friend.chatLearningOff = false;
             check(com.foglurker.brain.Hauntings.ghostFriend(p, data, RandomSource.create(3)), "(the same friend, not opted out, is)");
+            check("OptedOutFriend".equals(com.foglurker.brain.Hauntings.friendName(data, p.getUUID(), RandomSource.create(3))),
+                    "(and can be named in a book)");
+            check(!LurkerDirector.optedOut(data, friendId), "(and copied)");
             friend.lastSeenMillis = 0;
             seenBefore.forEach((id, t) -> data.profile(id).lastSeenMillis = t);
             // The voice terms are honest about who can listen, and when the clips go.
@@ -2123,6 +2130,12 @@ public final class FogLurkerGameTests {
             check(VoiceConsent.isOptedIn(p.getUUID()), "clicking [YES] opts in");
             VoiceConsent.optOut(p.getUUID());
             check(!VoiceConsent.isOptedIn(p.getUUID()), "and opting out works");
+            // The counter an opt-out leaves goes when they leave the game, and nothing older can match again.
+            long whileHere = VoiceConsent.generation(p.getUUID());
+            check(VoiceConsent.hasGenerationEntry(p.getUUID()), "an opt-out leaves a counter while they are here");
+            VoiceConsent.left(p.getUUID());
+            check(!VoiceConsent.hasGenerationEntry(p.getUUID()), "the counter goes when they leave");
+            check(VoiceConsent.generation(p.getUUID()) != whileHere, "and a recording from before can never match again");
             // Once someone's snippets expire (30 days away) their counter is dropped, and nothing older can match again.
             UUID away = UUID.randomUUID();
             long now = System.currentTimeMillis();
@@ -2149,7 +2162,7 @@ public final class FogLurkerGameTests {
             check(com.foglurker.mixinsupport.FogLurkerMixinPlugin.MISSING.isEmpty(),
                     "an optional mixin did not go in: " + com.foglurker.mixinsupport.FogLurkerMixinPlugin.MISSING);
             check(com.foglurker.mixinsupport.FogLurkerMixinPlugin.APPLIED.containsAll(java.util.List.of("foglurker$checkVillageWells",
-                    "foglurker$finishFourthIngot")),
+                    "foglurker$finishFourthIngot", "foglurker$absorbDamage", "foglurker$adjustProtection", "foglurker$tickFogArmor")),
                     "the plugin should see every optional mixin go in, saw " + com.foglurker.mixinsupport.FogLurkerMixinPlugin.APPLIED
                             + " (" + plugin.getSimpleName() + ")");
             // The accessors are in their own, optional mixin config: here (nothing kept them out) they went in.
@@ -2173,7 +2186,7 @@ public final class FogLurkerGameTests {
             // Each class registers when it is first loaded (one never loaded holds nothing): load them all first.
             List<String> classes = List.of("brain.LurkerDirector", "world.UnderTheBed", "world.AfkTracker", "world.SleepParalysis",
                     "learning.BehaviorTracker", "brain.Hauntings", "brain.Omens", "learning.RecentChat", "learning.ChatMemory",
-                    "voice.VoiceClone", "voice.VoiceConsent", "world.CameraModes");
+                    "voice.VoiceClone", "voice.VoiceConsent", "world.CameraModes", "chat.GeminiClient");
             for (String c : classes) {
                 try {
                     Class.forName("com.foglurker." + c, true, FogLurkerGameTests.class.getClassLoader());
@@ -2195,6 +2208,10 @@ public final class FogLurkerGameTests {
             LurkerDirector.naturalSpawnsPaused = true; // (the reset turned it back on; the other tests want it off)
             check(com.foglurker.world.CameraModes.firstPerson(p), "the view each player is in should be forgotten");
             check(com.foglurker.learning.RecentChat.last(16).isEmpty(), "the recent chat should be forgotten");
+            check(!com.foglurker.chat.GeminiClient.remembersAnything(), "Gemini's limits and problems should be forgotten");
+            check(!com.foglurker.voice.SnippetStore.ioRunning(), "the voice snippet thread should stop with the server");
+            check(com.foglurker.voice.SnippetStore.io() != null && com.foglurker.voice.SnippetStore.ioRunning(),
+                    "and start again when the next world needs it");
             h.succeed();
         });
     }
@@ -3041,7 +3058,7 @@ public final class FogLurkerGameTests {
                 }
                 check(seen.contains(must.get(n)), "chests/" + n + " never gave " + must.get(n) + " in 40 rolls: " + seen);
             }
-            // The common campfire can give the Ascension template too (4% a chest): not only the rare structures and the kill.
+            // The common campfire can give the Ascension template too (12% a barrel): not only the rare structures and the kill.
             var campfire = server.reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(
                     net.minecraft.core.registries.Registries.LOOT_TABLE, fid("chests/abandoned_campfire")));
             int fromCampfire = 0;
@@ -3055,7 +3072,7 @@ public final class FogLurkerGameTests {
                     }
                 }
             }
-            check(fromCampfire >= 8 && fromCampfire <= 40, "about 4% of campfire chests hold the template: " + fromCampfire + " in 500");
+            check(fromCampfire >= 30 && fromCampfire <= 95, "about 12% of campfire barrels hold the template: " + fromCampfire + " in 500");
             // Every template loads.
             var templates = server.getStructureManager();
             for (String n : List.of("lookout_tower", "abandoned_campfire", "hunters_bunker", "fog_well", "fog_well_village",
@@ -4726,6 +4743,8 @@ public final class FogLurkerGameTests {
                 throw new IllegalStateException(e);
             }
             java.util.Set<String> seen = new java.util.HashSet<>();
+            java.util.Set<String> defaults = new java.util.HashSet<>();
+            int ownSounds = 0;
             for (com.foglurker.registry.ModSounds.Scare scare : com.foglurker.registry.ModSounds.Scare.values()) {
                 var own = scare.own().location();
                 check(own.getNamespace().equals("foglurker") && own.getPath().startsWith("scare."), scare + " should have a foglurker:scare.* event, has " + own);
@@ -4735,10 +4754,21 @@ public final class FogLurkerGameTests {
                 var entry = sounds.getAsJsonObject(own.getPath());
                 check(entry.has("subtitle"), own.getPath() + " should have a subtitle");
                 var first = entry.getAsJsonArray("sounds").get(0).getAsJsonObject();
-                check("event".equals(first.get("type").getAsString())
-                                && scare.vanilla().location().toString().equals(first.get("name").getAsString()),
-                        own.getPath() + " should play " + scare.vanilla().location() + " by default, plays " + first);
+                String name = first.get("name").getAsString();
+                if (first.has("type") && "event".equals(first.get("type").getAsString())) {
+                    // Played as a vanilla sound: the same one a player without the mod hears.
+                    check(scare.vanilla().location().toString().equals(name),
+                            own.getPath() + " should play " + scare.vanilla().location() + " by default, plays " + first);
+                } else {
+                    // A sound of the mod's own: the file must be in the mod.
+                    check(name.startsWith("foglurker:scare/") && FogLurkerGameTests.class.getResource(
+                            "/assets/foglurker/sounds/" + name.substring("foglurker:".length()) + ".ogg") != null,
+                            own.getPath() + " plays " + name + ", which is not in the mod");
+                    ownSounds++;
+                }
+                check(defaults.add(name), own.getPath() + " shares its sound " + name + " with another scare");
             }
+            check(ownSounds >= 5, "the heartbeat, hum, fog whisper, sniff and wall slam have sounds of their own, " + ownSounds + " do");
             h.succeed();
         });
     }
