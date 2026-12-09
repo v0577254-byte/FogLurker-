@@ -67,6 +67,7 @@
     ]
   },
   "lurker.heartbeat": {
+    "subtitle": "subtitles.foglurker.lurker.heartbeat",
     "sounds": [
       {
         "name": "mob/warden/heartbeat_1"

@@ -176,7 +176,10 @@ public final class Hauntings {
         }
     }
 
-    /** 1x for the first few, growing to 2.5x after a dozen hauntings this in-game day. */
+    /**
+     * 1x for the first three hauntings of this in-game day, then 15% longer gaps for each one after (capped at 2.5x,
+     * which a 20-minute day never reaches with the default timings: it usually ends around 1.5x).
+     */
     public static double fatigue() {
         return 1.0 + Math.min(1.5, Math.max(0, count - 3) * 0.15);
     }

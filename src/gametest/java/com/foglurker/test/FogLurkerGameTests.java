@@ -2101,6 +2101,24 @@ public final class FogLurkerGameTests {
             check(!LurkerDirector.optedOut(data, friendId), "(and copied)");
             friend.lastSeenMillis = 0;
             seenBefore.forEach((id, t) -> data.profile(id).lastSeenMillis = t);
+            // The real choice, with a real second player online far away: never them once they opt out.
+            ServerPlayer far = player(h, 2.5, 2.5);
+            try {
+                far.teleportTo(p.getX() + 300, p.getY(), p.getZ());
+                var farProfile = data.profile(far.getUUID());
+                boolean picked = false;
+                for (int seed = 0; seed < 200 && !picked; seed++) {
+                    picked = LurkerDirector.pickFriend(p, RandomSource.create(seed)) == far;
+                }
+                check(picked, "a far-away friend who has not opted out can be copied (pickFriend never chose them)");
+                farProfile.chatLearningOff = true;
+                for (int seed = 0; seed < 200; seed++) {
+                    check(LurkerDirector.pickFriend(p, RandomSource.create(seed)) != far,
+                            "pickFriend chose a player who opted out (seed " + seed + ")");
+                }
+            } finally {
+                server.getPlayerList().remove(far);
+            }
             // The voice terms are honest about who can listen, and when the clips go.
             check(com.foglurker.voice.VoiceConsent.TERMS.contains("server owner can still open")
                     && com.foglurker.voice.VoiceConsent.TERMS.contains("30 days")
@@ -2155,6 +2173,25 @@ public final class FogLurkerGameTests {
                     net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece.class), "the ground accessor went in");
             check(com.foglurker.mixin.FogWellTemplateAccessor.class.isAssignableFrom(
                     net.minecraft.world.level.levelgen.structure.pools.SinglePoolElement.class), "the well accessor went in");
+            // Nothing is lost here, so nobody is warned...
+            check(com.foglurker.world.MixinHealth.lost().isEmpty(), "nothing should be lost: " + com.foglurker.world.MixinHealth.lost());
+            ServerPlayer op = player(h, 1.5, 1.5);
+            check(!com.foglurker.world.MixinHealth.tellOp(op), "with nothing lost, no op is warned");
+            // ...but a whole mixin that never went in (a @Shadow another mod removed) is reported in plain words, as is
+            // one handler that did not.
+            java.util.Set<String> all = com.foglurker.mixinsupport.FogLurkerMixinPlugin.optionalMixins();
+            java.util.Set<String> noDefense = new java.util.HashSet<>(all);
+            noDefense.remove("com.foglurker.mixin.FogArmorDefenseMixin");
+            List<String> lost = com.foglurker.mixinsupport.FogLurkerMixinPlugin.lost(java.util.Set.of(), noDefense, java.util.Set.of());
+            check(lost.contains("Armour of the Fog protects like ordinary armour of its tier"), "a missing armour mixin is reported: " + lost);
+            check(com.foglurker.mixinsupport.FogLurkerMixinPlugin.lost(java.util.Set.of(), all, java.util.Set.of("foglurker$lockFogArmor"))
+                    .equals(List.of("Armour of the Fog can be enchanted at an enchanting table")), "a missing handler is reported alone");
+            // An op is told once per server run, with what is lost.
+            check(com.foglurker.world.MixinHealth.tellOp(op, lost), "the op is told");
+            check(!com.foglurker.world.MixinHealth.tellOp(op, lost), "but only once");
+            check(com.foglurker.world.MixinHealth.warning(lost).getString().contains("protects like ordinary armour"),
+                    "the warning says what is lost");
+            op.server.getPlayerList().remove(op);
             h.succeed();
         });
     }
@@ -4718,6 +4755,17 @@ public final class FogLurkerGameTests {
                 sounds = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
             } catch (java.io.IOException e) {
                 throw new IllegalStateException(e);
+            }
+            com.google.gson.JsonObject lang;
+            try (var in = FogLurkerGameTests.class.getResourceAsStream("/assets/foglurker/lang/en_us.json")) {
+                lang = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+            for (String event : sounds.keySet()) {
+                var e = sounds.getAsJsonObject(event);
+                check(e.has("subtitle") && lang.has(e.get("subtitle").getAsString()),
+                        event + " needs a subtitle in the language file (players who rely on subtitles miss it otherwise)");
             }
             java.util.Set<String> seen = new java.util.HashSet<>();
             java.util.Set<String> defaults = new java.util.HashSet<>();

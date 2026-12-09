@@ -43,6 +43,44 @@ public final class FogLurkerMixinPlugin implements IMixinConfigPlugin {
     public static final Set<String> MISSING = ConcurrentHashMap.newKeySet();
     /** Optional handlers that did. */
     public static final Set<String> APPLIED = ConcurrentHashMap.newKeySet();
+    /**
+     * Optional mixins that went in as a whole. One that is missing here once its target class has loaded failed
+     * completely (for example a @Shadow field another mod removed): Mixin logs an error and skips it.
+     */
+    public static final Set<String> FINISHED = ConcurrentHashMap.newKeySet();
+
+    /** Every optional mixin (for the game tests). */
+    public static Set<String> optionalMixins() {
+        return OPTIONAL.keySet();
+    }
+
+    /** What is lost, in plain words (sorted, no repeats); mixins named in {@code skip} are left out. */
+    public static List<String> lost(Set<String> skip) {
+        return lost(skip, FINISHED, MISSING);
+    }
+
+    /**
+     * The same, from given sets (for the game tests): every feature of an optional mixin that never went in, and the
+     * feature of each optional handler that did not.
+     */
+    public static List<String> lost(Set<String> skip, Set<String> finished, Set<String> missing) {
+        java.util.TreeSet<String> out = new java.util.TreeSet<>();
+        OPTIONAL.forEach((mixin, handlers) -> {
+            if (skip.contains(mixin)) {
+                return;
+            }
+            if (!finished.contains(mixin)) {
+                out.addAll(handlers.values());
+                return;
+            }
+            handlers.forEach((handler, feature) -> {
+                if (missing.contains(handler)) {
+                    out.add(feature);
+                }
+            });
+        });
+        return List.copyOf(out);
+    }
 
     @Override
     public void onLoad(String mixinPackage) {
@@ -77,6 +115,7 @@ public final class FogLurkerMixinPlugin implements IMixinConfigPlugin {
         if (handlers == null) {
             return;
         }
+        FINISHED.add(mixinClassName);
         handlers.forEach((handler, lost) -> {
             if (called(targetClass, handler)) {
                 APPLIED.add(handler);

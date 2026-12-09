@@ -60,7 +60,7 @@ Every player gets a book called **"The Fog Lurker" by HIFI44_2** once, the first
 
 ## Hauntings
 
-Between appearances (after the grace period) one player gets a small scare every minute and a half to four minutes. They get rarer the longer a session goes on (up to 2.5 times further apart after about a dozen), so they stay unsettling instead of routine. None of these can hurt you.
+Between appearances (after the grace period) one player gets a small scare every minute and a half to four minutes. They get a little rarer as each in-game day goes on (15% further apart for each one after the third; with the default timings a day usually ends at about 1.5 times the gap, rarely more than 1.6), then start over the next day, so they stay unsettling instead of routine. None of these can hurt you.
 
 - **Sounds only you can hear.** Footsteps coming up behind you. A branch snapping behind you, then one more step. Footsteps crossing your roof. A chest in your base opening and closing. A door creaking slowly open somewhere behind you, and shut (none of yours moved). Something mining in the wall beside you underground, or something many-legged crawling across the rock above you.
 - **The edge of your vision.** It crouches at the edge of your screen. The moment you turn to look straight at it, it is gone without a sound. (It only ever exists on your own screen.)
@@ -512,7 +512,7 @@ What it learns about play style (movement habits, recent chat lines, your dog's 
 (For Fabric 1.21.1 or 1.21.11, see the README in that version's folder.)
 
 1. Install **Minecraft Forge 1.20.1** (47.x).
-2. Put `FogLurker-2.4.3.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
+2. Put `FogLurker-2.4.4.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
 3. Optional, for voices: install **Simple Voice Chat** for Forge 1.20.1 on the server and every client.
 
 ## Sounds: use your own
@@ -604,7 +604,7 @@ The number lives in `mod_version` in `gradle.properties`.
 Requires Java 17.
 
 ```bash
-./gradlew build               # -> build/libs/FogLurker-2.4.3.jar
+./gradlew build               # -> build/libs/FogLurker-2.4.4.jar
 ./gradlew runGameTestServer   # boots a real server and runs the in-game tests
 ```
 

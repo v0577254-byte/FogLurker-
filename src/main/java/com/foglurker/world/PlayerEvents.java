@@ -21,6 +21,7 @@ public final class PlayerEvents {
     @SubscribeEvent
     public static void onServerStarted(net.minecraftforge.event.server.ServerStartedEvent event) {
         com.foglurker.voice.VoiceRetention.onStart(System.currentTimeMillis());
+        MixinHealth.logAtStart(); // (an optional mixin another mod kept out: said once, plainly)
     }
 
     @SubscribeEvent
@@ -181,6 +182,7 @@ public final class PlayerEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
+        MixinHealth.tellOp(player); // an op is told once if another mod kept part of the mod out (weaker armour...)
         sendAlwaysFog(player);
         VoiceConsent.touch(player.getUUID(), System.currentTimeMillis());
         chatNotice(player);
