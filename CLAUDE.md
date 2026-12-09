@@ -11,7 +11,7 @@ The same version goes on all four builds (Forge 1.20.1, the private build, Fabri
    model is a tweak and does not count: 2.5.0's longer body, wider shoulders, longer arms, new fingers, tail and
    GeckoLib animations were a tweak (a FEATURES step from 2.4.4).
 2. **FEATURES** (`x.y.0`) goes up only when new ideas are added (new behaviour, scares, sounds, items, structures,
-   commands...). PATCH goes back to 0.
+   commands...) or the model is tweaked. PATCH goes back to 0. It goes up to 20 at most (see MAJOR).
 3. **PATCH** (`x.y.z`) goes up only for bug fixes.
 
 Unreleased work is numbered as one release: a version is decided by everything in it since the last jar that was
