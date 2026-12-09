@@ -70,9 +70,11 @@ public abstract class VillageWellPlacementMixin {
             }
          }
 
-         if (piece instanceof PoolElementStructurePiece wellPiece && isVillageWell(wellPiece)) {
-            // The well reaches 13 blocks down: the village's terrain is shaped to its stone ring, not its bottom.
-            ((PoolPieceGroundAccessor) wellPiece).foglurker$setGroundLevelDelta(VILLAGE_WELL_GROUND);
+         // The well reaches 13 blocks down: the village's terrain is shaped to its stone ring, not its bottom. (Only if
+         // the optional ground accessor went in: without it the well just sits as vanilla places it.)
+         if (piece instanceof PoolElementStructurePiece wellPiece && isVillageWell(wellPiece)
+               && (Object) wellPiece instanceof PoolPieceGroundAccessor ground) {
+            ground.foglurker$setGroundLevelDelta(VILLAGE_WELL_GROUND);
          }
 
          if (filtered != null) {

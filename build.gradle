@@ -97,9 +97,8 @@ dependencies {
 
 mixin {
     add sourceSets.main, 'foglurker.refmap.json'
-    config 'foglurker.mixins.json'
-    // Not required: these only shape the mod's structures in the land. If another mod's changes keep them out, the
-    // game still loads (the structures then sit a little less neatly; a warning is logged).
+    // Every mixin of the mod is optional: if another mod's changes keep one out, the game still loads and only that
+    // small feature is lost (a warning is logged).
     config 'foglurker.optional.mixins.json'
 }
 

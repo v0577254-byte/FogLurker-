@@ -6,11 +6,17 @@
   "refmap": "foglurker.refmap.json",
   "plugin": "com.foglurker.mixinsupport.FogLurkerMixinPlugin",
   "mixins": [
+    "FogArmorAnvilMixin",
+    "FogArmorDefenseMixin",
+    "FogArmorEnchantMixin",
     "FogWellTemplateAccessor",
     "PoolPieceGroundAccessor",
     "VillageWellPlacementMixin"
   ],
   "injectors": {
     "defaultRequire": 0
-  }
+  },
+  "client": [
+    "FogArmorTextureMixin"
+  ]
 }
