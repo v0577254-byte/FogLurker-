@@ -178,8 +178,10 @@
     "subtitle": "subtitles.foglurker.scare.fog_whisper",
     "sounds": [
       {
-        "name": "minecraft:ambient.cave",
-        "type": "event"
+        "name": "foglurker:scare/fog_whisper_1"
+      },
+      {
+        "name": "foglurker:scare/fog_whisper_2"
       }
     ]
   },
@@ -187,8 +189,10 @@
     "subtitle": "subtitles.foglurker.scare.heartbeat",
     "sounds": [
       {
-        "name": "minecraft:entity.warden.heartbeat",
-        "type": "event"
+        "name": "foglurker:scare/heartbeat_1"
+      },
+      {
+        "name": "foglurker:scare/heartbeat_2"
       }
     ]
   },
@@ -205,7 +209,7 @@
     "subtitle": "subtitles.foglurker.scare.face_scream",
     "sounds": [
       {
-        "name": "minecraft:entity.enderman.scream",
+        "name": "minecraft:entity.fox.screech",
         "type": "event"
       }
     ]
@@ -232,8 +236,10 @@
     "subtitle": "subtitles.foglurker.scare.sniff",
     "sounds": [
       {
-        "name": "minecraft:entity.warden.sniff",
-        "type": "event"
+        "name": "foglurker:scare/sniff_1"
+      },
+      {
+        "name": "foglurker:scare/sniff_2"
       }
     ]
   },
@@ -250,8 +256,10 @@
     "subtitle": "subtitles.foglurker.scare.wall_slam",
     "sounds": [
       {
-        "name": "minecraft:entity.zombie.attack_wooden_door",
-        "type": "event"
+        "name": "foglurker:scare/wall_slam_1"
+      },
+      {
+        "name": "foglurker:scare/wall_slam_2"
       }
     ]
   },
@@ -268,8 +276,10 @@
     "subtitle": "subtitles.foglurker.scare.hum",
     "sounds": [
       {
-        "name": "minecraft:entity.enderman.stare",
-        "type": "event"
+        "name": "foglurker:scare/hum_1"
+      },
+      {
+        "name": "foglurker:scare/hum_2"
       }
     ]
   }

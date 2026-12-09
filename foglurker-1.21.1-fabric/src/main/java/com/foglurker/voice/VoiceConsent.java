@@ -255,6 +255,16 @@ public final class VoiceConsent {
         GENERATION.remove(player);
     }
 
+    /**
+     * They left the game: a counter of theirs from an opt-out goes, the same safe way (nothing of theirs is being
+     * recorded any more), so opt-outs do not pile up until the server stops.
+     */
+    public static void left(UUID player) {
+        if (GENERATION.containsKey(player)) {
+            forgetGeneration(player);
+        }
+    }
+
     /** The server stopped: every counter goes, the same safe way. */
     public static void forgetGenerations() {
         EVERYONE_GENERATION.incrementAndGet();

@@ -6,6 +6,10 @@
   "description": "A horror creature that learns how you play, steals your friends' faces, voices and pets, and tries to lure you into the woods.",
   "authors": ["FogLurker contributors"],
   "license": "MIT",
+  "contact": {
+    "issues": "https://github.com/v0577254-byte/FogLurker-/issues",
+    "sources": "https://github.com/v0577254-byte/FogLurker-"
+  },
   "icon": "foglurker_logo.png",
   "environment": "*",
   "entrypoints": {

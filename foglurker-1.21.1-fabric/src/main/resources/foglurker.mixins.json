@@ -13,17 +13,14 @@
     "PlayerMixin",
     "ProjectileMixin",
     "ServerPlayerMixin",
-    "TridentItemMixin",
-    "FogArmorAnvilMixin",
-    "FogArmorDefenseMixin"
+    "TridentItemMixin"
   ],
   "client": [
     "FogRendererMixin",
     "GameRendererMixin",
     "GuiMixin",
     "ChatComponentMixin",
-    "CommandHistoryMixin",
-    "FogArmorTextureMixin"
+    "CommandHistoryMixin"
   ],
   "injectors": {
     "defaultRequire": 1

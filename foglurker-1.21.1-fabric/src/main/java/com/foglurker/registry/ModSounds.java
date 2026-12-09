@@ -22,8 +22,9 @@ public final class ModSounds {
     /**
      * The sudden sounds of the hauntings, one sound event each ({@code foglurker:scare.*}), so they can be replaced
      * with recordings without touching code: point the event at your own .ogg in a resource pack's (or this mod's)
-     * {@code assets/foglurker/sounds.json}. By default each plays the vanilla sound it always did. A player without
-     * the mod on their game hears that vanilla sound directly ({@link #vanilla()}).
+     * {@code assets/foglurker/sounds.json}. Five have sounds of the mod's own (made by tools/make_scare_sounds.py: the
+     * heartbeat, the hum, the fog whisper, the sniffing and the wall slam); the rest play a vanilla sound, no two the
+     * same. A player without the mod on their game hears {@link #vanilla()} directly.
      */
     public enum Scare {
         SCREAM_BEHIND("scare.scream_behind", () -> SoundEvents.ENDERMAN_SCREAM),
@@ -32,7 +33,7 @@ public final class ModSounds {
         FOG_WHISPER("scare.fog_whisper", () -> SoundEvents.AMBIENT_CAVE.value()),
         HEARTBEAT("scare.heartbeat", () -> SoundEvents.WARDEN_HEARTBEAT),
         FACE_SHRIEK("scare.face_shriek", () -> SoundEvents.GHAST_SCREAM),
-        FACE_SCREAM("scare.face_scream", () -> SoundEvents.ENDERMAN_SCREAM),
+        FACE_SCREAM("scare.face_scream", () -> SoundEvents.FOX_SCREECH),
         SHRIEK("scare.shriek", () -> SoundEvents.SCULK_SHRIEKER_SHRIEK),
         DISTANT_SCREAM("scare.distant_scream", () -> SoundEvents.PLAYER_HURT),
         SNIFF("scare.sniff", () -> SoundEvents.WARDEN_SNIFF),
