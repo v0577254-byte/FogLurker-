@@ -4809,6 +4809,15 @@ public final class FogLurkerGameTests implements FabricGameTest {
                 // The sounds of its body (played on each player's game with its animations) have sounds of their own.
                 check(sounds.has("lurker." + body), "sounds.json should have lurker." + body);
             }
+            for (String event : java.util.List.of("lurker.scream", "lurker.reveal", "lurker.whisper", "scare.face_shriek",
+                    "scare.distant_scream")) {
+                // These five play the ElevenLabs recordings (one each, at the pitch they were made for).
+                var only = sounds.getAsJsonObject(event).getAsJsonArray("sounds");
+                check(only.size() == 1, event + " should play its one recording, has " + only);
+                var o = only.get(0).isJsonObject() ? only.get(0).getAsJsonObject() : null;
+                String name = o != null ? o.get("name").getAsString() : only.get(0).getAsString();
+                check(name.startsWith("foglurker:elevenlabs/"), event + " should play the ElevenLabs recording, plays " + name);
+            }
             java.util.Set<String> seen = new java.util.HashSet<>();
             java.util.Set<String> defaults = new java.util.HashSet<>();
             int ownSounds = 0;
@@ -4829,7 +4838,7 @@ public final class FogLurkerGameTests implements FabricGameTest {
                             own.getPath() + " should play " + scare.vanilla().getLocation() + " by default, plays " + first);
                 } else {
                     // A sound of the mod's own: the file must be in the mod.
-                    check(name.startsWith("foglurker:scare/") && FogLurkerGameTests.class.getResource(
+                    check(name.startsWith("foglurker:") && FogLurkerGameTests.class.getResource(
                             "/assets/foglurker/sounds/" + name.substring("foglurker:".length()) + ".ogg") != null,
                             own.getPath() + " plays " + name + ", which is not in the mod");
                     ownSounds++;

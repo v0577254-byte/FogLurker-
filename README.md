@@ -556,8 +556,11 @@ pack under `assets/foglurker/sounds/`, and point the event at them in the pack's
 | `scare.giggle`, `scare.glass_break` | a low giggle / glass breaking behind you |
 | `scare.heartbeat`, `scare.hum`, `scare.fog_whisper`, `scare.sniff`, `scare.wall_slam` | your racing heart, a hum rising in your ears, a whisper drifting past in the fog surge, sniffing at your neck, something slamming into the wall |
 
-Every event plays sounds of the mod's own (made for it, no real recordings), two or four takes each so it never sounds
-like a loop, and no two scares share a sound. The body sounds come from each player's own game in time with the
+Every event plays sounds of the mod's own, and no two scares share a sound. Its scream, the roar as it sheds its skin,
+its whisper, the face's shriek and the distant scream in the trees are recordings made with ElevenLabs Sound Effects
+(one each, mastered by `tools/sounds/master_elevenlabs.py`: mono, levelled to the sounds around them, peaks under
+-1 dB, faded in and out so nothing clicks or cuts off). The rest were made for the mod, two or four takes each so they
+never sound like a loop. The body sounds come from each player's own game in time with the
 animations (the footfalls land on the beats of its walk, stalk, sprint and risen walk), so everyone hears the same thing
 and nothing extra goes over the network; you hear them even when it is behind you.
 

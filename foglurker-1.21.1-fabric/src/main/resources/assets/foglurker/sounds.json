@@ -2,22 +2,19 @@
   "lurker.scream": {
     "subtitle": "subtitles.foglurker.lurker.scream",
     "sounds": [
-      "foglurker:lurker/scream_1",
-      "foglurker:lurker/scream_2"
+      "foglurker:elevenlabs/lurker/scream"
     ]
   },
   "lurker.reveal": {
     "subtitle": "subtitles.foglurker.lurker.reveal",
     "sounds": [
-      "foglurker:lurker/reveal_1",
-      "foglurker:lurker/reveal_2"
+      "foglurker:elevenlabs/lurker/reveal"
     ]
   },
   "lurker.whisper": {
     "subtitle": "subtitles.foglurker.lurker.whisper",
     "sounds": [
-      "foglurker:lurker/whisper_1",
-      "foglurker:lurker/whisper_2"
+      "foglurker:elevenlabs/lurker/whisper"
     ]
   },
   "lurker.vanish": {
@@ -107,8 +104,10 @@
   "scare.face_shriek": {
     "subtitle": "subtitles.foglurker.scare.face_shriek",
     "sounds": [
-      "foglurker:scare/face_shriek_1",
-      "foglurker:scare/face_shriek_2"
+      {
+        "name": "foglurker:elevenlabs/scare/face_shriek",
+        "pitch": 1.82
+      }
     ]
   },
   "scare.face_scream": {
@@ -128,8 +127,10 @@
   "scare.distant_scream": {
     "subtitle": "subtitles.foglurker.scare.distant_scream",
     "sounds": [
-      "foglurker:scare/distant_scream_1",
-      "foglurker:scare/distant_scream_2"
+      {
+        "name": "foglurker:elevenlabs/scare/distant_scream",
+        "pitch": 1.33
+      }
     ]
   },
   "scare.sniff": {

@@ -10,6 +10,12 @@ creature never sounds like a loop.
 
 ## 1. Its voice and the scares
 
+`lurker.scream`, `lurker.reveal`, `lurker.whisper`, `scare.face_shriek` and `scare.distant_scream` play recordings made
+with ElevenLabs Sound Effects (`sounds/elevenlabs/`, sources in `tools/sounds/elevenlabs_manifest.json`, mastered by
+`tools/sounds/master_elevenlabs.py`). The face shriek and the distant scream are played pitched down for the vanilla
+sound a player without the mod hears, so their entries in `sounds.json` raise the recordings back to their own pitch
+(`"pitch": 1.82` and `1.33`).
+
 | Event | Plays when | Prompt |
 | --- | --- | --- |
 | `lurker.scream` | it dies; the night meeting; it screams before a chase | "A distorted, inhuman shriek from a huge emaciated creature, starting as a strangled human gasp and tearing into a high, wet, rasping scream with a broken voice crack in the middle, ending in a long rattling exhale. Dry, close, no music, 2.5 seconds." |
