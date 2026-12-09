@@ -270,7 +270,7 @@ final class SvcBackend implements VoiceBridge.Backend {
             return false; // shutting down, or a clip for it is already on its way
         }
         cancelled.remove(entityId); // a stop meant for an earlier clip must not cancel this one
-        SnippetStore.io().execute(() -> {
+        boolean queued = SnippetStore.runOnIo(() -> {
             try {
                 short[] pcm;
                 if (splice) {
@@ -297,6 +297,10 @@ final class SvcBackend implements VoiceBridge.Backend {
                 loading.remove(entityId);
             }
         });
+        if (!queued) {
+            loading.remove(entityId); // the server is stopping: no clip
+            return false;
+        }
         return true;
     }
 
@@ -364,7 +368,7 @@ final class SvcBackend implements VoiceBridge.Backend {
             return false;
         }
         cancelled.remove(entityId);
-        SnippetStore.io().execute(() -> {
+        boolean queued = SnippetStore.runOnIo(() -> {
             try {
                 if (!source.isRemoved()) {
                     playClip(entityId, where, voiceOwner, pcm, style);
@@ -376,6 +380,10 @@ final class SvcBackend implements VoiceBridge.Backend {
                 loading.remove(entityId);
             }
         });
+        if (!queued) {
+            loading.remove(entityId); // the server is stopping: no clip
+            return false;
+        }
         return true;
     }
 

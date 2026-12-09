@@ -83,7 +83,7 @@ public final class LurkerDirector {
                 // 30 days away finds their clips gone, as promised, even if nobody else came by.
                 // (Listing and deleting files: on the snippet thread, never on the server thread.)
                 long now = System.currentTimeMillis();
-                com.foglurker.voice.SnippetStore.io().execute(() ->
+                com.foglurker.voice.SnippetStore.runOnIo(() ->
                         safely("voice clean-up", () -> com.foglurker.voice.VoiceRetention.emptyHeartbeat(now)));
             }
             return; // the spawn countdown, grace and hauntings only run while someone is playing (rest, fear, peace and
@@ -99,7 +99,7 @@ public final class LurkerDirector {
             // Listing and deleting files (possibly many clips) happens on the snippet thread, in order with the clips being
             // written, never on the server thread: a slow disk can no longer make the game stutter every 10 minutes.
             long now = System.currentTimeMillis();
-            com.foglurker.voice.SnippetStore.io().execute(() ->
+            com.foglurker.voice.SnippetStore.runOnIo(() ->
                     safely("voice clean-up", () -> com.foglurker.voice.VoiceRetention.heartbeat(now, online)));
         }
         ACTIVE.removeIf(Entity::isRemoved);
@@ -1160,7 +1160,7 @@ public final class LurkerDirector {
      * who opted out with /fglurk chatlearning off: it does not wear their name, skin or voice.
      */
     @Nullable
-    private static ServerPlayer pickFriend(ServerPlayer target, RandomSource r) {
+    public static ServerPlayer pickFriend(ServerPlayer target, RandomSource r) {
         int minSep = FogLurkerConfig.COMMON.minPlayerSeparation.get();
         FogLurkerSavedData data = FogLurkerSavedData.get(com.foglurker.util.Ver.server(target));
         List<ServerPlayer> sameDimension = new ArrayList<>();
