@@ -318,6 +318,17 @@ public final class FabricShowcase {
                 say("statues " + lurkers(mc).size());
                 shot(mc, "fabric_statues.png");
             }
+            // The true shapes alone at night: their eyes glow (the eyes layer draws through the GeckoLib body too).
+            case 1402 -> mc.getSingleplayerServer().execute(() -> {
+                ServerPlayer me = mc.getSingleplayerServer().getPlayerList().getPlayers().get(0);
+                for (FogLurkerEntity e : me.level().getEntities(com.foglurker.registry.ModEntities.FOG_LURKER.get(), x -> true)) {
+                    if (e.getDisguise() != com.foglurker.entity.Disguise.CRAWLER) {
+                        e.discard();
+                    }
+                }
+                me.level().setDayTime(18000);
+            });
+            case 1408 -> shot(mc, "fabric_true_forms_night.png");
             // A night in bed: for one second your own face rises from under the foot of the bed.
             case 1410 -> mc.getSingleplayerServer().execute(() -> {
                 ServerPlayer me = mc.getSingleplayerServer().getPlayerList().getPlayers().get(0);
