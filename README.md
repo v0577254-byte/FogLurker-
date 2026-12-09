@@ -102,7 +102,7 @@ Seven places in the world belong to it. Their chests hold the mod's own items. *
 | Structure | Where | What is there |
 | --- | --- | --- |
 | **Lookout tower** (uncommon) | forests, taigas, windswept hills | A tall ranger tower: four splayed legs grown over with vines, cross-braced, a ladder up the middle past a halfway landing, lanterns hung under the deck, and a cabin on top under a steep roof with an aerial: broken windows, shutters, a bed, a "radio" and a chest with food, an old iron sword and chainmail, a Foggy Stick and an Ingot of the Fog (always in the middle slot). From up there you see it standing out at the edge of the fog. |
-| **Abandoned campfire** (common) | forests, taigas | A trampled clearing with a cold campfire in a ring of stones, log benches, a tent still standing (a bed and a barrel inside), another fallen in over someone's bones, a drying rack, a woodpile, a lamp post someone keeps lit, and a ward ring never finished. Food, coal, iron, sometimes a Fog of the Day or Night. |
+| **Abandoned campfire** (common) | forests, taigas | A trampled clearing with a cold campfire in a ring of stones, log benches, a tent still standing (a bed and a barrel inside), another fallen in over someone's bones, a drying rack, a woodpile, a lamp post someone keeps lit, and a ward ring never finished. Food, coal, iron, sometimes a Fog of the Day or Night, and in about one barrel in eight (12%) the Ascension From The Fog template. |
 | **Abandoned castle** (rare) | dark forests, plains, taigas | A ruined keep with a deepslate crypt under it, its roof fallen in to the beams, broken turrets, a gatehouse with a broken portcullis, two curtain walls and corner towers with jagged broken tops, crumbling, mossy and full of cobwebs. Ingots of the Fog, its teeth, a worn Protector of the Fog, enchanted books, iron and diamond gear. |
 | **Fortified castle** (very rare) | plains, meadows, forests | The same castle kept up and warded: a stepped roof over the hall, roofed corner turrets, towers with pointed roofs and spires, wide arched doors, soul lanterns along the walls, banners, a lord's seat and long tables, armour stands, villagers and an iron golem living in it. A full Protector of the Fog, diamond and iron gear, golden apples, emeralds. |
 | **Hunters' bunker** (uncommon) | hills, mountains, taigas | A dugout deep under the grass: a stone-lined, railed trench of twelve steps down to an arched door, a lantern post and a skull on a stake at the top, a hearth whose chimney pokes out of the ground, and inside a bunk, books, a workbench - and a hole clawed through one wall. Its teeth, a Protector of the Fog nearly spent, and a note on how to recharge it. |
@@ -181,7 +181,7 @@ A spiky black, grey and white blade wrapped in a slowly drifting mist. **It cann
 
 Made at a **smithing table**: the **Ascension From The Fog** smithing template, a piece of **netherite** (or **diamond**) armour, and an **Ingot of the Fog** give the Helmet, Chestplate, Leggings or Boots of the Fog. Enchantments on the piece carry over.
 
-- **The template** is found in fortified castle chests (rarely), always in the destroyed lookout tower's chest, and now and then (4%) in the chest of a common abandoned campfire. Killing the Fog Lurker can also drop one, rarely (0.5% on Very Easy up to 3% on Deathwish, see the drops table). Copy it in a crafting table: Foggy Stick, Ingot of the Fog, Foggy Stick / Teeth, the template, Teeth / The Fog of the Day, The Fog of the Night, The Fog of the Day gives **two**.
+- **The template** is found in fortified castle chests (rarely), always in the destroyed lookout tower's chest, and in about one in eight (12%) barrels at the common abandoned campfires. Killing the Fog Lurker can also drop one, rarely (0.5% on Very Easy up to 3% on Deathwish, see the drops table). Copy it in a crafting table: Foggy Stick, Ingot of the Fog, Foggy Stick / Teeth, the template, Teeth / The Fog of the Day, The Fog of the Night, The Fog of the Day gives **two**.
 - **Protection:** the same armour points as netherite, toughness 3, a little knockback resistance, and it does not burn. Each piece made from netherite takes away 4% of the damage per armour point (a full set: **80%**), one made from diamond 3.5% (a full set: **70%**). Protection IV adds 1.25% per piece. Holding the Protector of the Fog costs 10% of it. Damage that goes through armour (starving, the void, `/kill`) still goes through.
 - **It cannot be enchanted** (not at a table, not with books on an anvil). Repair it on an anvil with **Ingots of the Fog**: each one mends a quarter, so four mend it fully.
 - A faint mist drifts around you while you wear it (more with more pieces).
@@ -399,7 +399,7 @@ Minecraft commands use spaces, so `foglurker→spawn` is typed `/foglurker spawn
 | `/foglurker force stray [player]` | cheats / op | The bruised stray: feed it... and then the big one is right behind you |
 | `/foglurker naturalspawning [on\|off]` | view: everyone · set: op / host | Whether it appears on its own. `off`: it only comes when you summon it with `spawn` or `force`, and the hauntings stop too. Saved with the world. Turning it back `on` starts a fresh 10-minute countdown |
 | `/foglurker spawntimer` | cheats / op | Time until the next spawn roll and whether it is guaranteed (or who it is hunting right now) |
-| `/foglurker setgeminiapikey <key>` | op / singleplayer host | Saves the Gemini API key (encrypted) and tests it. `clear` removes it |
+| `/foglurker setgeminiapikey <key>` | op / singleplayer host | Saves the Gemini API key (encrypted, with the key to decrypt it in the same folder: see below) and tests it. `clear` removes it |
 | `/foglurker difficulty [mode]` | view: everyone · set: op / host | `very_easy`, `easy`, `medium`, `hard`, `deathwish` (clickable) |
 | `/foglurker geministatus` | op / host | Shows the masked key and tests it |
 | `/foglurker despawn` | cheats / op | Sends it away (this never counts as you getting away) |
@@ -480,6 +480,7 @@ You can also set the `FOGLURKER_GEMINI_API_KEY` environment variable on a server
 
 How the key is handled:
 - It is stored AES-256-GCM encrypted in `foglurker_secure/`, never in a world save, never sent to players, and never logged. Chat only ever shows a masked preview (`AIza…k3Fq`).
+- **The key that decrypts it (`.master.key`) is in the same folder.** The encryption keeps the API key out of world saves, backups of a world, screenshots and a quick look through the files; it does not keep it from anyone who can read that folder (for example someone with access to the server's files). Treat `foglurker_secure/` like a password file.
 - It is sent only to Google, in the `x-goog-api-key` header (never in a URL), over HTTPS.
 - The line you type to set it is never kept in the chat box's history (the up arrow), so nobody who uses the computer afterwards can bring the key back on screen. On a server, the `FOGLURKER_GEMINI_API_KEY` environment variable avoids typing it at all.
 - If every model rejects the key it stops asking for 10 minutes (or until you set a key again) and uses the built-in phrases, so a bad key never slows the game down or spams requests. If a model is rate limited it skips that model for as long as Google asks (up to 10 minutes, from the reply or its Retry-After header) and uses the next one; a model that is missing, broken or refuses the request is skipped too.
@@ -502,7 +503,7 @@ foglurker_secure/
   READ_ME.txt              says the folder is safe to delete by hand
 ```
 
-On Linux and macOS the folder is restricted to the account running Minecraft (`chmod 700/600`). This protects against snooping, world downloads and accidental sharing. It does not protect against someone who already controls the machine.
+On Linux and macOS the folder is restricted to the account running Minecraft (`chmod 700/600`). This protects against snooping, world downloads and accidental sharing. It does not protect against someone who already controls the machine, or who can read this folder: `.master.key` opens everything in it.
 
 What it learns about play style (movement habits, recent chat lines, your dog's name) is saved per world in `world/data/foglurker.dat`.
 
@@ -511,7 +512,7 @@ What it learns about play style (movement habits, recent chat lines, your dog's 
 (For Fabric 1.21.1 or 1.21.11, see the README in that version's folder.)
 
 1. Install **Minecraft Forge 1.20.1** (47.x).
-2. Put `FogLurker-2.4.2.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
+2. Put `FogLurker-2.4.3.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
 3. Optional, for voices: install **Simple Voice Chat** for Forge 1.20.1 on the server and every client.
 
 ## Sounds: use your own
@@ -531,12 +532,16 @@ pack under `assets/foglurker/sounds/`, and point the event at them in the pack's
 | `lurker.scream` / `lurker.reveal` / `lurker.vanish` | it screams, sheds its disguise, is gone | Enderman scream, Warden roar, Enderman portal (pitched down) |
 | `lurker.whisper` / `lurker.heartbeat` / `lurker.hurt` / `lurker.attack` | whispers, your heartbeat while hunted, hit, bite | cave ambience, Warden heartbeat, Enderman hit, Warden sonic charge |
 | `lurker.whisper_see` / `_scared` / `_house` | "can you see me", "dont be scared", "interesting house" | the mod's own recordings |
-| `scare.scream_behind`, `scare.face_scream` | a scream behind you / with the face at your screen | Enderman scream |
-| `scare.face_shriek`, `scare.shriek` | the face's shriek / a shriek beside you | Ghast scream / sculk shrieker |
+| `scare.scream_behind` | a scream right behind you (also after the rising hum) | Enderman scream |
+| `scare.face_scream`, `scare.face_shriek` | the face lunging at your screen | fox screech, Ghast scream (both pitched down) |
+| `scare.shriek` | a shriek beside you | sculk shrieker |
 | `scare.roar_far`, `scare.distant_scream` | its roar far off / someone screaming in the trees | Warden roar / player hurt |
-| `scare.whisper_ear`, `scare.fog_whisper` | a whisper at your ear / in the fog surge | cave ambience |
-| `scare.heartbeat`, `scare.sniff`, `scare.giggle`, `scare.hum` | your racing heart, sniffing at your neck, a giggle, a rising hum | Warden heartbeat, Warden sniff, witch celebrating, Enderman stare |
-| `scare.wall_slam`, `scare.glass_break` | something slams into the wall / glass breaking | zombie hitting a door / glass breaking |
+| `scare.whisper_ear` | a whisper at your ear | cave ambience |
+| `scare.giggle`, `scare.glass_break` | a low giggle / glass breaking behind you | witch celebrating / glass breaking |
+| `scare.heartbeat`, `scare.hum`, `scare.fog_whisper`, `scare.sniff`, `scare.wall_slam` | your racing heart, a hum rising in your ears, a whisper drifting past in the fog surge, sniffing at your neck, something slamming into the wall | **the mod's own sounds** (made from scratch by `tools/make_scare_sounds.py`, no recordings) |
+
+No two scares share a sound. The screams, roars, shrieks, the giggle and the glass still play vanilla sounds: they
+want real recordings, which is what the events are for.
 
 A player without the mod on their game hears the vanilla sounds. Footsteps, knocking, doors and chests use the sound
 of the block they come from and are not replaced.
@@ -599,13 +604,13 @@ The number lives in `mod_version` in `gradle.properties`.
 Requires Java 17.
 
 ```bash
-./gradlew build               # -> build/libs/FogLurker-2.4.2.jar
+./gradlew build               # -> build/libs/FogLurker-2.4.3.jar
 ./gradlew runGameTestServer   # boots a real server and runs the in-game tests
 ```
 
 GitHub Actions (`.github/workflows/build.yml`) builds the mod and runs the game tests on every push and pull request, for this Forge build and for both Fabric ports.
 
-**Mixins and other mods.** The armour's damage reduction changes only the protection argument of one call (`@ModifyArg`), which other mods can change as well. The optional mixins (the anvil rules for Armour of the Fog, and the village fog wells' water and ground checks) never stop the game from loading: if another mod's changes keep one out, the log says which feature is lost (look for "Fog Lurker: another mod changed") and everything else works.
+**Mixins and other mods.** The armour's damage reduction changes only the protection argument of one call (`@ModifyArg`), which other mods can change as well. On Forge **every** mixin of the mod is optional (the Armour of the Fog rules, its drifting texture, and the village fog wells): if another mod's changes keep one out, the game still loads, the log says which feature is lost (look for "Fog Lurker: another mod changed", or Mixin's own error for a whole mixin), and everything else works. Code that uses an optional mixin checks that it went in first, so a missing one can never crash the game later (for example while a village generates). On Fabric the same ones are optional; the few that stand in for Forge's events (the player tick, Mauled, AFK, bells rung by arrows, the fog and chat hooks) are still required, because the creature does not work without them.
 
 The in-game tests (`src/gametest`, never shipped in the jar) check:
 - every disguise spawns and its AI runs

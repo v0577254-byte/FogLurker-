@@ -333,10 +333,10 @@ def loot(res, version, loot_dir):
     for name, entries in bonus.items():
         empty = 100 - sum(e["weight"] for e in entries)
         tables[name]["pools"].append(p(1, *entries, {"type": "minecraft:empty", "weight": empty}))
-    # The common campfire can hold the Ascension From The Fog template too (4%), so a player who never finds the rarer
+    # The common campfire can hold the Ascension From The Fog template too (12% of its barrels), so a player who never finds the rarer
     # destroyed tower or fortified castle (or kills the creature) can still get it.
     tables["abandoned_campfire"]["pools"].append(
-        p(1, item(F + "ascension_from_the_fog_smithing_template", 4), {"type": "minecraft:empty", "weight": 96}))
+        p(1, item(F + "ascension_from_the_fog_smithing_template", 12), {"type": "minecraft:empty", "weight": 88}))
     for name, data in tables.items():
         write_json(os.path.join(d, name + ".json"), data)
 
