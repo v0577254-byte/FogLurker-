@@ -159,6 +159,10 @@ public final class ClientShowcase {
             newModelScene(mc, server);
             return;
         }
+        if (scene.equals("gait")) {
+            gaitScene(mc, server);
+            return;
+        }
         if (scene.startsWith("fogattack")) {
             // "fogattack2" ... "fogattack32": the render distance to test at (default 32).
             String digits = scene.substring("fogattack".length()).replace("-nofog", "").replace("-dh", "").replace("-night", "");
@@ -1666,9 +1670,67 @@ public final class ClientShowcase {
             });
             case 530 -> shot(mc, "foglurker_newmodel_dusk.png");
             // its face, head on (its two eyes glowing at dusk)
-            case 535 -> nmLook(server, nmX - 4.0, nmY - 0.5, nmZ + 3.5, nmX - 2.2, nmY + 0.9, nmZ + 3.5);
+            case 535 -> nmLook(server, nmX - 7.0, nmY - 0.6, nmZ + 3.5, nmX - 3.0, nmY + 0.6, nmZ + 3.5);
             case 575 -> shot(mc, "foglurker_newmodel_face.png");
             case 590 -> mc.stop();
+            default -> {
+            }
+        }
+    }
+
+    private static FogLurkerEntity gaitMob;
+    private static double gaitX;
+
+    /**
+     * Dev check: the big one dragged along a flat strip at a walk, a stalk (hunting) and a sprint, the camera keeping
+     * level with it from the side, screenshots of each (foglurker_gait_*.png).
+     */
+    private static void gaitScene(Minecraft mc, MinecraftServer server) {
+        if (ticks == 40) {
+            mc.options.hideGui = true;
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                ServerLevel level = p.serverLevel();
+                level.setDayTime(6000);
+                level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(false, server);
+                p.setGameMode(GameType.SPECTATOR);
+                nmX = p.getBlockX();
+                nmZ = p.getBlockZ();
+                nmY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, nmX, nmZ);
+                for (int x = nmX - 8; x <= nmX + 80; x++) {
+                    for (int z = nmZ - 8; z <= nmZ + 14; z++) {
+                        level.setBlock(new BlockPos(x, nmY - 1, z), Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+                        for (int dy = 0; dy < 12; dy++) {
+                            level.setBlock(new BlockPos(x, nmY + dy, z), Blocks.AIR.defaultBlockState(), 2);
+                        }
+                    }
+                }
+                gaitX = nmX + 0.5;
+                gaitMob = nmSpawn(level, gaitX, nmY, nmZ + 0.5, -90F);
+                gaitMob.setForm(FogLurkerEntity.FORM_BIG);
+                gaitMob.setAggressive(false);
+            });
+        }
+        if (ticks > 60 && gaitMob != null) {
+            double v = ticks < 170 ? 0.10 : ticks < 290 ? 0.05 : 0.40;
+            int t = ticks;
+            server.execute(() -> {
+                if (t == 170) {
+                    gaitMob.setAggressive(true);
+                }
+                gaitX += v;
+                gaitMob.setPos(gaitX, nmY, nmZ + 0.5);
+                gaitMob.setYRot(-90F);
+                gaitMob.setYBodyRot(-90F);
+                gaitMob.setYHeadRot(-90F);
+                sp(server).teleportTo(sp(server).serverLevel(), gaitX + 0.5, nmY + 0.6, nmZ + 7.5, 180F, 2F);
+            });
+        }
+        switch (ticks) {
+            case 120, 123, 126, 129 -> shot(mc, "foglurker_gait_walk_" + ticks + ".png");
+            case 240, 244, 248, 252 -> shot(mc, "foglurker_gait_stalk_" + ticks + ".png");
+            case 330, 332, 334, 336 -> shot(mc, "foglurker_gait_sprint_" + ticks + ".png");
+            case 345 -> mc.stop();
             default -> {
             }
         }

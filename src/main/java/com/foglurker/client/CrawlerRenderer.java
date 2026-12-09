@@ -10,7 +10,7 @@ import net.minecraft.client.renderer.entity.layers.EyesLayer;
 import net.minecraft.resources.ResourceLocation;
 
 /** Draws the pale attacking form. Its pure white eyes glow in the dark. */
-public class CrawlerRenderer extends LivingEntityRenderer<FogLurkerEntity, GeoBody<CrawlerModel>> {
+public class CrawlerRenderer extends LivingEntityRenderer<FogLurkerEntity, GeoBodyModel<CrawlerModel>> {
     public static final ResourceLocation TEXTURE = FogLurkerMod.id("textures/entity/crawler.png");
     public static final ResourceLocation EYES_TEXTURE = FogLurkerMod.id("textures/entity/crawler_eyes.png");
     /** The same crawler beaten up: bruises, cuts and dried blood (the stray you can feed). */
@@ -28,8 +28,8 @@ public class CrawlerRenderer extends LivingEntityRenderer<FogLurkerEntity, GeoBo
         });
     }
 
-    private static GeoBody<CrawlerModel> body(net.minecraft.client.model.geom.ModelPart root) {
-        return new GeoBody<>(new CrawlerModel(root), root, "fog_lurker");
+    private static GeoBodyModel<CrawlerModel> body(net.minecraft.client.model.geom.ModelPart root) {
+        return new GeoBodyModel<>(new CrawlerModel(root), root, "fog_lurker");
     }
 
     @Override

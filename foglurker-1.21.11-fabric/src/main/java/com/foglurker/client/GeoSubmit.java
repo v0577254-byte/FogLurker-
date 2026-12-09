@@ -1,6 +1,7 @@
 package com.foglurker.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
@@ -41,34 +42,41 @@ final class GeoSubmit {
     private GeoSubmit() {
     }
 
-    static SubmitNodeCollector wrap(SubmitNodeCollector real, Model<?> model, GeoBody body) {
-        return body.ready() ? new Full(real, model, body) : real;
+    /** Draws the GeckoLib body for one submitted model: posed from {@code state}, the eyes only if {@code eyes}. */
+    interface Drawer {
+        void draw(Object state, PoseStack.Pose at, VertexConsumer buffer, int light, int overlay, int color, boolean eyes);
+    }
+
+    /**
+     * Wraps the collector so that {@code model} is drawn by {@code drawer} (when {@code active}); a submit in
+     * {@code eyesType} is the eyes layer.
+     */
+    static SubmitNodeCollector wrap(SubmitNodeCollector real, Model<?> model, boolean active, RenderType eyesType, Drawer drawer) {
+        return active ? new Full(real, model, eyesType, drawer) : real;
     }
 
     private static class Ordered implements OrderedSubmitNodeCollector {
         private final OrderedSubmitNodeCollector real;
         final Model<?> model;
-        final GeoBody body;
+        final RenderType eyesType;
+        final Drawer drawer;
 
-        Ordered(OrderedSubmitNodeCollector real, Model<?> model, GeoBody body) {
+        Ordered(OrderedSubmitNodeCollector real, Model<?> model, RenderType eyesType, Drawer drawer) {
             this.real = real;
             this.model = model;
-            this.body = body;
+            this.eyesType = eyesType;
+            this.drawer = drawer;
         }
 
         @Override
-        @SuppressWarnings("unchecked")
         public <S> void submitModel(Model<? super S> m, S state, PoseStack pose, RenderType type, int light, int overlay, int color,
                                     TextureAtlasSprite sprite, int outline, ModelFeatureRenderer.CrumblingOverlay crumbling) {
             if (m != model || outline != 0 || crumbling != null || sprite != null) {
                 real.submitModel(m, state, pose, type, light, overlay, color, sprite, outline, crumbling);
                 return;
             }
-            Model<S> posed = (Model<S>) m;
-            real.submitCustomGeometry(pose, type, (at, buffer) -> {
-                posed.setupAnim(state);
-                body.draw(at, buffer, light, overlay, color);
-            });
+            boolean eyes = type == eyesType;
+            real.submitCustomGeometry(pose, type, (at, buffer) -> drawer.draw(state, at, buffer, light, overlay, color, eyes));
         }
 
         @Override
@@ -153,14 +161,14 @@ final class GeoSubmit {
     private static final class Full extends Ordered implements SubmitNodeCollector {
         private final SubmitNodeCollector real;
 
-        Full(SubmitNodeCollector real, Model<?> model, GeoBody body) {
-            super(real, model, body);
+        Full(SubmitNodeCollector real, Model<?> model, RenderType eyesType, Drawer drawer) {
+            super(real, model, eyesType, drawer);
             this.real = real;
         }
 
         @Override
         public OrderedSubmitNodeCollector order(int order) {
-            return new Ordered(real.order(order), model, body); // (the eyes layer draws through this)
+            return new Ordered(real.order(order), model, eyesType, drawer); // (the eyes layer draws through this)
         }
     }
 }

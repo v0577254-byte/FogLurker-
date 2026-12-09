@@ -50,11 +50,15 @@ That was the old pale crawler. Now its real shape is **a bigger one**, and that 
 
 - **It stands up** on its hind legs and stretches until it is **taller than the trees** (about 9 and a half blocks), and just stands there, watching you.
 - **It hangs under the trees**: upside down from the underside of the leaves or a branch near you, perfectly still, its neck hanging down. It only climbs up there while you are not looking that way. Walk underneath it and it drops on you (`/foglurker spawn tree-hang [player]`; with no trees near them it says "no suitable trees found").
-- **It stands upright at its normal size** (about three blocks tall), out in the open, perfectly still, staring at you. **Look straight at it** (through your own eyes: looking at it from third person, in F5, does not count) **or let 30 seconds go by**, and it drops onto all fours and comes for you with a scream. The kind that was never going to attack is simply gone instead. It is one of the commonest ways it comes now (`/foglurker force upright [player]`, `/foglurker force upright-passive [player]`).
+- **It stands upright at its normal size** (about five blocks tall with the new body; three with the built-in one), out in the open, perfectly still, staring at you. **Look straight at it** (through your own eyes: looking at it from third person, in F5, does not count) **or let 30 seconds go by**, and it drops onto all fours and comes for you with a scream. The kind that was never going to attack is simply gone instead. It is one of the commonest ways it comes now (`/foglurker force upright [player]`, `/foglurker force upright-passive [player]`).
 
 The old crawler only turns up in two rare Deathwish scenes: **beaten up**, all bruises, cuts and dried blood, as the stray, and as the one the big one kicks away when the ground rumbles (see below).
 
-Both bodies are **GeckoLib models**, built from boxes on a skeleton in Blender (`tools/geckolib/FogLurker.blend`). GeckoLib comes packed inside the mod's jar, so there is nothing extra to install; if you already have GeckoLib, the game uses the newer of the two. The way it moves (crawling, standing, hanging, the kick, the dance) is the same as before.
+**The big one has a new body and new movement (2.5.0).** It is a GeckoLib model built in Blender: a longer body that bends in three places, shoulders set wide apart (its arms no longer hide its face), arms so long that standing up its hands hang to its ankles, four jointed and clawed fingers on each hand, three clawed toes on each foot, ribs, spine, shoulder blades, a brow, cheekbones, an upper jaw that gapes as well as the lower one, two even rows of teeth, and a detailed texture (four texels to every model pixel) with eyes that glow through the dark and the fog.
+
+It moves with **GeckoLib animations**: idle, a slow stalk (one paw held in the air before it is placed), a crawl, a bounding sprint, a crouch, an alert head-lift when it notices you, the bite, a flinch when hurt, a death, and its standing, upright-walking, kicking, hanging and lying poses. They blend smoothly into each other, the walks are played by how far it really moves (its feet are planted, they do not slide), it speeds up and slows down, its head follows you on its own, it leans into turns, and it moves wrongly: a head that snaps sideways, a jaw that shifts, fingers that clench and tremble, a dead stillness where even its breathing stops, and then a sudden start. Every player sees the same movements: they come from its synced position, the world's time and its id.
+
+GeckoLib comes packed inside the mod's jar, so there is nothing extra to install; if you already have GeckoLib, the game uses the newer of the two. **If GeckoLib is missing or cannot be used** (or a resource pack removes its files), the creature is drawn with the built-in models from before, moving as before, and the log says so once. The old crawler's GeckoLib body is its old shape.
 
 ## The guide book
 
@@ -616,18 +620,27 @@ Requires Java 17.
 
 ### Editing the model in Blender
 
-The creature's two bodies live in `tools/geckolib/FogLurker.blend`: one armature per body (`fog_lurker`, the old crawler, and `big_lurker`), one bone per moving part, and every box a separate cube mesh weighted to its bone, UV-mapped the Minecraft way onto the real texture. You need Blender 4.x.
+Everything about the big one's GeckoLib body is made by three scripts in `tools/geckolib/` (Python 3 with numpy and Pillow, and Blender 4.x):
 
-1. Open the `.blend`, move, resize or add boxes and bones. Keep boxes square to their bone (rotate the bone, not the box). Keep the bone names: the animation code moves bones by name (`body`, `neck`, `head`, `jaw`, `right_arm`, `right_arm_forearm`, `right_leg_shin` ...). A new bone with a new name is drawn but stays still.
-2. Export to GeckoLib:
-   ```bash
-   blender --background tools/geckolib/FogLurker.blend --python tools/geckolib/export_geo.py -- /tmp/geo
-   cp /tmp/geo/*.geo.json src/main/resources/assets/foglurker/geo/
-   ```
-   (Fabric 1.21.11 uses GeckoLib 5, which reads them from `assets/foglurker/geckolib/models/` instead.)
-3. If you did not change the shapes, `python3 tools/geckolib/check_geo.py SPEC.json src/main/resources/assets/foglurker/geo` (with `SPEC.json` from `python3 tools/geckolib/spec.py SPEC.json`) proves the export lands every corner exactly where the Java model puts it, at rest and in random poses.
+- `big_lurker_geo.py`: its bones and boxes (limbs are given as directions and aimed; hands and feet are placed on the ground), and its texture. It also writes the skeleton the animation code moves into `BigLurkerRig.java`.
+- `big_lurker_anims.py`: every animation, built with forward and inverse kinematics on that skeleton (feet placed on the ground and the legs solved to reach them), written as a GeckoLib `.animation.json`.
+- `preview_anims.py`: renders frames of any animation from several angles in Blender, to check them before the game.
 
-`tools/geckolib/build_blend.py` rebuilds the `.blend` from the Java models (`spec.py`) and renders preview pictures. If the GeckoLib file is missing in game (a resource pack removed it), the creature is drawn from its built-in model instead and the log says so once.
+```bash
+python3 tools/geckolib/big_lurker_geo.py src/main/resources/assets/foglurker/textures/entity src/main/java/com/foglurker/client/BigLurkerRig.java
+python3 tools/geckolib/spec.py /tmp/spec.json                    # both bodies as data
+(cd tools/geckolib && python3 big_lurker_anims.py ../../src/main/resources/assets/foglurker/animations/big_lurker.animation.json)
+blender --background --factory-startup --python tools/geckolib/build_blend.py -- /tmp/spec.json TEXTURES tools/geckolib/FogLurker.blend PREVIEWS
+blender --background tools/geckolib/FogLurker.blend --python tools/geckolib/export_geo.py -- /tmp/geo
+cp /tmp/geo/*.geo.json src/main/resources/assets/foglurker/geo/
+python3 tools/geckolib/check_geo.py /tmp/spec.json src/main/resources/assets/foglurker/geo   # every corner where the skeleton puts it
+blender --background tools/geckolib/FogLurker.blend --python tools/geckolib/preview_anims.py -- \
+    src/main/resources/assets/foglurker/animations/big_lurker.animation.json /tmp/frames "walk:0,0.25,0.5,0.75;bite:0,0.3,0.6"
+```
+
+(`TEXTURES` is a folder with the `crawler*.png` and `big_lurker_geo*.png` textures.) In `FogLurker.blend` each body is an armature with one bone per moving part and every box a separate cube mesh weighted to its bone, UV-mapped the Minecraft way onto the real texture: you can move, resize or add boxes there and export again (keep boxes square to their bone, and keep the bone names, which the animations use). The animation files are ordinary GeckoLib/Blockbench animations, so they can be edited in Blockbench too. Fabric 1.21.11 uses GeckoLib 5, which reads the files from `assets/foglurker/geckolib/models/` and `geckolib/animations/` instead.
+
+`./gradlew runClient -PfoglurkerShowcase -PfoglurkerScene=gait` (dev only, a world named `FogShowcase`) drags the big one along at a walk, a stalk and a sprint and photographs it from the side; `-PfoglurkerScene=newmodel` photographs its shapes.
 
 GitHub Actions (`.github/workflows/build.yml`) builds the mod and runs the game tests on every push and pull request, for this Forge build and for both Fabric ports.
 
@@ -672,6 +685,9 @@ The in-game tests (`src/gametest`, never shipped in the jar) check:
 ![A stolen face and a stolen dog](docs/images/mimic_closeup.jpg)
 
 ## Known limits
+
+- **GeckoLib animations, played by the mod.** The animations are standard GeckoLib files, but the mod plays them with its own small controller instead of GeckoLib's: GeckoLib's controllers need the creature itself to be a GeckoLib entity, which would make GeckoLib required on servers too and would rule out falling back to the built-in model; the mod's controller also blends many animations at once, plays walks by distance and works the same on GeckoLib 4 and 5.
+- The new body is the big one's. The old crawler (the stray, and the one the big one kicks) keeps its old shape and animations, drawn through GeckoLib.
 
 - Information mods such as Jade or WTHIT will name it "Fog Lurker" when you look at it.
 - If the impersonated player comes close enough to see their double, it disappears. It is never caught standing next to the original.

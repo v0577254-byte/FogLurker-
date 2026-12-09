@@ -128,6 +128,18 @@ def main():
                 geo = json.loads(text(geo_dir + model + ".geo.json"))
                 if not geo.get("minecraft:geometry", [{}])[0].get("bones"):
                     problems.append(f"{geo_dir}{model}.geo.json has no bones")
+        anim_dir = base + ("geckolib/animations/" if geo_dir.endswith("geckolib/models/") else "animations/")
+        if anim_dir + "big_lurker.animation.json" not in names:
+            problems.append(f"missing {anim_dir}big_lurker.animation.json")
+        else:
+            anims = json.loads(text(anim_dir + "big_lurker.animation.json")).get("animations", {})
+            for want in ("idle", "stalk", "walk", "sprint", "crouch", "alert", "bite", "hurt", "death", "stand_idle",
+                         "stand_walk", "kick", "swipe", "hang", "lie"):
+                if "animation.big_lurker." + want not in anims:
+                    problems.append(f"the big one has no {want} animation")
+        for tex in ("big_lurker_geo.png", "big_lurker_geo_eyes.png"):
+            if base + "textures/entity/" + tex not in names:
+                problems.append(f"missing textures/entity/{tex}")
 
         # --- what must never ship
         for n in names:

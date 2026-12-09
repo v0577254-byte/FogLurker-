@@ -31,4 +31,10 @@ public class CrawlerRenderState extends LivingEntityRenderState {
     public float upright;
     /** Kicked: how far it has turned over, tumbling through the air (degrees). */
     public float tumble;
+    /** The big one's GeckoLib body is drawn (else the built-in model), and what its animation reads. */
+    public boolean geo;
+    public final BigLurkerRig.In rigIn = new BigLurkerRig.In();
+    public Object rigState;
+    /** How much the big one is stretched as it rises. */
+    public float stretch = 1F;
 }

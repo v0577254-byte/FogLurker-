@@ -1036,6 +1036,9 @@ public class FogLurkerEntity extends PathfinderMob {
     /** The killing blow came from a player (only then does it drop anything). */
     private boolean killedByPlayer;
 
+    /** Client only: what its animation remembers between frames (smoothed speed, blends, where it is looking). */
+    public Object rigState;
+
     @Override
     public void die(DamageSource source) {
         boolean serverSide = !this.level().isClientSide && !this.isRemoved() && !this.dead;

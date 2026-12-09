@@ -29,10 +29,11 @@ what your friends sound like and what your dog's name is.
     ordering="NONE"
     side="BOTH"
 
-# GeckoLib draws the creature's body. It is packed inside this jar, so nothing extra needs installing.
+# GeckoLib draws the creature's body. It is packed inside this jar, so nothing extra needs installing. It is not
+# mandatory: if GeckoLib is missing or cannot be used, the creature is drawn with its built-in models instead.
 [[dependencies.${mod_id}]]
     modId="geckolib"
-    mandatory=true
+    mandatory=false
     versionRange="[4.8.6,)"
     ordering="AFTER"
     side="BOTH"

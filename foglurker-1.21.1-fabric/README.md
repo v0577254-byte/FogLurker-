@@ -10,12 +10,17 @@ modpacks are. Use the jar that matches your Minecraft version.
 
 ## New in 2.5.0 (same as Forge 2.5.0)
 
-- **Its body is now a GeckoLib model**, built in Blender (`tools/geckolib/FogLurker.blend` in the folder above): both
-  the big one and the old crawler. It looks and moves exactly as before (the same animation code poses it), but the
-  shape can now be edited in Blender and exported (see "Editing the model in Blender" in the main README; this
-  version reads the files from `assets/foglurker/geo/`).
-- **GeckoLib 4.9.6 is packed inside the jar**: nothing extra to install. If you already have GeckoLib, Fabric uses
-  the newer of the two.
+- **The big one has a new body**, a GeckoLib model built in Blender (`tools/geckolib/` in the folder above): longer,
+  its shoulders set wide apart so its arms no longer hide its face, arms that hang to its ankles when it stands,
+  jointed clawed fingers and toes, ribs and spine, an upper and a lower jaw, even rows of teeth, a detailed texture and
+  eyes that glow through the dark and the fog.
+- **New GeckoLib animations, blended smoothly**: idle, stalk, crawl, sprint, crouch, alert, bite, hurt, death, and its
+  standing, upright walk, kick, hanging and lying poses. Walks are played by how far it really moves (no sliding feet),
+  its head follows you on its own, it leans into turns, and it twitches, shifts its jaw, clenches its fingers, goes dead
+  still and then starts suddenly. Every player sees the same movements.
+- **GeckoLib 4.9.6 is packed inside the jar**: nothing extra to install. If GeckoLib is missing or cannot be used, the
+  creature is drawn with the built-in models from before. This version reads its files from `assets/foglurker/geo/` and `animations/`.
+- See the main README ("What it really looks like", "Editing the model in Blender", "Known limits").
 
 ## New in 2.4.4 (same as Forge 2.4.4)
 

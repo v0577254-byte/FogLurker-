@@ -3,8 +3,8 @@
 Usage: python3 tools/geckolib/spec.py OUT.json
 
 This is the one description both Blender (tools/geckolib/build_blend.py) and the GeckoLib export read. The numbers are
-the current Java models, unchanged: CrawlerModel (the normal-size creature, 128x64 texture) and the big one from
-tools/big_lurker_model.py (128x128). Minecraft model space: pixels, y down, ground at y = 24, the front is -z, rotations
+CrawlerModel unchanged (the normal-size creature, 128x64 texture) and the big one's own GeckoLib body from
+tools/geckolib/big_lurker_geo.py (its built-in fallback model, tools/big_lurker_model.py, is not part of this). Minecraft model space: pixels, y down, ground at y = 24, the front is -z, rotations
 in radians applied Z, then Y, then X (like ModelPart).
 
 Bone names are unique across a model (GeckoLib needs that): a part inside a limb is named after the limb, e.g.
@@ -14,7 +14,7 @@ import json
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 
 def bone(name, pivot, rot, boxes, children=(), mirror=False):
@@ -63,27 +63,10 @@ def crawler():
                       leg("right_leg", -3.5, 0.35, False), leg("left_leg", 3.5, -0.35, True)]}
 
 
-# ------------------------------------------------------------------ the big one (tools/big_lurker_model.py)
+# ------------------------------------------------------------------ the big one (tools/geckolib/big_lurker_geo.py)
 def big():
-    import big_lurker_model as blm
-
-    def convert(p, limb, parent):
-        # right_arm, right_arm_forearm, right_arm_hand, right_arm_finger0, right_arm_finger0_tip...
-        if not limb:
-            name = p["name"]
-        elif p["name"] == "tip":
-            name = parent + "_tip"
-        else:
-            name = limb + "_" + p["name"]
-        inner = limb or (p["name"] if p["name"] in LIMBS else "")
-        kids = [convert(c, inner, name) for c in p["children"]]
-        boxes = [(x, y, z, w, h, d, blm.AT[m], m) for (x, y, z, w, h, d, m) in p["boxes"]]
-        return bone(name, p["pivot"], p["rot"], boxes, kids, p["mirror"])
-
-    LIMBS = ("right_arm", "left_arm", "right_leg", "left_leg")
-    bones = [convert(p, "", "") for p in blm.PARTS]
-    return {"name": "big_lurker", "texture": "big_lurker.png", "eyes": "big_lurker_eyes.png", "extra_textures": [],
-            "texture_size": [blm.TEX, blm.TEX], "bones": bones}
+    import big_lurker_geo
+    return big_lurker_geo.model()
 
 
 def check_unique(model):

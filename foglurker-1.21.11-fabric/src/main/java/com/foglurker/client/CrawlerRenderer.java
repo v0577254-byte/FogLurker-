@@ -32,12 +32,16 @@ public class CrawlerRenderer extends LivingEntityRenderer<FogLurkerEntity, Crawl
                 return EYES;
             }
         });
-        this.body = new GeoBody(this.model.root(), "fog_lurker");
+        this.body = new GeoBody(FogLurkerMod.id("fog_lurker"), this.model.root());
     }
 
     @Override
     public void submit(CrawlerRenderState state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
-        super.submit(state, pose, GeoSubmit.wrap(collector, this.model, body), camera);
+        // The GeckoLib body (geckolib/models/fog_lurker.geo.json) when GeckoLib works, posed by CrawlerModel; else CrawlerModel.
+        super.submit(state, pose, GeoSubmit.wrap(collector, this.model, body.ready(), EYES, (st, at, buffer, light, overlay, color, eyes) -> {
+            this.model.setupAnim((CrawlerRenderState) st);
+            body.render(at, buffer, light, overlay, color, eyes ? GeoBody.Pass.EYES : GeoBody.Pass.ALL, true);
+        }), camera);
     }
 
     @Override
