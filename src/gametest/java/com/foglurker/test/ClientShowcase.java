@@ -1693,8 +1693,7 @@ public final class ClientShowcase {
 
     /**
      * Dev check: the big one held still in the air over a grass field (no gravity, no AI, facing south), photographed
-     * from above, in front, both sides and below; then risen to its full height; then in its T-pose
-     * (foglurker_views_*.png).
+     * from above, in front, both sides and below; then risen to its full height (foglurker_views_*.png).
      */
     private static void viewsScene(Minecraft mc, MinecraftServer server) {
         switch (ticks) {
@@ -1751,16 +1750,7 @@ public final class ClientShowcase {
             case 380 -> shot(mc, "foglurker_views_standing_front.png");
             case 385 -> eye(server, vx + 12.5, vy + 4.8, vz, vx, vy + 4.8, vz);
             case 415 -> shot(mc, "foglurker_views_standing_side.png");
-            // the T-pose, at its normal size
-            case 420 -> {
-                server.execute(() -> viewMob.setStanding(false));
-                com.foglurker.client.BigLurkerRig.showcasePose = "tpose";
-            }
-            case 440 -> eye(server, vx, vy + 2.6, vz + 10.0, vx, vy + 2.6, vz);
-            case 480 -> shot(mc, "foglurker_views_tpose_front.png");
-            case 485 -> eye(server, vx + 10.0, vy + 2.6, vz, vx, vy + 2.6, vz);
-            case 515 -> shot(mc, "foglurker_views_tpose_side.png");
-            case 530 -> mc.stop();
+            case 430 -> mc.stop();
             default -> {
             }
         }

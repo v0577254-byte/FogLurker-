@@ -432,30 +432,6 @@ def stand_idle(t):
     return stand(0, t)
 
 
-def tpose(t):
-    """The reference pose (the showcase uses it to show the whole body): upright and straight, legs straight under the
-    hips, arms and fingers straight out to the sides, the neck up out of the chest and the head facing forward."""
-    P = Pose()
-    pel = I("pelvis")
-    P.rot[pel] = [-1.55, 0, 0]
-    reach = 0.99 * (REST_POS[I("shin_r")][1] + REST_POS[I("foot_r")][1])
-    hip_local = REST_POS[I("leg_r")]
-    off = (euler(P.rot[pel]) @ hip_local)[1]
-    ankle_y = GROUND - 1.6
-    P.pos[pel] = [0, ankle_y - reach - off, 4]
-    for n, s in SIDES:
-        hip = P.pivot_world(I("leg_" + n))
-        plant_foot(P, n, s, np.array([hip[0] + s * 1.2, ankle_y, hip[2]]), pole=(s * 0.1, 0.0, -1.0))
-    P.aim_z(I("neck"), (0, -1.0, -0.35))
-    P.aim_z(I("neck2"), (0, -0.4, -1.0))
-    P.aim_z(I("head"), (0, 0.05, -1.0))
-    for n, s in SIDES:
-        for b in ("arm_", "forearm_", "hand_"):
-            P.aim_y(I(b + n), (s, 0.0, 0.0))
-    tail_pose(P, 0.0, sway=0.0, droop=5.0)
-    return P
-
-
 def stand_walk(phase, t):
     return stand(phase, t, stride=16, lift=6)
 
@@ -595,7 +571,6 @@ ANIMS = [
     sample("kick", lambda t: kick(t), 1.0, 24, False),
     sample("hang", hang, 4.0, 16, True),
     sample("lie", lie, 4.0, 12, True),
-    sample("tpose", tpose, 1.0, 1, True),
 ]
 
 
