@@ -54,7 +54,7 @@ That was the old pale crawler. Now its real shape is **a bigger one**, and that 
 
 The old crawler only turns up in two rare Deathwish scenes: **beaten up**, all bruises, cuts and dried blood, as the stray, and as the one the big one kicks away when the ground rumbles (see below).
 
-**The big one has a new body and new movement (2.5.0).** It is a GeckoLib model built in Blender: a longer body that bends in three places, shoulders set wide apart (its arms no longer hide its face), arms so long that standing up its hands hang to its ankles, four jointed and clawed fingers on each hand, three clawed toes on each foot, ribs, spine, shoulder blades, a brow, cheekbones, an upper jaw that gapes as well as the lower one, two even rows of teeth, and a detailed texture (four texels to every model pixel) with eyes that glow through the dark and the fog.
+**The big one has a new body and new movement (2.5.0).** It is a GeckoLib model built in Blender: a longer body that bends in three places, shoulders set wide apart (its arms no longer hide its face), arms so long that standing up its hands hang to its ankles, four jointed and clawed fingers on each hand, three clawed toes on each foot, ribs, spine, shoulder blades, a brow, cheekbones, an upper jaw that gapes as well as the lower one, two even rows of teeth, a long tail of seven segments ending in a bony barb that drags along the ground behind it (and streams out behind it when it sprints), and a detailed texture (four texels to every model pixel) with eyes that glow through the dark and the fog.
 
 It moves with **GeckoLib animations**: idle, a slow stalk (one paw held in the air before it is placed), a crawl, a bounding sprint, a crouch, an alert head-lift when it notices you, the bite, a flinch when hurt, a death, and its standing, upright-walking, kicking, hanging and lying poses. They blend smoothly into each other, the walks are played by how far it really moves (its feet are planted, they do not slide), it speeds up and slows down, its head follows you on its own, it leans into turns, and it moves wrongly: a head that snaps sideways, a jaw that shifts, fingers that clench and tremble, a dead stillness where even its breathing stops, and then a sudden start. Every player sees the same movements: they come from its synced position, the world's time and its id.
 
@@ -550,6 +550,8 @@ pack under `assets/foglurker/sounds/`, and point the event at them in the pack's
 
 No two scares share a sound. The screams, roars, shrieks, the giggle and the glass still play vanilla sounds: they
 want real recordings, which is what the events are for.
+
+[`docs/SOUND_PROMPTS.md`](docs/SOUND_PROMPTS.md) lists every sound, the ones the new body's animations could still use (claw steps, the tail dragging, breathing, jaw clacks, bone cracks), and ready-made prompts for generating each with a sound-effect AI.
 
 A player without the mod on their game hears the vanilla sounds. Footsteps, knocking, doors and chests use the sound
 of the block they come from and are not replaced.

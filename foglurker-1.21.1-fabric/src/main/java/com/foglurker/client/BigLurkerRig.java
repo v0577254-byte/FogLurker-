@@ -36,9 +36,10 @@ public final class BigLurkerRig {
             "finger_r2_end", "finger_r3", "finger_r3_end", "arm_l", "forearm_l", "hand_l", "finger_l0", "finger_l0_end",
             "finger_l1", "finger_l1_end", "finger_l2", "finger_l2_end", "finger_l3", "finger_l3_end", "leg_r", "shin_r",
             "foot_r", "toe_r0", "toe_r1", "toe_r2", "leg_l", "shin_l", "foot_l", "toe_l0",
-            "toe_l1", "toe_l2",
+            "toe_l1", "toe_l2", "tail0", "tail1", "tail2", "tail3", "tail4", "tail5",
+            "tail6",
     };
-    static final int[] PARENT = {-1, 0, 1, 2, 3, 4, 5, 5, 2, 8, 9, 10, 11, 10, 13, 10, 15, 10, 17, 2, 19, 20, 21, 22, 21, 24, 21, 26, 21, 28, 0, 30, 31, 32, 32, 32, 0, 36, 37, 38, 38, 38};
+    static final int[] PARENT = {-1, 0, 1, 2, 3, 4, 5, 5, 2, 8, 9, 10, 11, 10, 13, 10, 15, 10, 17, 2, 19, 20, 21, 22, 21, 24, 21, 26, 21, 28, 0, 30, 31, 32, 32, 32, 0, 36, 37, 38, 38, 38, 0, 42, 43, 44, 45, 46, 47};
 
     static LayerDefinition createSkeleton() {
         MeshDefinition mesh = new MeshDefinition();
@@ -85,6 +86,13 @@ public final class BigLurkerRig {
         PartDefinition b39 = b38.addOrReplaceChild("toe_l0", CubeListBuilder.create(), PartPose.offsetAndRotation(1F, 5F, 0.5F, -0.4606F, 0F, 1.1617F));
         PartDefinition b40 = b38.addOrReplaceChild("toe_l1", CubeListBuilder.create(), PartPose.offsetAndRotation(0F, 5F, 0.5F, -0.7941F, 0F, 0.9969F));
         PartDefinition b41 = b38.addOrReplaceChild("toe_l2", CubeListBuilder.create(), PartPose.offsetAndRotation(-1F, 5F, 0.5F, -1.1F, 0F, 0.6671F));
+        PartDefinition b42 = b0.addOrReplaceChild("tail0", CubeListBuilder.create(), PartPose.offsetAndRotation(0F, -0.5F, 8F, -0.7828F, 0F, 0F));
+        PartDefinition b43 = b42.addOrReplaceChild("tail1", CubeListBuilder.create(), PartPose.offsetAndRotation(0F, 0F, 8F, 0F, 0F, 0F));
+        PartDefinition b44 = b43.addOrReplaceChild("tail2", CubeListBuilder.create(), PartPose.offsetAndRotation(0F, 0F, 8F, 0F, 0F, 0F));
+        PartDefinition b45 = b44.addOrReplaceChild("tail3", CubeListBuilder.create(), PartPose.offsetAndRotation(0F, 0F, 7F, 0.2071F, 0F, 0F));
+        PartDefinition b46 = b45.addOrReplaceChild("tail4", CubeListBuilder.create(), PartPose.offsetAndRotation(0F, 0F, 7F, 0.5257F, 0F, 0F));
+        PartDefinition b47 = b46.addOrReplaceChild("tail5", CubeListBuilder.create(), PartPose.offsetAndRotation(0F, 0F, 6F, 0F, 0F, 0F));
+        PartDefinition b48 = b47.addOrReplaceChild("tail6", CubeListBuilder.create(), PartPose.offsetAndRotation(0F, 0F, 6F, -0.1002F, 0F, 0F));
         return LayerDefinition.create(mesh, 128, 96);
     }
     // END GENERATED
@@ -99,6 +107,7 @@ public final class BigLurkerRig {
     private static final int[] ARM = {index("arm_r"), index("arm_l")};
     private static final int[] FOREARM = {index("forearm_r"), index("forearm_l")};
     private static final int[][] FINGERS = {fingers("r"), fingers("l")};
+    private static final int[] TAIL = tail();
 
     /** What the animation needs from the creature each frame (from the entity, or its render state on 1.21.11). */
     public static final class In {
@@ -173,6 +182,27 @@ public final class BigLurkerRig {
             }
         }
         throw new IllegalStateException("no bone " + name);
+    }
+
+    private static int[] tail() {
+        int n = 0;
+        while (has("tail" + n)) {
+            n++;
+        }
+        int[] out = new int[n];
+        for (int k = 0; k < n; k++) {
+            out[k] = index("tail" + k);
+        }
+        return out;
+    }
+
+    private static boolean has(String name) {
+        for (String b : BONES) {
+            if (b.equals(name)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static int[] fingers(String side) {
@@ -367,6 +397,11 @@ public final class BigLurkerRig {
         float lean = Mth.clamp(sm.turn * 0.02F, -0.25F, 0.25F) * (1F - stand) * alive;
         base[CHEST * 6 + 2] += lean;
         base[NECK * 6 + 1] += lean * 1.2F;
+        // The tail swings out the other way as it turns, more toward the tip (it drags behind).
+        float swing = Mth.clamp(-sm.turn * 0.025F, -0.45F, 0.45F) * alive * (1F - sm.hang);
+        for (int k = 0; k < TAIL.length; k++) {
+            base[TAIL[k] * 6 + 1] += swing * (0.4F + 0.6F * k / Math.max(1, TAIL.length - 1)) / TAIL.length * 2F;
+        }
 
         // The wrong small movements: a head that snaps to one side, a jaw that shifts, fingers that clench, a neck that
         // jerks, a shoulder that hitches. When each happens comes from the world's time and its id.

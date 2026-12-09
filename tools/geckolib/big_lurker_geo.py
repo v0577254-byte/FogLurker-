@@ -74,6 +74,55 @@ def aim(parent, direction):
     return [math.asin(max(-1.0, min(1.0, local[2]))), 0.0, math.atan2(-local[0], local[1])]
 
 
+def aim_back(parent, direction):
+    """Local (xRot, yRot, 0) that points a bone's +z (the tail runs backwards) along a direction in model space."""
+    d = np.array(direction, float)
+    d /= np.linalg.norm(d)
+    l = parent.world_rot().T @ d if parent else d
+    return [math.asin(max(-1.0, min(1.0, -l[1]))), math.atan2(l[0], l[2]), 0.0]
+
+
+# The tail: six segments from the hips, thick and square at the root, thin and flattened toward a bony barb at the tip,
+# each with a knob of spine on top. (w, h, length)
+TAIL = ((4, 3, 8), (3, 3, 8), (3, 2, 7), (3, 2, 7), (2, 2, 6), (2, 2, 6), (2, 1, 5))
+
+
+def drape(start, seg_dirs_down, lengths, half_heights, ground):
+    """Directions for a chain that falls back and down from start until it lies on the ground, then runs along it."""
+    out = []
+    p = np.array(start, float)
+    for (droop, side), length, hh in zip(seg_dirs_down, lengths, half_heights):
+        d = np.array([side, droop, 1.0])
+        d /= np.linalg.norm(d)
+        end = p + d * length
+        floor = ground - hh
+        if end[1] > floor:   # would go into the ground: tip down only as far as the ground, then lie on it
+            dy = max(0.0, floor - p[1])
+            flat = math.sqrt(max(1e-6, length * length - dy * dy))
+            horiz = np.array([d[0], 0.0, d[2]])
+            horiz /= np.linalg.norm(horiz)
+            d = horiz * flat / length + np.array([0, dy / length, 0])
+            end = p + d * length
+        out.append(d)
+        p = end
+    return out
+
+
+def tail(pelvis):
+    """The tail at rest (the crawl): falling from the hips and lying along the ground behind."""
+    root = pelvis.world_point((0, -0.5, 8))
+    dirs = drape(root, [(0.9, 0.0)] * len(TAIL), [t[2] for t in TAIL], [t[1] / 2 for t in TAIL], GROUND)
+    parent, pivot = pelvis, (0, -0.5, 8)
+    for i, ((w, h, length), d) in enumerate(zip(TAIL, dirs)):
+        b = Bone("tail%d" % i, pivot, aim_back(parent, d), parent)
+        b.box(-w / 2, -h / 2, 0, w, h, length, "tail%d" % i)
+        b.box(-0.5, -h / 2 - 1, 1, 1, 1, 2, "nubbin")
+        if i == len(TAIL) - 1:   # the barb: a hooked spike of bone on the end, flattened like a blade
+            b.box(-1.5, -0.5, length, 3, 1, 2, "barb")
+            b.box(-0.5, -0.5, length + 2, 1, 1, 3, "barbtip")
+        parent, pivot = b, (0, 0, length)
+
+
 def limb(name, parent, pivot, direction, length, width, kind, mirror):
     b = Bone(name, pivot, aim(parent, direction), parent, mirror)
     b.box(-width / 2, 0, -width / 2, width, length, width, kind)
@@ -138,7 +187,6 @@ def build():
     pelvis.box(-4.5, -1.5, 1, 1, 3, 5, "hipbone").box(3.5, -1.5, 1, 1, 3, 5, "hipbone")
     for z in (0, 4):
         pelvis.box(-0.5, -3.5, z, 1, 1, 2, "vertebra")
-    pelvis.box(-1, -1.5, 8, 2, 2, 3, "tailbone")
 
     belly = Bone("belly", (0, -0.5, -1), [-0.07, 0, 0], pelvis)
     belly.box(-2.5, -2, -11, 5, 4, 11, "belly")
@@ -186,6 +234,7 @@ def build():
     for s in (-1, 1):
         arm(chest, s)
         leg(pelvis, s)
+    tail(pelvis)
     return [pelvis]
 
 
@@ -387,7 +436,7 @@ def paint():
         kind = {"utooth_long": "utooth", "ltooth_long": "ltooth"}.get(kind, kind)
         f = faces(u, v, w, h, d)
         base = {"vertebra": BONE, "nubbin": BONE, "rib": PALE_SHADE, "lowrib": PALE_SHADE, "scapula": BONE,
-                "hipbone": BONE, "tailbone": BONE, "elbow": PALE_SHADE, "knee": PALE_SHADE, "wrist": PALE_SHADE,
+                "hipbone": BONE, "barb": BONE, "barbtip": CLAW, "elbow": PALE_SHADE, "knee": PALE_SHADE, "wrist": PALE_SHADE,
                 "fang": TOOTH, "utooth": TOOTH, "ltooth": TOOTH, "claw": CLAW, "sternum": BONE, "hinge": PALE_SHADE}.get(kind, PALE)
         for r in f.values():
             c.fill(r, base, noise=5 if kind in ("claw",) else 7)
@@ -408,7 +457,18 @@ def paint():
             c.blend(f["down"], np.array((206, 196, 188)), np.ones(c.shape(f["down"])) * 0.6)
         if kind in ("belly", "pelvis"):
             c.blend(f["down"], np.array((206, 196, 188)), np.ones(c.shape(f["down"])) * 0.5)
-        if kind in ("vertebra", "nubbin", "rib", "lowrib", "scapula", "hipbone", "tailbone", "sternum"):
+        if kind.startswith("tail"):   # pale like the body, the underside scraped dirty and bloody from dragging
+            DIRT = np.array((92, 70, 58), float)
+            c.blend(f["down"], DIRT, np.ones(c.shape(f["down"])) * 0.75)
+            h_, w_ = c.shape(f["down"])
+            c.blend(f["down"], BLOOD_DARK, (np.random.rand(h_, w_) > 0.75) * 0.8)
+            for n in ("west", "east", "north", "south"):
+                h_, w_ = c.shape(f[n])
+                c.blend(f[n], DIRT, gradient_down(h_, w_, 0.55, 1.15) * 0.8)
+            for n in ("west", "east", "up"):
+                if random.random() < 0.6:
+                    cut(c, f[n])
+        if kind in ("vertebra", "nubbin", "rib", "lowrib", "scapula", "hipbone", "barb", "sternum"):
             for r in f.values():
                 h_, w_ = c.shape(r)
                 c.blend(r, GRAY, gradient_down(h_, w_, 0.55, 1.2) * 0.6)

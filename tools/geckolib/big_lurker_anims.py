@@ -105,6 +105,13 @@ class Pose:
         if roll:
             self.rot[i] = decompose(euler(self.rot[i]) @ G.rz(roll))
 
+    def aim_back(self, i, d):
+        """Points the bone's +z (the tail) along d (model space)."""
+        d = np.array(d, float)
+        d /= np.linalg.norm(d)
+        l = self.parent_rot(i).T @ d
+        self.rot[i] = [math.asin(max(-1, min(1, -l[1]))), math.atan2(l[0], l[2]), 0.0]
+
     def turn(self, i, x=0.0, y=0.0, z=0.0):
         """Turns a bone in its own frame (after its rotation)."""
         self.rot[i] = decompose(euler(self.rot[i]) @ euler([x, y, z]))
@@ -162,9 +169,30 @@ def plant_foot(P, n, s, target, lift=0.0, curl=0.0, pole=None):
         P.rot[I("toe_%s%d" % (n, k))][0] += curl * 0.6
 
 
+# ------------------------------------------------------------------ the tail
+TAIL = [I("tail%d" % k) for k in range(len(G.TAIL))]
+TAIL_LEN = [t[2] for t in G.TAIL]
+TAIL_HALF = [t[1] / 2 for t in G.TAIL]
+
+
+def tail_pose(P, wave_phase, sway=0.15, droop=0.9, hang=False, curl=0.0):
+    """Lays the tail from the hips: down to the ground and along it behind (dragging), swinging in a wave that runs
+    down it from the root to the tip. Hanging, it hangs (toward the model's -y, the world's down once it is flipped)."""
+    n = len(TAIL)
+    spec = []
+    for k in range(n):
+        f = (k + 1) / n
+        side = sway * math.sin(TAU * wave_phase - k * 0.9) * (0.3 + f) + curl * f
+        spec.append((-droop if hang else droop, side))
+    dirs = G.drape(P.pivot_world(TAIL[0]), spec, TAIL_LEN, TAIL_HALF, -1e9 if hang else GROUND)
+    for i, d in zip(TAIL, dirs):
+        P.aim_back(i, d)
+
+
 # ------------------------------------------------------------------ the crawl family (idle, stalk, walk, sprint, crouch, alert)
 def crawl(phase, t, stride=0.0, lift=0.0, duty=0.65, offsets=(0.75, 0.25, 0.5, 0.0), low=0.0, flex=0.0, bob=0.0,
-          roll=0.0, neck=0.0, head=0.0, jaw=0.0, reach=0.0, hesitate=0.0, breathe=0.0, gallop=0.0, tuck=0.0):
+          roll=0.0, neck=0.0, head=0.0, jaw=0.0, reach=0.0, hesitate=0.0, breathe=0.0, gallop=0.0, tuck=0.0,
+          tail_sway=0.12, tail_droop=0.9, tail_phase=None):
     """One crawling pose. offsets: arm_r, arm_l, leg_r, leg_l phase offsets. low: how far it sinks (px)."""
     P = Pose()
     pel, bel, che = I("pelvis"), I("belly"), I("chest")
@@ -203,6 +231,8 @@ def crawl(phase, t, stride=0.0, lift=0.0, duty=0.65, offsets=(0.75, 0.25, 0.5, 0
                 plant_hand(P, n, s, target, lift=up * 0.6, curl=0.15 + up * 0.5)
             else:
                 plant_foot(P, n, s, target, lift=up * 0.5, curl=up * 0.6)
+    # the tail drags behind, swinging from side to side with the stride (or slowly, standing still)
+    tail_pose(P, phase if tail_phase is None else tail_phase, sway=tail_sway, droop=tail_droop)
     keep_head_up(P)
     return P
 
@@ -221,7 +251,8 @@ IDLE_LEN = 4.0
 
 
 def idle(t):
-    P = crawl(0, t, low=0.5, breathe=1.0, jaw=0.06 * math.sin(TAU * t / IDLE_LEN * 2) + 0.03)
+    P = crawl(0, t, low=0.5, breathe=1.0, jaw=0.06 * math.sin(TAU * t / IDLE_LEN * 2) + 0.03, tail_phase=t / IDLE_LEN,
+              tail_sway=0.10)
     # the head drifts and tilts; one finger, then another, lifts and taps
     P.turn(I("neck"), y=0.10 * math.sin(TAU * t / IDLE_LEN))
     P.turn(I("head"), z=0.10 * math.sin(TAU * t / IDLE_LEN + 1.3), x=0.05 * math.sin(TAU * t / IDLE_LEN * 2))
@@ -234,21 +265,21 @@ def idle(t):
 
 def stalk(phase, t):
     return crawl(phase, t, stride=10, lift=3.0, duty=0.72, low=3.0, flex=0.04, bob=0.25, roll=0.03, neck=0.22, head=0.05,
-                 jaw=0.15, hesitate=0.25, tuck=3.0, offsets=(0.75, 0.25, 0.5, 0.0))
+                 jaw=0.15, hesitate=0.25, tuck=3.0, tail_sway=0.08, offsets=(0.75, 0.25, 0.5, 0.0))
 
 
 def walk(phase, t):
     return crawl(phase, t, stride=15, lift=4.0, duty=0.62, low=0.5, flex=0.05, bob=0.5, roll=0.04, neck=0.10, jaw=0.1,
-                 offsets=(0.75, 0.25, 0.5, 0.0))
+                 tail_sway=0.18, offsets=(0.75, 0.25, 0.5, 0.0))
 
 
 def sprint(phase, t):
     return crawl(phase, t, stride=28, lift=6.0, duty=0.38, low=1.5, flex=0.22, bob=1.6, roll=0.02, neck=0.32, head=-0.05,
-                 jaw=0.55, reach=2.5, gallop=1.0, offsets=(0.0, 0.08, 0.52, 0.6))
+                 jaw=0.55, reach=2.5, gallop=1.0, tail_sway=0.10, tail_droop=0.25, offsets=(0.0, 0.08, 0.52, 0.6))
 
 
 def crouch(t):
-    P = crawl(0, t, low=4.0, neck=0.30, head=-0.15, jaw=0.12, tuck=5.0)
+    P = crawl(0, t, low=4.0, neck=0.30, head=-0.15, jaw=0.12, tuck=5.0, tail_phase=t / 2.0, tail_sway=0.05)
     tremble = math.sin(TAU * t * 7.3) * 0.012
     for n, _ in SIDES:
         for k in range(4):
@@ -258,7 +289,7 @@ def crouch(t):
 
 
 def alert(t):
-    P = crawl(0, t, low=-2.0, neck=-0.25, head=0.05, jaw=0.02, breathe=0.4)
+    P = crawl(0, t, low=-2.0, neck=-0.25, head=0.05, jaw=0.02, breathe=0.4, tail_phase=t / 2.0, tail_sway=0.04)
     P.aim_z(I("neck"), (0, -0.55, -1.0))
     P.aim_z(I("neck2"), (0, -0.25, -1.0))
     P.aim_z(I("head"), (0.0, 0.05, -1.0), roll=0.12 + 0.08 * math.sin(TAU * t / 2.0))
@@ -326,6 +357,7 @@ def death(t):
         for k in range(4):
             P.rot[I("finger_%s%d" % (n, k))][0] += 0.9 * fall + 0.6 * twitch * (n == "r")
     P.rot[I("arm_r")][2] += 0.3 * twitch
+    tail_pose(P, 0.0, sway=0.0, curl=0.6 * fall)
     return P
 
 
@@ -383,6 +415,7 @@ def stand(phase, t, stride=0.0, lift=0.0):
     P.aim_z(I("neck2"), (0, 0.55, -1.0))
     P.aim_z(I("head"), (0, 1.0, -0.55), roll=0.45 + 0.08 * math.sin(TAU * t / 5.0))
     P.rot[I("jaw")][0] += 0.25 + 0.06 * math.sin(TAU * t / 2.2)
+    tail_pose(P, phase if stride else t / 3.6, sway=0.14 if stride else 0.06, droop=5.0)
     # arms hang straight down past the knees, swinging against the stride
     for k, (n, s) in enumerate(SIDES):
         sw = 0.22 * (lifted[SIDES[1 - k][0]] - lifted[n]) + 0.03 * breathe
@@ -449,6 +482,7 @@ def hang(t):
     P.aim_z(I("head"), (0, -0.1, -1.0), roll=0.35 + 0.06 * math.sin(TAU * t / 3.0))
     P.rot[I("jaw")][0] += 0.45 + 0.05 * math.sin(TAU * t / 1.4)
     P.rot[I("upper_jaw")][0] -= 0.1
+    tail_pose(P, t / 4.0, sway=0.08, droop=2.5, hang=True)
     return P
 
 
@@ -472,6 +506,7 @@ def lie(t):
         P.aim_y(I("leg_" + n), (s * 0.4, 0.0, -1.0))
         P.aim_y(I("shin_" + n), (s * -0.08, 0.0, 1.0))
         P.aim_y(I("foot_" + n), (0, 0.0, 1.0))
+    tail_pose(P, t / 4.0, sway=0.03, droop=0.5, curl=0.7)
     return P
 
 

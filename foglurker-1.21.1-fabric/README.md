@@ -12,7 +12,7 @@ modpacks are. Use the jar that matches your Minecraft version.
 
 - **The big one has a new body**, a GeckoLib model built in Blender (`tools/geckolib/` in the folder above): longer,
   its shoulders set wide apart so its arms no longer hide its face, arms that hang to its ankles when it stands,
-  jointed clawed fingers and toes, ribs and spine, an upper and a lower jaw, even rows of teeth, a detailed texture and
+  jointed clawed fingers and toes, a long tail with a bony barb that drags on the ground behind it, ribs and spine, an upper and a lower jaw, even rows of teeth, a detailed texture and
   eyes that glow through the dark and the fog.
 - **New GeckoLib animations, blended smoothly**: idle, stalk, crawl, sprint, crouch, alert, bite, hurt, death, and its
   standing, upright walk, kick, hanging and lying poses. Walks are played by how far it really moves (no sliding feet),
