@@ -10,6 +10,7 @@ It needs no Minecraft server (running one would mean accepting the Minecraft EUL
 - (Forge) the refmap is missing or has no entry for a mixin that needs one: those would fail in the real game
   even though they pass in the dev environment, where names are not remapped;
 - the main resources are missing (sounds, language, loot tables, structures, textures);
+- GeckoLib is not packed inside the jar (jar-in-jar), or the creature's GeckoLib models are missing;
 - test classes or the Discord code (private build only) were shipped.
 """
 import json
@@ -102,6 +103,32 @@ def main():
         if not any(n.startswith(base + "textures/") and n.endswith(".png") for n in names):
             problems.append("no textures")
 
+        # --- GeckoLib: packed inside, declared, and the models where this version's GeckoLib reads them
+        if loader == "forge":
+            inner = [n for n in names if re.fullmatch(r"META-INF/jarjar/geckolib-forge-[^/]+\.jar", n)]
+            if not inner:
+                problems.append("GeckoLib is not packed inside (META-INF/jarjar/geckolib-forge-*.jar)")
+            elif "META-INF/jarjar/metadata.json" not in names or "geckolib" not in text("META-INF/jarjar/metadata.json"):
+                problems.append("META-INF/jarjar/metadata.json does not list GeckoLib")
+            if 'modId="geckolib"' not in text("META-INF/mods.toml"):
+                problems.append("mods.toml does not depend on geckolib")
+        else:
+            inner = [n for n in names if re.fullmatch(r"META-INF/jars/geckolib-fabric-[^/]+\.jar", n)]
+            if not inner:
+                problems.append("GeckoLib is not packed inside (META-INF/jars/geckolib-fabric-*.jar)")
+            elif not any(j.get("file") in inner for j in meta.get("jars", [])):
+                problems.append("fabric.mod.json does not list the packed GeckoLib under \"jars\"")
+            if "geckolib" not in meta.get("depends", {}):
+                problems.append("fabric.mod.json does not depend on geckolib")
+        geo_dir = base + ("geckolib/models/" if any(n.startswith(base + "geckolib/") for n in names) else "geo/")
+        for model in ("fog_lurker", "big_lurker"):
+            if geo_dir + model + ".geo.json" not in names:
+                problems.append(f"missing {geo_dir}{model}.geo.json")
+            else:
+                geo = json.loads(text(geo_dir + model + ".geo.json"))
+                if not geo.get("minecraft:geometry", [{}])[0].get("bones"):
+                    problems.append(f"{geo_dir}{model}.geo.json has no bones")
+
         # --- what must never ship
         for n in names:
             if n.startswith("com/foglurker/test/") or "/gametest/" in n:
@@ -112,7 +139,7 @@ def main():
 
     if problems:
         fail(problems)
-    print(f"OK: {path} ({loader} {version}, {len(configs)} mixin config(s), {mixin_count} mixins, {len(names)} files)")
+    print(f"OK: {path} ({loader} {version}, {len(configs)} mixin config(s), {mixin_count} mixins, GeckoLib {inner[0].split('/')[-1]}, {len(names)} files)")
 
 
 if __name__ == "__main__":

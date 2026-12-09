@@ -79,6 +79,12 @@ minecraft {
 
 repositories {
     maven {
+        // GeckoLib (https://github.com/bernie-g/geckolib): the creature's model is a GeckoLib model, packed into our jar
+        name = 'GeckoLib'
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+        content { includeGroup 'software.bernie.geckolib' }
+    }
+    maven {
         // Simple Voice Chat API (https://modrinth.com/plugin/simple-voice-chat)
         name = 'henkelmax.public'
         url = 'https://maven.maxhenkel.de/repository/public'
@@ -89,6 +95,13 @@ dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
     // Builds the mixins' refmap (dev names to the game's own) at compile time.
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+
+    // GeckoLib draws the creature's body. It is packed inside our jar (jar-in-jar), so players install nothing extra;
+    // if they already have GeckoLib, Forge uses the newest of the two.
+    implementation fg.deobf("software.bernie.geckolib:geckolib-forge-${minecraft_version}:${geckolib_version}")
+    jarJar(group: 'software.bernie.geckolib', name: "geckolib-forge-${minecraft_version}", version: "[${geckolib_version},4.9)") {
+        jarJar.pin(it, geckolib_version)
+    }
 
     // Only needed at compile time: the voice features switch on automatically
     // when Simple Voice Chat is installed, and stay off when it is not.
@@ -117,7 +130,19 @@ tasks.named('processResources', ProcessResources).configure {
     }
 }
 
+// The jar players get (FogLurker-<version>.jar) is the jar-in-jar one: our classes plus GeckoLib inside. The plain jar
+// (without GeckoLib) is kept as FogLurker-<version>-slim.jar.
+jarJar.enable()
+reobf {
+    jarJar {}
+}
+tasks.named('jarJar').configure {
+    archiveClassifier = ''
+    manifest.from(tasks.jar.manifest)
+    finalizedBy 'reobfJarJar'
+}
 tasks.named('jar', Jar).configure {
+    archiveClassifier = 'slim'
     manifest {
         attributes([
                 'Specification-Title'     : mod_id,

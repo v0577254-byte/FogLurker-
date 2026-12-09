@@ -281,7 +281,7 @@ public final class FabricShowcase {
             case 1085 -> shot(mc, "fabric_fog_surge.png");
             // Up in the open sky, in daylight: the new shapes standing still in a row.
             case 1320 -> {
-                cmd(mc, "fill ~-10 149 ~-10 ~10 149 ~10 minecraft:stone");
+                cmd(mc, "fill ~-10 149 ~-18 ~10 149 ~10 minecraft:stone");
                 cmd(mc, "tp @s ~ 150 ~ 180 12");
             }
             case 1340 -> mc.getSingleplayerServer().execute(() -> {
@@ -299,6 +299,18 @@ public final class FabricShowcase {
                     e.setYHeadRot(0F);
                     e.setYBodyRot(0F);
                     me.level().addFreshEntity(e);
+                }
+                // Behind them, its true shapes (their GeckoLib bodies): the big one crawling, and the old crawler.
+                for (int k = 0; k < 2; k++) {
+                    FogLurkerEntity t = com.foglurker.registry.ModEntities.FOG_LURKER.get().create(me.level(),
+                            net.minecraft.world.entity.EntitySpawnReason.EVENT);
+                    t.setNoAi(true);
+                    t.setDisguise(com.foglurker.entity.Disguise.CRAWLER);
+                    t.setForm(k == 0 ? FogLurkerEntity.FORM_BIG : FogLurkerEntity.FORM_OLD);
+                    t.snapTo(me.getX() + (k == 0 ? -2 : 5), 150, me.getZ() - (k == 0 ? 14 : 10), 90F, 0F);
+                    t.setYHeadRot(90F);
+                    t.setYBodyRot(90F);
+                    me.level().addFreshEntity(t);
                 }
             });
             case 1345 -> mc.options.hideGui = true;

@@ -20,6 +20,12 @@ sourceSets {
 }
 
 repositories {
+    // GeckoLib (https://github.com/bernie-g/geckolib): the creature's model is a GeckoLib model, packed into our jar
+    maven {
+        name = 'GeckoLib'
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+        content { includeGroup 'software.bernie.geckolib' }
+    }
     maven { name = 'henkelmax'; url = 'https://maven.maxhenkel.de/repository/public' }
 }
 
@@ -28,6 +34,10 @@ dependencies {
     mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    // GeckoLib draws the creature's body. It is packed inside our jar (jar-in-jar), so players install nothing extra;
+    // if they already have GeckoLib, Fabric uses the newest of the two.
+    modImplementation("software.bernie.geckolib:geckolib-fabric-${project.minecraft_version}:${project.geckolib_version}") { transitive = false }
+    include("software.bernie.geckolib:geckolib-fabric-${project.minecraft_version}:${project.geckolib_version}")
     // Simple Voice Chat is optional: only its API is needed to build.
     compileOnly "de.maxhenkel.voicechat:voicechat-api:${project.voicechat_api_version}"
 }

@@ -156,7 +156,7 @@ public final class FabricShowcase {
             case 1085 -> shot(mc, "fabric_fog_surge.png");
             // Up in the open sky, in daylight: still statues of the true form and three disguises, side by side.
             case 1320 -> {
-                cmd(mc, "fill ~-8 149 ~-8 ~8 149 ~8 minecraft:stone");
+                cmd(mc, "fill ~-10 149 ~-18 ~10 149 ~8 minecraft:stone");
                 cmd(mc, "tp @s ~ 150 ~ 180 12");
             }
             case 1340 -> mc.getSingleplayerServer().execute(() -> {
@@ -177,6 +177,15 @@ public final class FabricShowcase {
                     e.setYBodyRot(0F);
                     me.serverLevel().addFreshEntity(e);
                 }
+                // Behind them, the big one (its GeckoLib body), crawling.
+                FogLurkerEntity big = com.foglurker.registry.ModEntities.FOG_LURKER.get().create(me.serverLevel());
+                big.setNoAi(true);
+                big.setDisguise(com.foglurker.entity.Disguise.CRAWLER);
+                big.setForm(FogLurkerEntity.FORM_BIG);
+                big.moveTo(me.getX() + 1, 150, me.getZ() - 14, 90F, 0F);
+                big.setYHeadRot(90F);
+                big.setYBodyRot(90F);
+                me.serverLevel().addFreshEntity(big);
             });
             case 1345 -> mc.options.hideGui = true;
             case 1400 -> {

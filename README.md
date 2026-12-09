@@ -54,6 +54,8 @@ That was the old pale crawler. Now its real shape is **a bigger one**, and that 
 
 The old crawler only turns up in two rare Deathwish scenes: **beaten up**, all bruises, cuts and dried blood, as the stray, and as the one the big one kicks away when the ground rumbles (see below).
 
+Both bodies are **GeckoLib models**, built from boxes on a skeleton in Blender (`tools/geckolib/FogLurker.blend`). GeckoLib comes packed inside the mod's jar, so there is nothing extra to install; if you already have GeckoLib, the game uses the newer of the two. The way it moves (crawling, standing, hanging, the kick, the dance) is the same as before.
+
 ## The guide book
 
 Every player gets a book called **"The Fog Lurker" by HIFI44_2** once, the first time they play in a world with the mod (players who already played before this version get it the next time they join). Ten pages: what it is, when it comes, the signs that it is near, the commands and the modes. The page on how to survive it has been scribbled out: only a few words can still be read. Lost it? `/foglurker guide give` gives you another (`/foglurker guide give <player>` gives one to someone else: cheats / op).
@@ -512,8 +514,10 @@ What it learns about play style (movement habits, recent chat lines, your dog's 
 (For Fabric 1.21.1 or 1.21.11, see the README in that version's folder.)
 
 1. Install **Minecraft Forge 1.20.1** (47.x).
-2. Put `FogLurker-2.4.4.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
+2. Put `FogLurker-2.5.0.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
 3. Optional, for voices: install **Simple Voice Chat** for Forge 1.20.1 on the server and every client.
+
+GeckoLib (which draws the creature) is inside the jar: you do not need to download it.
 
 ## Sounds: use your own
 
@@ -604,9 +608,26 @@ The number lives in `mod_version` in `gradle.properties`.
 Requires Java 17.
 
 ```bash
-./gradlew build               # -> build/libs/FogLurker-2.4.4.jar
+./gradlew build               # -> build/libs/FogLurker-2.5.0.jar
 ./gradlew runGameTestServer   # boots a real server and runs the in-game tests
 ```
+
+`build/libs/FogLurker-<version>.jar` is the one to install: it has GeckoLib packed inside it. `FogLurker-<version>-slim.jar` next to it is the same mod without GeckoLib.
+
+### Editing the model in Blender
+
+The creature's two bodies live in `tools/geckolib/FogLurker.blend`: one armature per body (`fog_lurker`, the old crawler, and `big_lurker`), one bone per moving part, and every box a separate cube mesh weighted to its bone, UV-mapped the Minecraft way onto the real texture. You need Blender 4.x.
+
+1. Open the `.blend`, move, resize or add boxes and bones. Keep boxes square to their bone (rotate the bone, not the box). Keep the bone names: the animation code moves bones by name (`body`, `neck`, `head`, `jaw`, `right_arm`, `right_arm_forearm`, `right_leg_shin` ...). A new bone with a new name is drawn but stays still.
+2. Export to GeckoLib:
+   ```bash
+   blender --background tools/geckolib/FogLurker.blend --python tools/geckolib/export_geo.py -- /tmp/geo
+   cp /tmp/geo/*.geo.json src/main/resources/assets/foglurker/geo/
+   ```
+   (Fabric 1.21.11 uses GeckoLib 5, which reads them from `assets/foglurker/geckolib/models/` instead.)
+3. If you did not change the shapes, `python3 tools/geckolib/check_geo.py SPEC.json src/main/resources/assets/foglurker/geo` (with `SPEC.json` from `python3 tools/geckolib/spec.py SPEC.json`) proves the export lands every corner exactly where the Java model puts it, at rest and in random poses.
+
+`tools/geckolib/build_blend.py` rebuilds the `.blend` from the Java models (`spec.py`) and renders preview pictures. If the GeckoLib file is missing in game (a resource pack removed it), the creature is drawn from its built-in model instead and the log says so once.
 
 GitHub Actions (`.github/workflows/build.yml`) builds the mod and runs the game tests on every push and pull request, for this Forge build and for both Fabric ports.
 

@@ -29,6 +29,14 @@ what your friends sound like and what your dog's name is.
     ordering="NONE"
     side="BOTH"
 
+# GeckoLib draws the creature's body. It is packed inside this jar, so nothing extra needs installing.
+[[dependencies.${mod_id}]]
+    modId="geckolib"
+    mandatory=true
+    versionRange="[4.8.6,)"
+    ordering="AFTER"
+    side="BOTH"
+
 # Optional: Simple Voice Chat (https://modrinth.com/plugin/simple-voice-chat).
 # When it is installed the creature can play opted-in players' voice snippets.
 [[dependencies.${mod_id}]]

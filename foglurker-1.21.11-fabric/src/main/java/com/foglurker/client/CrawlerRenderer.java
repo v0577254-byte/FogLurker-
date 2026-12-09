@@ -3,11 +3,13 @@ package com.foglurker.client;
 import com.foglurker.FogLurkerMod;
 import com.foglurker.entity.FogLurkerEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.layers.EyesLayer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.resources.Identifier;
 
 /** Draws the pale attacking form. Its pure white eyes glow in the dark. */
@@ -18,7 +20,10 @@ public class CrawlerRenderer extends LivingEntityRenderer<FogLurkerEntity, Crawl
     public static final Identifier BRUISED_TEXTURE = FogLurkerMod.id("textures/entity/crawler_bruised.png");
     private static final RenderType EYES = RenderTypes.eyes(EYES_TEXTURE);
 
+    private final GeoBody body;
+
     public CrawlerRenderer(EntityRendererProvider.Context ctx) {
+        // Drawn from the GeckoLib model (geckolib/models/fog_lurker.geo.json), posed by CrawlerModel's animation code.
         super(ctx, new CrawlerModel(ctx.bakeLayer(CrawlerModel.LAYER)), 0.75F);
         this.shadowRadius = 0F; // (drawn inside FogLurkerRenderer, which casts the one shadow: no wasted shadow scan)
         this.addLayer(new EyesLayer<>(this) {
@@ -27,6 +32,12 @@ public class CrawlerRenderer extends LivingEntityRenderer<FogLurkerEntity, Crawl
                 return EYES;
             }
         });
+        this.body = new GeoBody(this.model.root(), "fog_lurker");
+    }
+
+    @Override
+    public void submit(CrawlerRenderState state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        super.submit(state, pose, GeoSubmit.wrap(collector, this.model, body), camera);
     }
 
     @Override

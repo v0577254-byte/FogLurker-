@@ -1,6 +1,7 @@
 """Checks an exported .geo.json against the spec, corner by corner: every cube is placed the way GeckoLib does it
 (BakedModelFactory + GeoEntityRenderer + RenderUtils) and the way vanilla places the ModelPart box
 (ModelPart + LivingEntityRenderer's scale(-1, -1, 1)), in the same rest pose. They must land on the same points.
+Then again with every part moved, turned and scaled at random, the GeckoLib side moved the way GeoBody.java moves it.
 
 python3 tools/geckolib/check_geo.py SPEC.json GEO_DIR
 """
@@ -38,23 +39,30 @@ def corners(lo, size):
             for i in (0, 1) for j in (0, 1) for k in (0, 1)]
 
 
-def vanilla(model):
+def vanilla(model, delta):
     """Points as the game draws them in the entity's space (before its yaw), in pixels, y up."""
     S = affine(np.diag([-1, -1, 1]), (0, 24, 0))  # LivingEntityRenderer: scale(-1,-1,1), translate(0,-1.501,0) (x16)
-    out = []
+    out = {}
 
     def walk(b, parent):
-        m = parent @ affine(rz(b["rot"][2]) @ ry(b["rot"][1]) @ rx(b["rot"][0]), b["pivot"])
-        for bx in b["boxes"]:
-            out.append(sorted(tuple(np.round((S @ m @ c)[:3], 3)) for c in corners(bx["from"], bx["size"])))
+        d = delta.get(b["name"], ZERO)
+        r = [b["rot"][i] + d["rot"][i] for i in range(3)]
+        t = [b["pivot"][i] + d["pos"][i] for i in range(3)]
+        # ModelPart.translateAndRotate: translate, rotate Z Y X, scale
+        m = parent @ affine(rz(r[2]) @ ry(r[1]) @ rx(r[0]), t) @ affine(np.diag(d["scale"]))
+        out[b["name"]] = sorted(sorted(tuple(np.round((S @ m @ c)[:3], 3)) for c in corners(bx["from"], bx["size"]))
+                                for bx in b["boxes"])
         for c in b["children"]:
             walk(c, m)
     for b in model["bones"]:
         walk(b, np.eye(4))
-    return sorted(out)
+    return out
 
 
-def gecko(geo):
+ZERO = {"rot": (0, 0, 0), "pos": (0, 0, 0), "scale": (1, 1, 1)}
+
+
+def gecko(geo, delta):
     bones = {b["name"]: b for b in geo["minecraft:geometry"][0]["bones"]}
     mats = {}
 
@@ -64,28 +72,50 @@ def gecko(geo):
             rot = [math.radians(v) for v in b.get("rotation", [0, 0, 0])]
             gx, gy, gz = -rot[0], -rot[1], rot[2]  # BakedModelFactory.constructBone
             p = np.array([-b["pivot"][0], b["pivot"][1], b["pivot"][2]])
-            # RenderUtils.prepMatrixForBone: to pivot, rotate Z Y X, back from pivot (parents first)
-            m = affine(t=p) @ affine(rz(gz) @ ry(gy) @ rx(gx)) @ affine(t=-p)
+            d = delta.get(name, ZERO)
+            # GeoBody.render: moved as far as its part moved, x and y rotation and x and y offset negated
+            gx, gy, gz = gx - d["rot"][0], gy - d["rot"][1], gz + d["rot"][2]
+            move = (-d["pos"][0], -d["pos"][1], d["pos"][2])
+            # RenderUtils.prepMatrixForBone: to pivot, rotate Z Y X, scale, back from pivot (parents first)
+            m = affine(t=move) @ affine(t=p) @ affine(rz(gz) @ ry(gy) @ rx(gx)) @ affine(np.diag(d["scale"])) @ affine(t=-p)
             mats[name] = (mat(b["parent"]) @ m) if "parent" in b else m
         return mats[name]
-    out = []
+    out = {}
     for name, b in bones.items():
+        out[name] = []
         for c in b.get("cubes", []):
             o, sz = c["origin"], c["size"]
             lo = (-(o[0] + sz[0]), o[1], o[2])  # BakedModelFactory.constructCube
-            out.append(sorted(tuple(np.round((mat(name) @ k)[:3], 3)) for k in corners(lo, sz)))
-    return sorted(out)
+            out[name].append(sorted(tuple(np.round((mat(name) @ k)[:3], 3)) for k in corners(lo, sz)))
+        out[name].sort()
+    return out
+
+
+def names(bones):
+    for b in bones:
+        yield b["name"]
+        yield from names(b["children"])
 
 
 spec = json.load(open(sys.argv[1]))
+rng = np.random.default_rng(1)
 bad = 0
 for model in spec["models"]:
     geo = json.load(open("%s/%s.geo.json" % (sys.argv[2], model["name"])))
-    a, b = vanilla(model), gecko(geo)
-    # each box against its nearest cube (boxes can be listed in another order)
-    B = [np.array(y) for y in b]
-    worst = max(min(np.max(np.abs(np.array(x) - y)) for y in B) for x in a) if len(a) == len(b) else float("inf")
-    ok = len(a) == len(b) and worst < 0.01
-    bad += not ok
-    print("%s: %d cubes vs %d boxes, largest corner difference %.4f px -> %s" % (model["name"], len(b), len(a), worst, "OK" if ok else "WRONG"))
+    for trial in range(6):
+        delta = {} if trial == 0 else {n: {"rot": rng.uniform(-1.2, 1.2, 3), "pos": rng.uniform(-3, 3, 3),
+                                           "scale": rng.uniform(0.6, 1.4, 3)} for n in names(model["bones"])}
+        a, b = vanilla(model, delta), gecko(geo, delta)
+        worst = 0.0
+        for n, boxes in a.items():  # bone by bone (boxes inside a bone can be listed in another order)
+            B = [np.array(y) for y in b.get(n, [])]
+            if len(B) != len(boxes):
+                worst = float("inf")
+                break
+            for x in boxes:
+                worst = max(worst, min(np.max(np.abs(np.array(x) - y)) for y in B) if B else 0.0)
+        ok = worst < 0.01
+        bad += not ok
+        print("%s %s: largest corner difference %.4f px -> %s" % (model["name"], "rest" if trial == 0 else "pose %d" % trial,
+                                                                   worst, "OK" if ok else "WRONG"))
 sys.exit(1 if bad else 0)

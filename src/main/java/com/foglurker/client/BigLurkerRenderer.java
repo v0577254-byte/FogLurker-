@@ -10,19 +10,24 @@ import net.minecraft.client.renderer.entity.layers.EyesLayer;
 import net.minecraft.resources.ResourceLocation;
 
 /** Draws the big one: scarred, bloody-handed, rising taller than the trees or hanging under them. */
-public class BigLurkerRenderer extends LivingEntityRenderer<FogLurkerEntity, BigLurkerModel> {
+public class BigLurkerRenderer extends LivingEntityRenderer<FogLurkerEntity, GeoBody<BigLurkerModel>> {
     public static final ResourceLocation TEXTURE = FogLurkerMod.id("textures/entity/big_lurker.png");
     public static final ResourceLocation EYES_TEXTURE = FogLurkerMod.id("textures/entity/big_lurker_eyes.png");
     private static final RenderType EYES = RenderType.eyes(EYES_TEXTURE);
 
     public BigLurkerRenderer(EntityRendererProvider.Context ctx) {
-        super(ctx, new BigLurkerModel(ctx.bakeLayer(BigLurkerModel.LAYER)), 0.9F);
+        // Drawn from the GeckoLib model (geo/big_lurker.geo.json), posed by BigLurkerModel's animation code.
+        super(ctx, body(ctx.bakeLayer(BigLurkerModel.LAYER)), 0.9F);
         this.addLayer(new EyesLayer<>(this) {
             @Override
             public RenderType renderType() {
                 return EYES;
             }
         });
+    }
+
+    private static GeoBody<BigLurkerModel> body(net.minecraft.client.model.geom.ModelPart root) {
+        return new GeoBody<>(new BigLurkerModel(root), root, "big_lurker");
     }
 
     /** The shadow FogLurkerRenderer works out for it (it draws the big one through this renderer). */

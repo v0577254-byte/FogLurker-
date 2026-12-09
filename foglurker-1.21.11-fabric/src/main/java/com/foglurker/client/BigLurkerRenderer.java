@@ -3,11 +3,13 @@ package com.foglurker.client;
 import com.foglurker.FogLurkerMod;
 import com.foglurker.entity.FogLurkerEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.layers.EyesLayer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.resources.Identifier;
 
 /** Draws the big one: scarred, bloody-handed, rising taller than the trees or hanging under them. */
@@ -16,7 +18,10 @@ public class BigLurkerRenderer extends LivingEntityRenderer<FogLurkerEntity, Cra
     public static final Identifier EYES_TEXTURE = FogLurkerMod.id("textures/entity/big_lurker_eyes.png");
     private static final RenderType EYES = RenderTypes.eyes(EYES_TEXTURE);
 
+    private final GeoBody body;
+
     public BigLurkerRenderer(EntityRendererProvider.Context ctx) {
+        // Drawn from the GeckoLib model (geckolib/models/big_lurker.geo.json), posed by BigLurkerModel's animation code.
         super(ctx, new BigLurkerModel(ctx.bakeLayer(BigLurkerModel.LAYER)), 0.9F);
         this.shadowRadius = 0F; // (drawn inside FogLurkerRenderer, which casts the one shadow: no wasted shadow scan)
         this.addLayer(new EyesLayer<>(this) {
@@ -25,6 +30,12 @@ public class BigLurkerRenderer extends LivingEntityRenderer<FogLurkerEntity, Cra
                 return EYES;
             }
         });
+        this.body = new GeoBody(this.model.root(), "big_lurker");
+    }
+
+    @Override
+    public void submit(CrawlerRenderState state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        super.submit(state, pose, GeoSubmit.wrap(collector, this.model, body), camera);
     }
 
     @Override
