@@ -1174,14 +1174,15 @@ public final class Hauntings {
         return false;
     }
 
+    /** An offline friend's name for the haunted books ("when X comes back"); never someone who opted out. */
     @Nullable
-    private static String friendName(FogLurkerSavedData data, UUID self, RandomSource r) {
+    public static String friendName(FogLurkerSavedData data, UUID self, RandomSource r) {
         List<String> names = new ArrayList<>();
         MinecraftServer server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
         data.profiles().forEach((id, prof) -> {
             boolean online = server != null && server.getPlayerList().getPlayer(id) != null;
-            // "when <friend> comes back" only makes sense for someone who is away
-            if (!id.equals(self) && !online && prof.lastKnownName != null && !prof.lastKnownName.isEmpty()
+            // "when <friend> comes back" only makes sense for someone who is away; never someone who opted out
+            if (!id.equals(self) && !online && !prof.chatLearningOff && prof.lastKnownName != null && !prof.lastKnownName.isEmpty()
                     && prof.recentlySeen(System.currentTimeMillis())) {
                 names.add(prof.lastKnownName);
             }

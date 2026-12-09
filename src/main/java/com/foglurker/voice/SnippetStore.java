@@ -24,11 +24,16 @@ import java.util.stream.Stream;
  */
 public final class SnippetStore {
     public static final int SAMPLE_RATE = 48000;
-    private static final ExecutorService IO = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "FogLurker-Snippets");
-        t.setDaemon(true);
-        return t;
-    });
+    /** The one thread for snippet files (started when first needed, stopped when the server stops). */
+    private static ExecutorService io;
+
+    private static ExecutorService newIo() {
+        return Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "FogLurker-Snippets");
+            t.setDaemon(true);
+            return t;
+        });
+    }
 
     private SnippetStore() {
     }
@@ -43,7 +48,7 @@ public final class SnippetStore {
             return; // never store anything for someone who has not opted in
         }
         long recordedUnder = VoiceConsent.generation(player);
-        IO.execute(() -> {
+        io().execute(() -> {
             // Opted out while this was waiting (even if they opted in again since): it is not kept.
             if (!VoiceConsent.isOptedIn(player) || VoiceConsent.generation(player) != recordedUnder) {
                 return;
@@ -241,8 +246,41 @@ public final class SnippetStore {
         return pcm.length * 2 + " bytes written, encrypted, read back and deleted";
     }
 
-    public static ExecutorService io() {
-        return IO;
+    /** The snippet thread: every file read, write and clean-up, in order. Started again if the server stopped it. */
+    public static synchronized ExecutorService io() {
+        if (io == null || io.isShutdown()) {
+            io = newIo();
+        }
+        return io;
+    }
+
+    /**
+     * The server stopped: what is queued (the last clips, a clean-up) finishes, for a few seconds at most, then the
+     * thread stops. The next world opened in the same game starts a new one when it needs it.
+     */
+    public static void stopIo() {
+        ExecutorService old;
+        synchronized (SnippetStore.class) {
+            old = io;
+            io = null;
+        }
+        if (old == null) {
+            return;
+        }
+        old.shutdown();
+        try {
+            if (!old.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS)) {
+                com.foglurker.FogLurkerMod.LOGGER.warn("Fog Lurker: voice snippet files were still being written when the server "
+                        + "stopped; the rest is left to finish in the background.");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /** For the game tests: whether the snippet thread is running. */
+    public static synchronized boolean ioRunning() {
+        return io != null && !io.isShutdown();
     }
 
     private static byte[] toBytes(short[] pcm) {

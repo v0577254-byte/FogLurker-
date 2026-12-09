@@ -656,6 +656,7 @@ public final class FogLurkerCommands {
             profile.forgetChat();
             com.foglurker.learning.ChatMemory.forget(data.profiles().values(), p.getUUID()); // (their words in others' answers too)
             com.foglurker.learning.RecentChat.forget(p.getGameProfile().getName());
+            com.foglurker.brain.LurkerDirector.stopWearing(p.getUUID()); // (a copy of them out there right now goes)
             p.sendSystemMessage(PREFIX.copy().append(Component.literal("It will no longer learn from your chat on this world/server, "
                     + "or use your name in fake chat, join or leave lines. Forgot "
                     + forgotten + " message" + (forgotten == 1 ? "" : "s") + " it had kept.").withStyle(ChatFormatting.GRAY)));

@@ -47,5 +47,7 @@ public final class ServerStateReset {
                 FogLurkerMod.LOGGER.error("Fog Lurker: clearing the state of {} after the server stopped failed", r.owner(), e);
             }
         }
+        // Last, so whatever the resets above queued (deleting clips...) is done first: the voice snippet thread stops.
+        com.foglurker.voice.SnippetStore.stopIo();
     }
 }

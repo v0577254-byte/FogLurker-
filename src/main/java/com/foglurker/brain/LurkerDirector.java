@@ -954,7 +954,7 @@ public final class LurkerDirector {
                 // Copying a player is its favourite trick: a friend if one is online, otherwise you.
                 if (friend != null) {
                     options.add(new Option(LurkerBrain.Mode.MIMIC, Disguise.PLAYER, 80));
-                } else if (FogLurkerConfig.COMMON.allowDoppelganger.get()) {
+                } else if (FogLurkerConfig.COMMON.allowDoppelganger.get() && !targetProfile.chatLearningOff) {
                     options.add(new Option(LurkerBrain.Mode.DOPPELGANGER, Disguise.PLAYER, 35));
                 }
                 if (dogAvailable) {
@@ -1166,14 +1166,18 @@ public final class LurkerDirector {
         return options.get(options.size() - 1);
     }
 
-    /** Another online player who is far away from the target (so the target cannot see the real one). */
+    /**
+     * Another online player who is far away from the target (so the target cannot see the real one). Never someone
+     * who opted out with /fglurk chatlearning off: it does not wear their name, skin or voice.
+     */
     @Nullable
     private static ServerPlayer pickFriend(ServerPlayer target, RandomSource r) {
         int minSep = FogLurkerConfig.COMMON.minPlayerSeparation.get();
+        FogLurkerSavedData data = FogLurkerSavedData.get(target.server);
         List<ServerPlayer> sameDimension = new ArrayList<>();
         List<ServerPlayer> otherDimensions = new ArrayList<>();
         for (ServerPlayer p : target.server.getPlayerList().getPlayers()) {
-            if (p == target || p instanceof FakePlayer || p.isSpectator() || !p.isAlive()) {
+            if (p == target || p instanceof FakePlayer || p.isSpectator() || !p.isAlive() || optedOut(data, p.getUUID())) {
                 continue;
             }
             if (p.level() != target.level()) {
@@ -1188,6 +1192,27 @@ public final class LurkerDirector {
             candidates = sameDimension;
         }
         return candidates.isEmpty() ? null : candidates.get(r.nextInt(candidates.size()));
+    }
+
+    /** They opted out with /fglurk chatlearning off: it never uses their name, skin or voice. */
+    public static boolean optedOut(FogLurkerSavedData data, java.util.UUID id) {
+        PlayerBehaviorProfile prof = data.profiles().get(id);
+        return prof != null && prof.chatLearningOff;
+    }
+
+    /**
+     * Someone just opted out: any creature wearing their name and skin right now (a friend's copy, or their own double)
+     * goes away at once.
+     */
+    public static int stopWearing(java.util.UUID id) {
+        int n = 0;
+        for (FogLurkerEntity l : List.copyOf(ACTIVE)) {
+            if (!l.isRemoved() && id.equals(l.getMimicUuid()) && l.brain() != null) {
+                l.brain().vanish(false);
+                n++;
+            }
+        }
+        return n;
     }
 
     @Nullable

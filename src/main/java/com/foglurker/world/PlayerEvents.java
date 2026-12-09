@@ -26,6 +26,7 @@ public final class PlayerEvents {
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         com.foglurker.voice.VoiceConsent.touch(event.getEntity().getUUID(), System.currentTimeMillis());
+        com.foglurker.voice.VoiceConsent.left(event.getEntity().getUUID());
         CameraModes.forget(event.getEntity().getUUID());
     }
 
