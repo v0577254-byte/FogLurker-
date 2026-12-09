@@ -492,6 +492,9 @@ public class FogLurkerEntity extends PathfinderMob {
             clientTicker.accept(this);
         } else {
             updateClimbingState();
+            if (isAttackForm() && this.getVehicle() instanceof net.minecraft.world.entity.vehicle.boat.AbstractBoat) {
+                this.stopRiding(); // seated in a boat while disguised, then it showed what it is: it climbs out
+            }
             if ((this.tickCount + this.getId()) % 10 == 0) {
                 noteWhoSeesItsRealShape();
             }
@@ -790,6 +793,15 @@ public class FogLurkerEntity extends PathfinderMob {
                 com.foglurker.world.SleepParalysis.sawRealShape(p);
             }
         }
+    }
+
+    /**
+     * In its true form it will not be seated in a boat: a boat put down in its way seats any mob narrower than itself
+     * (an enderman, a zombie...), and would hold it there. Disguised, it does what the mob it copies would do.
+     */
+    @Override
+    protected boolean canRide(net.minecraft.world.entity.Entity vehicle) {
+        return !(isAttackForm() && vehicle instanceof net.minecraft.world.entity.vehicle.boat.AbstractBoat) && super.canRide(vehicle);
     }
 
     public boolean isAttackForm() {

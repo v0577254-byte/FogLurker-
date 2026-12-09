@@ -4849,4 +4849,36 @@ public final class FogLurkerGameTests {
             h.succeed();
         });
     }
+
+    @GameTest(environment = "foglurker:bite", maxTicks = 100)
+    public void itsTrueFormWillNotSitInABoat(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 8);
+            ServerLevel level = h.getLevel();
+            // A boat put down where it stands: a mob would be seated in it (the cow shows the boat does that here).
+            java.util.function.BiFunction<Double, Disguise, FogLurkerEntity> at = (rz, shape) -> {
+                FogLurkerEntity l = com.foglurker.registry.ModEntities.FOG_LURKER.get().create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
+                Vec3 p = h.absoluteVec(new Vec3(3.5, 0, rz));
+                l.snapTo(p.x, p.y, p.z, 0F, 0F);
+                l.setNoAi(true);
+                l.setDisguise(shape);
+                level.addFreshEntity(l);
+                return l;
+            };
+            var boat1 = boatAt(h, 3.5, 2.5);
+            var boat2 = boatAt(h, 3.5, 6.5);
+            FogLurkerEntity itself = at.apply(2.5, Disguise.CRAWLER);
+            FogLurkerEntity cow = at.apply(6.5, Disguise.COW);
+            check(!itself.startRiding(boat1), "in its true form it should not get into a boat");
+            h.runAfterDelay(20, () -> logged(h, () -> {
+                check(!itself.isPassenger(), "it was seated in the boat put down where it stood");
+                check(cow.getVehicle() == boat2, "disguised as a cow it should sit in a boat like a cow (the test is not working)");
+                cow.setDisguise(Disguise.CRAWLER); // it shows what it is, sitting in the boat
+                h.runAfterDelay(5, () -> logged(h, () -> {
+                    check(!cow.isPassenger(), "seated in a boat when it showed its true form, it should climb out");
+                    h.succeed();
+                }));
+            }));
+        });
+    }
 }

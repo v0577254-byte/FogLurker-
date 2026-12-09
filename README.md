@@ -243,7 +243,7 @@ Protection IV adds 5% only on diamond and netherite; lower Protection levels, an
 
 | What | Effect |
 |---|---|
-| **Water** | It cannot swim. Get in water or a boat and it can only pace the shore; after 20 seconds it gives up. |
+| **Water** | It cannot swim. Get in water or a boat and it can only pace the shore; after 20 seconds it gives up. (In its true form it will not sit in a boat either: one put down in its way does not trap it.) |
 | **Soul fire** | A soul torch, soul lantern or lit soul campfire protects everyone within 6 blocks. It will not shed its disguise there, will not come inside the circle, and cannot hit you. It circles outside and gives up after 20 seconds. (Soul sand comes from the Nether, so this is something you earn.) |
 | **Bells** | Ring a bell (by hand, or by hitting it with an arrow, snowball or other projectile) and anything within 32 blocks flees. **It learns:** for 15 minutes after a bell drives it away from you, bells do nothing against it ("The bell rings out... nothing runs this time."). |
 | **Do not look at it** | While it hunts you, looking at it makes it charge 25% faster. Looking away slows it to walking pace (a fast walk on Deathwish), so you can outrun it, if you can stand running blind and listening to it behind you. |
@@ -520,7 +520,7 @@ What it learns about play style (movement habits, recent chat lines, your dog's 
 (For Fabric 1.21.1 or 1.21.11, see the README in that version's folder.)
 
 1. Install **Minecraft Forge 1.20.1** (47.x).
-2. Put `FogLurker-2.5.0.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
+2. Put `FogLurker-2.5.1.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
 3. Optional, for voices: install **Simple Voice Chat** for Forge 1.20.1 on the server and every client.
 
 GeckoLib (which draws the creature) is inside the jar: you do not need to download it.
@@ -633,7 +633,7 @@ The number lives in `mod_version` in `gradle.properties`.
 Requires Java 17.
 
 ```bash
-./gradlew build               # -> build/libs/FogLurker-2.5.0.jar
+./gradlew build               # -> build/libs/FogLurker-2.5.1.jar
 ./gradlew runGameTestServer   # boots a real server and runs the in-game tests
 ```
 
