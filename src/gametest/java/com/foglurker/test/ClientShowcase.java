@@ -163,6 +163,10 @@ public final class ClientShowcase {
             gaitScene(mc, server);
             return;
         }
+        if (scene.equals("views")) {
+            viewsScene(mc, server);
+            return;
+        }
         if (scene.startsWith("fogattack")) {
             // "fogattack2" ... "fogattack32": the render distance to test at (default 32).
             String digits = scene.substring("fogattack".length()).replace("-nofog", "").replace("-dh", "").replace("-night", "");
@@ -1673,6 +1677,90 @@ public final class ClientShowcase {
             case 535 -> nmLook(server, nmX - 7.0, nmY - 0.6, nmZ + 3.5, nmX - 3.0, nmY + 0.6, nmZ + 3.5);
             case 575 -> shot(mc, "foglurker_newmodel_face.png");
             case 590 -> mc.stop();
+            default -> {
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ the big one in mid-air, from every side
+    private static FogLurkerEntity viewMob;
+    private static double vx, vy, vz;
+
+    /** Puts the camera's eye at (ex, ey, ez), looking at (tx, ty, tz). */
+    private static void eye(MinecraftServer server, double ex, double ey, double ez, double tx, double ty, double tz) {
+        nmLook(server, ex, ey - 1.62, ez, tx, ty, tz);
+    }
+
+    /**
+     * Dev check: the big one held still in the air over a grass field (no gravity, no AI, facing south), photographed
+     * from above, in front, both sides and below; then risen to its full height; then in its T-pose
+     * (foglurker_views_*.png).
+     */
+    private static void viewsScene(Minecraft mc, MinecraftServer server) {
+        switch (ticks) {
+            case 40 -> {
+                mc.options.hideGui = true;
+                mc.options.fov().set(70);
+                server.execute(() -> {
+                    ServerPlayer p = sp(server);
+                    ServerLevel level = p.serverLevel();
+                    level.setDayTime(6000);
+                    level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(false, server);
+                    p.setGameMode(GameType.SPECTATOR);
+                    int x0 = p.getBlockX();
+                    int z0 = p.getBlockZ();
+                    int gy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x0, z0);
+                    for (int x = x0 - 24; x <= x0 + 24; x++) {
+                        for (int z = z0 - 24; z <= z0 + 24; z++) {
+                            level.setBlockAndUpdate(new BlockPos(x, gy - 1, z), Blocks.GRASS_BLOCK.defaultBlockState());
+                            for (int dy = 0; dy < 40; dy++) {
+                                level.setBlockAndUpdate(new BlockPos(x, gy + dy, z), Blocks.AIR.defaultBlockState());
+                            }
+                        }
+                    }
+                    vx = x0 + 0.5;
+                    vy = gy + 20;
+                    vz = z0 + 0.5;
+                    viewMob = nmSpawn(level, vx, vy, vz, 0F);
+                    viewMob.setForm(FogLurkerEntity.FORM_BIG);
+                    viewMob.setAggressive(false);
+                    viewMob.setNoGravity(true);
+                    eye(server, vx, vy + 1.5, vz + 8.0, vx, vy + 0.9, vz);
+                });
+            }
+            // in the air: from above, in front, its right side, its left side, below
+            case 140 -> eye(server, vx, vy + 6.5, vz + 0.01, vx, vy + 0.5, vz);
+            case 170 -> shot(mc, "foglurker_views_above.png");
+            case 175 -> eye(server, vx, vy + 1.3, vz + 7.0, vx, vy + 0.9, vz);
+            case 205 -> shot(mc, "foglurker_views_front.png");
+            case 210 -> eye(server, vx - 7.5, vy + 1.3, vz, vx, vy + 0.9, vz);
+            case 240 -> shot(mc, "foglurker_views_right.png");
+            case 245 -> eye(server, vx + 7.5, vy + 1.3, vz, vx, vy + 0.9, vz);
+            case 275 -> shot(mc, "foglurker_views_left.png");
+            case 280 -> {
+                server.execute(() -> sp(server).serverLevel().setDayTime(1000)); // (the sun low: not right behind it)
+                eye(server, vx, vy - 6.5, vz + 0.01, vx, vy + 0.5, vz);
+            }
+            case 310 -> shot(mc, "foglurker_views_below.png");
+            // standing up to its full height
+            case 315 -> server.execute(() -> {
+                sp(server).serverLevel().setDayTime(6000);
+                viewMob.setStanding(true);
+            });
+            case 320 -> eye(server, vx, vy + 4.8, vz + 12.5, vx, vy + 4.8, vz);
+            case 380 -> shot(mc, "foglurker_views_standing_front.png");
+            case 385 -> eye(server, vx + 12.5, vy + 4.8, vz, vx, vy + 4.8, vz);
+            case 415 -> shot(mc, "foglurker_views_standing_side.png");
+            // the T-pose, at its normal size
+            case 420 -> {
+                server.execute(() -> viewMob.setStanding(false));
+                com.foglurker.client.BigLurkerRig.showcasePose = "tpose";
+            }
+            case 440 -> eye(server, vx, vy + 2.6, vz + 10.0, vx, vy + 2.6, vz);
+            case 480 -> shot(mc, "foglurker_views_tpose_front.png");
+            case 485 -> eye(server, vx + 10.0, vy + 2.6, vz, vx, vy + 2.6, vz);
+            case 515 -> shot(mc, "foglurker_views_tpose_side.png");
+            case 530 -> mc.stop();
             default -> {
             }
         }

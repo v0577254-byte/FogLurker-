@@ -237,9 +237,21 @@ public final class BigLurkerRig {
 
     // ------------------------------------------------------------------ the animation
 
+    /**
+     * Dev only (the showcase): when set, every big one holds this animation's first frame instead of moving (e.g.
+     * "tpose", the reference pose, to show the whole body). Never set in the game.
+     */
+    public static volatile String showcasePose;
+
     public void animate(In in, Smooth sm) {
         java.util.Arrays.fill(base, 0F);
         if (lib == null) {
+            write();
+            return;
+        }
+        String held = showcasePose;
+        if (held != null && lib.get(held) != null) {
+            lib.get(held).sample(0F, 1F, base);
             write();
             return;
         }
