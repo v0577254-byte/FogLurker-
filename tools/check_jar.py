@@ -148,7 +148,8 @@ def main():
             for want in ("idle", "stalk", "walk", "sprint", "crouch", "alert", "bite", "hurt", "death", "stand_idle",
                          "stand_walk", "kick", "swipe", "hang", "lie", "look_up", "tail_drag", "tail_wag",
                          "tail_whip", "head_tilt", "sniff", "dig", "scream", "stand_up", "crawl_under",
-                         "jump_start", "jump_air", "jump_land", "climb_up", "swipe_up"):
+                         "jump_start", "jump_air", "jump_land", "climb_up", "swipe_up", "maul", "ceiling_crawl",
+                         "fall", "peek_left", "peek_right", "turn_in_place", "flee", "drop_from_hang"):
                 if "animation.big_lurker." + want not in anims:
                     problems.append(f"the big one has no {want} animation")
         for tex in ("big_lurker_geo.png", "big_lurker_geo_eyes.png"):

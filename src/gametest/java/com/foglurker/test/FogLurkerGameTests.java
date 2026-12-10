@@ -4948,6 +4948,14 @@ public final class FogLurkerGameTests {
             var climb = anims.getAsJsonObject("animation.big_lurker.climb_up");
             check(climb != null && climb.has("foglurker:cycle_distance") && climb.get("foglurker:cycle_distance").getAsFloat() > 1F,
                     "climb_up is played by how far it climbs, so it needs its cycle distance");
+            for (String a : java.util.List.of("maul", "fall", "peek_left", "peek_right", "drop_from_hang")) {
+                check(anims.has("animation.big_lurker." + a), "the big one should have " + a);
+            }
+            for (String a : java.util.List.of("ceiling_crawl", "turn_in_place", "flee")) {
+                var c = anims.getAsJsonObject("animation.big_lurker." + a);
+                check(c != null && c.has("foglurker:cycle_distance") && c.get("foglurker:cycle_distance").getAsFloat() > 1F,
+                        a + " is played by how far it moves (or turns), so it needs its cycle distance");
+            }
             var under = anims.getAsJsonObject("animation.big_lurker.crawl_under");
             check(under.has("foglurker:cycle_distance") && under.get("foglurker:cycle_distance").getAsFloat() > 1F,
                     "crawling under is played by how far it moves, so it needs its cycle distance");

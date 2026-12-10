@@ -180,6 +180,10 @@ public final class ClientShowcase {
             leapScene(mc, server);
             return;
         }
+        if (scene.equals("anims3")) {
+            anims3Scene(mc, server);
+            return;
+        }
         if (scene.startsWith("fogattack")) {
             // "fogattack2" ... "fogattack32": the render distance to test at (default 32).
             String digits = scene.substring("fogattack".length()).replace("-nofog", "").replace("-dh", "").replace("-night", "");
@@ -2065,6 +2069,179 @@ public final class ClientShowcase {
             shot(mc, "foglurker_leap_9_climb_up_2.png");
         }
         if (t == 370) {
+            mc.stop();
+        }
+    }
+
+    private static int tx, tz;
+
+    /** Moves the showcase creature (no AI) on the server, its yaw too. */
+    private static void put(MinecraftServer server, double x, double y, double z, float yaw) {
+        server.execute(() -> {
+            animMob.setPos(x, y, z);
+            animMob.setYRot(yaw);
+            animMob.setYBodyRot(yaw);
+            animMob.setYHeadRot(yaw);
+        });
+    }
+
+    /**
+     * Dev check: the Animations 3.0 set in the game (foglurker_anims3_*.png): peeking round a tree from both sides,
+     * the maul, the flee, turning on the spot, falling, crawling along a ceiling and dropping from a branch.
+     */
+    private static void anims3Scene(Minecraft mc, MinecraftServer server) {
+        int t = ticks - 100; // let the world finish loading first, or the first shots come out black
+        if (t < 0) {
+            return;
+        }
+        if (t == 40) {
+            mc.options.hideGui = true;
+            mc.options.fov().set(70);
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                ServerLevel level = p.serverLevel();
+                level.setDayTime(6000);
+                level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(false, server);
+                com.foglurker.world.FogLurkerSavedData.get(server).setNaturalSpawning(false);
+                p.setGameMode(GameType.CREATIVE);
+                p.getAbilities().flying = true;
+                p.onUpdateAbilities();
+                int x0 = p.getBlockX();
+                int z0 = p.getBlockZ();
+                int gy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x0, z0);
+                for (int x = x0 - 20; x <= x0 + 30; x++) {
+                    for (int z = z0 - 16; z <= z0 + 30; z++) {
+                        level.setBlockAndUpdate(new BlockPos(x, gy - 1, z), Blocks.GRASS_BLOCK.defaultBlockState());
+                        for (int dy = 0; dy < 24; dy++) {
+                            level.setBlockAndUpdate(new BlockPos(x, gy + dy, z), Blocks.AIR.defaultBlockState());
+                        }
+                    }
+                }
+                tx = x0;
+                tz = z0;
+                for (int y = 0; y < 6; y++) { // a tree trunk
+                    level.setBlockAndUpdate(new BlockPos(tx, gy + y, tz), Blocks.OAK_LOG.defaultBlockState());
+                }
+                for (int x = x0 + 14; x <= x0 + 18; x++) { // a low ceiling for the ceiling crawl
+                    for (int z = z0 - 2; z <= z0 + 12; z++) {
+                        level.setBlockAndUpdate(new BlockPos(x, gy + 5, z), Blocks.STONE.defaultBlockState());
+                    }
+                }
+                ax = tx + 0.5;
+                ay = gy;
+                az = tz + 0.5;
+                // behind the trunk (seen from the south, where the camera is), a step to its left: it peeks left
+                animMob = nmSpawn(level, tx + 0.5 + 0.35, gy, tz + 0.5 - 1.15, 0F);
+                animMob.setForm(FogLurkerEntity.FORM_BIG);
+                animMob.setAggressive(false);
+            });
+        }
+        if (t == 45) {
+            eye(server, ax, ay + 2.2, az + 9, ax, ay + 0.8, az);
+        }
+        if (t == 70) {
+            server.execute(() -> animMob.setAct(FogLurkerEntity.ACT_PEEK_LEFT));
+        }
+        if (t == 130) {
+            shot(mc, "foglurker_anims3_1_peek_left.png");
+        }
+        if (t == 135) {
+            server.execute(() -> animMob.setAct(FogLurkerEntity.ACT_NONE));
+            put(server, ax - 0.35, ay, az - 1.15, 0F);
+        }
+        if (t == 150) {
+            server.execute(() -> animMob.setAct(FogLurkerEntity.ACT_PEEK_RIGHT));
+        }
+        if (t == 210) {
+            shot(mc, "foglurker_anims3_2_peek_right.png");
+        }
+        // the maul, out in the open
+        if (t == 215) {
+            server.execute(() -> animMob.setAct(FogLurkerEntity.ACT_NONE));
+            put(server, ax + 6, ay, az + 4, 0F);
+            eye(server, ax + 12, ay + 2.5, az + 6, ax + 6, ay + 0.5, az + 5);
+        }
+        if (t == 225) {
+            server.execute(() -> animMob.setAct(FogLurkerEntity.ACT_MAUL));
+        }
+        if (t == 250) {
+            shot(mc, "foglurker_anims3_3_maul.png");
+        }
+        // fleeing: a fast scuttle off along the grass
+        if (t == 255) {
+            server.execute(() -> animMob.setAct(FogLurkerEntity.ACT_FLEE));
+        }
+        if (t >= 255 && t <= 290) {
+            put(server, ax + 6, ay, az + 4 + (t - 255) * 0.3, 0F);
+        }
+        if (t == 260) {
+            eye(server, ax + 13, ay + 2.5, az + 9, ax + 6, ay + 0.5, az + 9);
+        }
+        if (t == 278) {
+            shot(mc, "foglurker_anims3_4_flee.png");
+        }
+        // turning on the spot
+        if (t == 292) {
+            server.execute(() -> animMob.setAct(FogLurkerEntity.ACT_NONE));
+            eye(server, ax + 12, ay + 3, az + 18, ax + 6, ay + 0.5, az + 14.5);
+        }
+        if (t >= 300 && t <= 340) {
+            put(server, ax + 6, ay, az + 14.5, (t - 300) * 5F);
+        }
+        if (t == 330) {
+            shot(mc, "foglurker_anims3_5_turn_in_place.png");
+        }
+        // falling from high up
+        if (t == 345) {
+            server.execute(() -> animMob.setNoGravity(true));
+            eye(server, ax + 14, ay + 6, az + 8, ax + 6, ay + 6, az + 8);
+        }
+        if (t >= 345 && t <= 380) {
+            double y = ay + 12 - (t - 345) * 0.3;
+            server.execute(() -> {
+                animMob.setPos(ax + 6, y, az + 8);
+                animMob.setOnGround(false);
+            });
+        }
+        if (t == 372) {
+            shot(mc, "foglurker_anims3_6_fall.png");
+        }
+        // along the ceiling, upside down
+        if (t == 385) {
+            put(server, tx + 16.5, ay + 5 - 1.3, tz, 0F);
+            eye(server, tx + 23, ay + 2.5, tz + 4, tx + 16.5, ay + 3.5, tz + 4);
+        }
+        if (t >= 390 && t <= 440) {
+            put(server, tx + 16.5, ay + 5 - 1.3, tz + (t - 390) * 0.06, 0F);
+            if (t % 5 == 0) {
+                setClientCling(mc, FogLurkerEntity.CLING_CEILING);
+            }
+        }
+        if (t == 430) {
+            shot(mc, "foglurker_anims3_7_ceiling_crawl.png");
+        }
+        // hanging from the ceiling, then letting go
+        if (t == 445) {
+            server.execute(() -> {
+                animMob.setHanging(true);
+                animMob.setPos(tx + 16.5, ay + 5 - FogLurkerEntity.HANGING_HEIGHT, tz + 8);
+            });
+        }
+        if (t == 480) {
+            shot(mc, "foglurker_anims3_8_hanging.png");
+            server.execute(() -> animMob.setHanging(false));
+        }
+        if (t >= 481 && t <= 500) {
+            double y = Math.max(ay, ay + 5 - FogLurkerEntity.HANGING_HEIGHT - (t - 481) * 0.35);
+            server.execute(() -> animMob.setPos(tx + 16.5, y, tz + 8));
+        }
+        if (t == 487) {
+            shot(mc, "foglurker_anims3_9_drop_from_hang.png");
+        }
+        if (t == 500) {
+            shot(mc, "foglurker_anims3_10_dropped.png");
+        }
+        if (t == 520) {
             mc.stop();
         }
     }

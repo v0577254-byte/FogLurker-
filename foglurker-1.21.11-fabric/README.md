@@ -13,6 +13,9 @@ opt-in voice snippets. Every command and config option works the same; see the m
   streaming behind it and reaches for the landing with its long arms, then takes the impact on buckling elbows. It
   climbs walls and pillars upright, hand over hand, knees splayed and tail hanging, looking up at you. The swipe that
   knocks you off your tower is one long arm thrown up over its head and across.
+- **It mauls, flees, falls and crawls along ceilings, animated.** It tears at you with its head and both arms when it
+  pins you, scuttles off low and fast when it flees, steps round to turn on the spot, flails when it falls, crawls
+  upside down along ceilings, and drops from a branch twisting to land on all fours.
 
 ## New in 2.7.0 (same as Forge 2.7.0)
 

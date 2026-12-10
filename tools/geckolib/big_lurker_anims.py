@@ -995,6 +995,230 @@ def swipe_up(t):
     return P
 
 
+# ------------------------------------------------------------------ pins, traversal and cover
+def ground_grip(P, n, s, arm, target, pole, heading=0.0, lift=0.0, hook=0.0):
+    """Solve the limb and fix the orientation of its contact patch during stance."""
+    yaw = G.ry(heading)
+
+    def contact_axis(i, direction):
+        level_limb(P, i, direction)
+        if heading:
+            P.set_world(i, yaw @ P.world_rot(i))
+
+    if arm:
+        plant_hand(P, n, s, target, pole=pole)
+        steady_chain(P, n, "arm", "forearm", "hand")
+        contact_axis(I("hand_" + n), [0, -0.10, -1])
+        for f in range(4):
+            finger = I("finger_%s%d" % (n, f))
+            tip = I("finger_%s%d_end" % (n, f))
+            spread = s * (1.45 - f) * 0.18
+            contact_axis(finger, [spread, -0.20 - 0.18 * hook, -1])
+            contact_axis(tip, [spread * 0.35, 0.85 + 0.70 * hook, -0.85 + 0.4 * hook])
+    else:
+        plant_foot(P, n, s, target, pole=pole)
+        steady_chain(P, n, "leg", "shin", "foot")
+        contact_axis(I("foot_" + n), [0, 0.08, -1])
+        for f in range(3):
+            contact_axis(I("toe_%s%d" % (n, f)), [s*(1-f)*0.20, 0.20 + lift*0.18, -1])
+
+
+def maul(t):
+    P = Pose()
+    first = env(t, 0.02, 0.19, 0.23, 0.40)
+    second = env(t, 0.48, 0.60, 0.67, 0.90)
+    bite_down = first + second
+    wrench = env(t, 0.16, 0.28, 0.30, 0.44) - env(t, 0.58, 0.72, 0.75, 0.94)
+    gape = 1 - 0.95 * bite_down
+    P.pos[I("pelvis")] = [0, 12.7, 24.5]
+    P.rot[I("pelvis")] = [0.07, 0.045*wrench, 0]
+    P.rot[I("belly")] = [0.13*bite_down, 0, 0.035*wrench]
+    P.rot[I("chest")] = [-0.28 + 0.10*bite_down, -0.04*wrench, 0]
+    P.aim_z(I("neck"), (0.25*wrench, -0.9 + 1.05*bite_down, -1))
+    P.aim_z(I("neck2"), (0.32*wrench, -0.32 + 0.43*bite_down, -1))
+    P.aim_z(I("head"), (0.55*wrench, -0.85 + 0.93*bite_down, -1), roll=0.18*wrench)
+    P.rot[I("upper_jaw")][0] -= 0.28*gape
+    P.rot[I("jaw")][0] += 0.72*gape - 0.38*bite_down
+    for n,s in SIDES:
+        ground_grip(P,n,s,True,(s*8,20.0,-29.5),(s,-0.75,-0.20),hook=0.40)
+        ground_grip(P,n,s,False,(s*14,22.0,36),(s,-0.80,-0.42))
+    tail_pose(P, 2*t+0.07*math.sin(TAU*t), sway=0.94, clearance=0.9)
+    P.turn(TAIL[-1], x=0.17)
+    return P
+
+
+def gait_phase(p, duty):
+    """Relative stance travel in cycles; the airborne return matches both contact velocities."""
+    p %= 1.0
+    if p < duty:
+        return p - duty/2, 0.0
+    u = (p-duty)/(1-duty)
+    return p - duty/2 - smooth(u), math.sin(math.pi*u)**2
+
+
+def stride_contacts(P, phase, distance, duty, offsets, bases, lift, pole_y, hook=0.0, turning=False):
+    for k,(n,s) in enumerate(SIDES):
+        for arm in (True, False):
+            step, up = gait_phase(phase + offsets[k + (0 if arm else 2)], duty)
+            x,y,z = bases[0 if arm else 1]
+            yaw = -math.radians(distance)*step if turning else 0.0
+            target = G.ry(yaw) @ [s*(x + 1.7*up), y-lift*up, z]
+            if not turning:
+                target[2] += distance*step
+            pole = (s, pole_y, 0.12 if arm else -0.52)
+            ground_grip(P,n,s,arm,target,pole,yaw,up,hook)
+
+
+def ceiling_crawl(t):
+    P = Pose()
+    wave = math.sin(TAU*t)
+    P.pos[I("pelvis")] = [0.45*wave, 17.4, 12]
+    P.rot[I("pelvis")] = [0.02, 0.04*wave, 0.025*wave]
+    P.rot[I("belly")] = [-0.04, -0.07*wave, 0]
+    P.rot[I("chest")] = [0.01, 0.04*wave, 0]
+    P.aim_z(I("neck"), (0.03*wave,-0.26,-1), roll=0.40)
+    P.aim_z(I("neck2"), (0,-0.12,-1), roll=0.70)
+    # Set the final skull orientation in model space so the upstream twists
+    # distribute the turn without adding another rotation to the face.
+    P.set_world(I("head"), G.ry(0.055*wave) @ G.rx(-0.02) @ G.rz(math.radians(160)))
+    P.rot[I("jaw")][0] -= 0.29
+    stride_contacts(P,t,16,0.68,(0,0.50,0.56,0.06),((14,19.8,-36),(10,22,32)),2.9,-0.25,hook=1)
+    for k,i in enumerate(TAIL):
+        a = 0.14 + 0.31*k
+        P.aim_back(i,(0.28*math.sin(TAU*t-0.47*k),-math.sin(a),math.cos(a)))
+    return P
+
+
+def fall(t):
+    P = flight_pose("gather")
+    a = TAU*t
+    P.rot[I("pelvis")] += [0.18*math.cos(a),0.17*math.sin(a),0.29*math.sin(a-0.4)]
+    P.rot[I("belly")][2] += 0.24*math.sin(a-0.8)
+    P.rot[I("chest")][1] += 0.33*math.sin(a+0.7)
+    P.aim_z(I("neck"), (0.32*math.sin(a),0.45,-1))
+    P.aim_z(I("neck2"), (0.40*math.sin(a-0.5),0.62,-1))
+    P.aim_z(I("head"), (0.48*math.sin(a-0.7),0.93,-1), roll=0.21*math.cos(a))
+    P.rot[I("jaw")][0] += 0.28 + 0.17*math.cos(2*a-0.4)
+    for k,(n,s) in enumerate(SIDES):
+        beat = a*(1+k) + k*1.8
+        grab = math.sin(beat + 0.50*math.sin(a+0.62))
+        kick = math.sin(a*(2-k) + 1.3*k + 0.36*math.cos(a))
+        P.rot[I("arm_"+n)] += [0.90*grab, 0.16*math.cos(beat), s*0.50*math.cos(beat)]
+        P.rot[I("forearm_"+n)][0] += 0.82*math.sin(beat-0.84)
+        P.rot[I("hand_"+n)][2] += s*0.36*math.sin(beat-1)
+        P.rot[I("leg_"+n)] += [0.65*kick,0,s*0.28*math.cos(a+k)]
+        P.rot[I("shin_"+n)][0] -= 0.90*kick
+        for f in range(4):
+            curl = 0.42*(1+math.sin(beat-0.85-f*0.18))
+            P.rot[I("finger_%s%d"%(n,f))][0] += curl
+            P.rot[I("finger_%s%d_end"%(n,f))][0] += 0.7*curl
+    for k,i in enumerate(TAIL):
+        angle = 1.05*math.sin(a-0.47*k)
+        P.aim_back(i,(math.sin(angle),0.29*math.cos(2*a-0.5*k),math.cos(angle)))
+    return P
+
+
+def peek(t, side):
+    base = idle(0)
+    if t <= 0:
+        return base
+    P = Pose()
+    P.pos[I("pelvis")] = [0, 9.0, 17.5]
+    P.rot[I("pelvis")] = [0,0,0]
+    P.rot[I("belly")] = [-0.04,-0.14*side,0]
+    P.rot[I("chest")] = [0.02,-0.27*side,0]
+    P.aim_z(I("neck"), (side*0.43,-0.30,-1))
+    P.aim_z(I("neck2"), (side*0.12,-0.24,-1))
+    P.aim_z(I("head"), (-0.05*side,-0.04,-1), roll=side*(0.39+0.16*smooth((t-0.80)/0.40)))
+    P.rot[I("jaw")][0] -= 0.21
+    for n,s in SIDES:
+        reaching = s == side
+        hand = (3.4*s,4.6,-21.5) if reaching else (s*16.94,20.8,-39.29)
+        ground_grip(P,n,s,True,hand,(s,-0.52,0.12))
+        if reaching:
+            level_limb(P,I("hand_"+n),(s*0.10,-0.95,-0.45))
+            for f in range(4):
+                finger = I("finger_%s%d"%(n,f))
+                level_limb(P,finger,(s*0.23,-0.25,-1))
+                level_limb(P,I("finger_%s%d_end"%(n,f)),(-s*0.63,0.32,-0.60))
+        ground_grip(P,n,s,False,(s*5.80,22.4,14.07),(s,-0.55,-0.50))
+    tail_pose(P,0,sway=0,clearance=0.65)
+    # The trunk-side hand moves after the neck clears the edge.
+    w = smooth(t/0.85)
+    blended = between(base,P,w)
+    n = "l" if side==1 else "r"
+    hand_w = smooth((t-0.13)/0.72)
+    for i,b in enumerate(BONES):
+        if b.name in ("arm_"+n,"forearm_"+n,"hand_"+n) or b.name.startswith("finger_"+n):
+            blended.rot[i] = base.rot[i] + hand_w*wrap(P.rot[i]-base.rot[i])
+    return blended
+
+
+def turn_in_place(t):
+    P = Pose()
+    a = TAU*t
+    P.pos[I("pelvis")][1] = 8.5 + 0.38*math.cos(2*a)
+    P.rot[I("pelvis")] = [0.03,0.055*math.sin(a-0.9),0.04*math.sin(a)]
+    P.rot[I("belly")][1] += 0.11*math.sin(a-0.4)
+    P.rot[I("chest")][1] += 0.16*math.sin(a)
+    P.rot[I("neck")][1] += 0.27 + 0.19*math.sin(a+0.65)
+    P.rot[I("neck2")][1] += 0.18 + 0.12*math.sin(a+0.78)
+    P.rot[I("head")][1] += 0.14+0.08*math.sin(a+0.90)
+    P.rot[I("jaw")][0] -= 0.18
+    stride_contacts(P,t,45,0.69,(0.04,0.55,0.66,0.19),((15,20,-38),(10,22,31)),4.6,-0.50,turning=True)
+    tail_pose(P,t,sway=0.28,curl=-0.26,clearance=0.65)
+    return P
+
+
+def flee(t):
+    P = Pose()
+    p = t/0.6
+    a = TAU*p
+    P.pos[I("pelvis")] = [0.62*math.sin(a),16.7+0.42*math.cos(2*a),12]
+    P.rot[I("pelvis")] = [0.03,0.11*math.sin(a),0.07*math.sin(a)]
+    P.rot[I("belly")] = [-0.08, -0.16*math.sin(a-0.25), 0]
+    P.rot[I("chest")] = [0.02,0.10*math.sin(a+0.3),-0.06*math.sin(a)]
+    P.aim_z(I("neck"),(-0.80,-0.32,-0.60))
+    P.aim_z(I("neck2"),(-0.93,-0.12,0.26))
+    P.aim_z(I("head"),(-0.58,0.02,0.86),roll=0.15+0.06*math.sin(a))
+    P.rot[I("jaw")][0] -= 0.29+0.035*math.cos(2*a)
+    stride_contacts(P,p,22,0.48,(0,0.49,0.55,0.04),((14,19.9,-37),(10,21.9,32)),3.1,-1.15)
+    for k,i in enumerate(TAIL):
+        P.aim_back(i,(0.23*math.sin(a-0.48*k),0.04+0.06*math.cos(a-0.34*k),1))
+    return P
+
+
+def drop_from_hang(t):
+    start = hang(0)
+    if t <= 0:
+        return start
+    if t >= 0.8:
+        return idle(0)
+    if t >= 0.44:
+        return jump_land((t-0.44)*0.5/0.36)
+    released = flight_pose("reach")
+    P = between(start,released,smooth((t-0.10)/0.34))
+    for n,s in SIDES:
+        for i,b in enumerate(BONES):
+            leg = b.name in ("leg_"+n,"shin_"+n,"foot_"+n) or b.name.startswith("toe_"+n)
+            arm = b.name in ("arm_"+n,"forearm_"+n,"hand_"+n) or b.name.startswith("finger_"+n)
+            if leg or arm:
+                w = smooth(t/0.34) if leg else smooth((t-0.22)/0.22)
+                P.rot[i] = start.rot[i] + w*wrap(released.rot[i]-start.rot[i])
+        if t < 0.34:
+            # The body swings underneath wrists that are still hooked to the branch.
+            pos = start.pivot_world(I("hand_"+n))
+            off = smooth((t-0.22)/0.12)
+            free = P.rot.copy()
+            saved = start.world_rot(I("hand_"+n))
+            plant_hand(P,n,s,pos,pole=(s,-1,0))
+            P.set_world(I("hand_"+n),saved)
+            for part in ("arm", "forearm", "hand"):
+                i = I(part+"_"+n)
+                P.rot[i] += off*wrap(free[i]-P.rot[i])
+    return P
+
+
 # ------------------------------------------------------------------ export
 def wrap(a):
     return (a + math.pi) % TAU - math.pi
@@ -1084,6 +1308,14 @@ ANIMS += [
     sample("jump_land", jump_land, 0.5, 40, False),
     sample("climb_up", climb_up, 1.0, 64, True, {"foglurker:cycle_distance": CLIMB_DISTANCE}),
     sample("swipe_up", swipe_up, 0.7, 56, False),
+    sample("maul", maul, 1.0, 60, True),
+    sample("ceiling_crawl", ceiling_crawl, 1.0, 60, True, {"foglurker:cycle_distance": 16}),
+    sample("fall", fall, 1.0, 60, True),
+    sample("peek_left", lambda t: peek(t, 1), 1.2, 72, False),
+    sample("peek_right", lambda t: peek(t, -1), 1.2, 72, False),
+    sample("turn_in_place", turn_in_place, 1.0, 60, True, {"foglurker:cycle_distance": 45}),
+    sample("flee", flee, 0.6, 48, True, {"foglurker:cycle_distance": 22}),
+    sample("drop_from_hang", drop_from_hang, 0.8, 64, False),
 ]
 
 
