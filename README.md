@@ -60,6 +60,10 @@ It moves with **GeckoLib animations**: idle, a slow stalk (one paw held in the a
 
 **You hear it move (2.5.0).** Its claws click and thud on every footfall of its walk (barely a sound when it stalks you, a heavy gallop when it sprints, booming steps when it walks at full height), its tail scrapes along behind it, it breathes slowly while it holds still (and goes silent in its dead-still moments), its jaw clacks and its bones crack with its twitches and when its head turns right over, it hisses the moment it notices you, its joints creak as it rises, it hits the ground dead with a thud, and the branch it hangs from creaks. These play on each player's own game in time with the animations, so you hear them even when it is behind you. See [Sounds: use your own](#sounds-use-your-own).
 
+**More ways it moves (2.7.0).** When you are high above it (on a roof, a tower, a hill) its neck rises and its skull tips right back to look up at you, jaw hanging open, and it eases back down when you come down. Walking, its tail drags and scrapes along the ground behind it; crouched and waiting to pounce, the tail sweeps slowly from side to side; the moment it notices you, or is hit, the tail lashes once. Alone and calm, now and then it tilts its head to one side and holds it there, or lowers its snout and sniffs along the ground. When it screams it rears up with its arms and fingers spread and both jaws gaping. It gets up off all fours hips first, the spine unfolding and the head coming up last. Under anything low (a roof two blocks up) it flattens its belly to the ground, splays its elbows and pulls itself along. And when it digs itself into the ground it does it with its claws, raking the dirt back with its hind feet kicking, then plunging its hands and face in as it sinks.
+
+**It leaps (2.7.0).** In its true form it can leap about five blocks up: when it is hunting you and you are on a ledge, a pillar or a roof within about seven blocks and it can see you, it crouches low for a moment (your only warning), then springs straight up past the edge and comes down just short of you. Now and then it crosses open ground the same way, in one high pounce. It needs room for the whole arc (it will not leap with a roof over it), leaps at most every 8 seconds, and takes no damage from its own landing. It never breaks blocks to do it.
+
 GeckoLib comes packed inside the mod's jar, so there is nothing extra to install; if you already have GeckoLib, the game uses the newer of the two. **If GeckoLib is missing or cannot be used** (or a resource pack removes its files), the creature is drawn with the built-in models from before, moving as before, and the log says so once. The old crawler's GeckoLib body is its old shape.
 
 ## The guide book
@@ -520,7 +524,7 @@ What it learns about play style (movement habits, recent chat lines, your dog's 
 (For Fabric 1.21.1 or 1.21.11, see the README in that version's folder.)
 
 1. Install **Minecraft Forge 1.20.1** (47.x).
-2. Put `FogLurker-2.6.0.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
+2. Put `FogLurker-2.7.0.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
 3. Optional, for voices: install **Simple Voice Chat** for Forge 1.20.1 on the server and every client.
 
 GeckoLib (which draws the creature) is inside the jar: you do not need to download it.
@@ -633,7 +637,7 @@ The number lives in `mod_version` in `gradle.properties`.
 Requires Java 17.
 
 ```bash
-./gradlew build               # -> build/libs/FogLurker-2.6.0.jar
+./gradlew build               # -> build/libs/FogLurker-2.7.0.jar
 ./gradlew runGameTestServer   # boots a real server and runs the in-game tests
 ```
 

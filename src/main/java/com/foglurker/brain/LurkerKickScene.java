@@ -465,7 +465,7 @@ final class LurkerKickScene {
         brain.meetingChase = true; // getting away from it earns the same 15 minutes of peace as the night meeting
         brain.attackCooldown = 30;
         t.displayClientMessage(Component.literal("RUN, FAST!!").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD), true);
-        brain.mob.playSound(ModSounds.SCREAM.get(), 2.5F, 0.45F);
+        brain.mob.scream(2.5F, 0.45F);
         ModNetwork.send(t, new ScarePacket(50));
     }
 }

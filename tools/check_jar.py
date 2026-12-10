@@ -146,7 +146,8 @@ def main():
         else:
             anims = json.loads(text(anim_dir + "big_lurker.animation.json")).get("animations", {})
             for want in ("idle", "stalk", "walk", "sprint", "crouch", "alert", "bite", "hurt", "death", "stand_idle",
-                         "stand_walk", "kick", "swipe", "hang", "lie"):
+                         "stand_walk", "kick", "swipe", "hang", "lie", "look_up", "tail_drag", "tail_wag",
+                         "tail_whip", "head_tilt", "sniff", "dig", "scream", "stand_up", "crawl_under"):
                 if "animation.big_lurker." + want not in anims:
                     problems.append(f"the big one has no {want} animation")
         for tex in ("big_lurker_geo.png", "big_lurker_geo_eyes.png"):

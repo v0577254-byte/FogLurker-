@@ -48,10 +48,12 @@ public class FogLurkerRenderer extends EntityRenderer<FogLurkerEntity> {
             // It digs itself into the ground: nose down into the earth, scrabbling, sinking out of sight (the
             // ground hides it as it goes under; the blocks themselves are never touched).
             pose.pushPose();
-            float bend = net.minecraft.util.Mth.clamp(flop / 0.2F, 0F, 1F);
+            // (the big one's GeckoLib body has its own digging animation: then it only sinks)
+            boolean animated = lurker.isBig() && disguise == Disguise.CRAWLER && !transforming && big.animatesDig();
+            float bend = animated ? 0F : net.minecraft.util.Mth.clamp(flop / 0.2F, 0F, 1F);
             float sink = net.minecraft.util.Mth.clamp((flop - 0.15F) / 0.85F, 0F, 1F);
             sink = sink * sink * (3 - 2 * sink);
-            float scrabble = net.minecraft.util.Mth.sin((lurker.tickCount + partialTick) * 2.4F) * 0.05F * (1F - sink);
+            float scrabble = net.minecraft.util.Mth.sin((lurker.tickCount + partialTick) * 2.4F) * 0.05F * (1F - sink) * (animated ? 0F : 1F);
             float bodyYaw = net.minecraft.util.Mth.rotLerp(partialTick, lurker.yBodyRotO, lurker.yBodyRot);
             pose.translate(0, -sink * 2.1F, 0); // (deep enough for all of it: its hitbox is already flat by now)
             pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-bodyYaw));

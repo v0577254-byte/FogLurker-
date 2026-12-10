@@ -4903,4 +4903,97 @@ public final class FogLurkerGameTests {
             }));
         });
     }
+
+    @GameTest(template = "empty", batch = "anims", timeoutTicks = 20)
+    public static void theBigOneHasItsNewerAnimationsAndTheOverlaysMoveOnlyTheirOwnBones(GameTestHelper h) {
+        logged(h, () -> {
+            // The head and tail animations are played on top of everything else, so each may only move its own bones;
+            // the digging and the scream last exactly as long as the creature digs and screams.
+            com.google.gson.JsonObject anims;
+            try (var in = FogLurkerGameTests.class.getResourceAsStream("/assets/foglurker/animations/big_lurker.animation.json")) {
+                check(in != null, "the big one's animation file should be in the mod");
+                anims = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8))
+                        .getAsJsonObject().getAsJsonObject("animations");
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+            java.util.List<String> tail = java.util.List.of("tail0", "tail1", "tail2", "tail3", "tail4", "tail5", "tail6");
+            java.util.Map<String, java.util.List<String>> overlays = java.util.Map.of(
+                    "look_up", java.util.List.of("neck", "neck2", "head", "jaw"),
+                    "head_tilt", java.util.List.of("neck2", "head", "jaw"),
+                    "sniff", java.util.List.of("neck", "neck2", "head", "jaw", "upper_jaw"),
+                    "tail_drag", tail, "tail_wag", tail, "tail_whip", tail);
+            for (var e : overlays.entrySet()) {
+                var a = anims.getAsJsonObject("animation.big_lurker." + e.getKey());
+                check(a != null, "the big one should have a " + e.getKey() + " animation");
+                for (String bone : a.getAsJsonObject("bones").keySet()) {
+                    check(e.getValue().contains(bone), e.getKey() + " should only move " + e.getValue() + ", moves " + bone);
+                }
+            }
+            for (String full : java.util.List.of("dig", "scream", "stand_up", "crawl_under")) {
+                var a = anims.getAsJsonObject("animation.big_lurker." + full);
+                check(a != null && a.getAsJsonObject("bones").size() > 30, "the big one should have a whole-body " + full + " animation");
+            }
+            float dig = anims.getAsJsonObject("animation.big_lurker.dig").get("animation_length").getAsFloat();
+            check(Math.abs(dig - FogLurkerEntity.FLOP_TICKS / 20F) < 1e-3F, "digging in lasts " + FogLurkerEntity.FLOP_TICKS + " ticks, its animation " + dig + " s");
+            float scream = anims.getAsJsonObject("animation.big_lurker.scream").get("animation_length").getAsFloat();
+            check(Math.abs(scream - FogLurkerEntity.SCREAM_TICKS / 20F) < 1e-3F, "a scream lasts " + FogLurkerEntity.SCREAM_TICKS + " ticks, its animation " + scream + " s");
+            var under = anims.getAsJsonObject("animation.big_lurker.crawl_under");
+            check(under.has("foglurker:cycle_distance") && under.get("foglurker:cycle_distance").getAsFloat() > 1F,
+                    "crawling under is played by how far it moves, so it needs its cycle distance");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", batch = "leap", timeoutTicks = 120)
+    public static void itLeapsAboutFiveBlocksUpOntoALedgeButNotUnderARoof(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 8);
+            ServerLevel level = h.getLevel();
+            var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+            // A ledge five blocks up, three blocks away; and a second creature with a roof two blocks over it.
+            for (int x = 2; x <= 4; x++) {
+                for (int z = 5; z <= 7; z++) {
+                    for (int y = 0; y < 5; y++) {
+                        level.setBlock(h.absolutePos(new net.minecraft.core.BlockPos(x, y, z)), stone, 2);
+                    }
+                }
+            }
+            for (int x = -6; x <= -4; x++) {
+                for (int z = 0; z <= 2; z++) {
+                    level.setBlock(h.absolutePos(new net.minecraft.core.BlockPos(x, 2, z)), stone, 2);
+                }
+            }
+            java.util.function.BiFunction<Double, Double, FogLurkerEntity> at = (rx, rz) -> {
+                FogLurkerEntity l = com.foglurker.registry.ModEntities.FOG_LURKER.get().create(level);
+                Vec3 p = h.absoluteVec(new Vec3(rx, 0, rz));
+                l.moveTo(p.x, p.y, p.z, 0F, 0F);
+                l.setNoAi(true);
+                l.setDisguise(Disguise.CRAWLER);
+                level.addFreshEntity(l);
+                return l;
+            };
+            FogLurkerEntity jumper = at.apply(3.5, 1.5);
+            FogLurkerEntity roofed = at.apply(-4.5, 1.5);
+            Vec3 ledge = h.absoluteVec(new Vec3(3.5, 5, 6.0));
+            double ground = jumper.getY();
+            h.runAfterDelay(5, () -> logged(h, () -> {
+                check(!roofed.leapAt(h.absoluteVec(new Vec3(-4.5, 0, 8.0))), "with a roof two blocks over it, it should not leap");
+                check(jumper.leapAt(ledge), "it should leap up onto a ledge five blocks up");
+                check(!jumper.leapAt(ledge), "it should not start a second leap while crouching for the first");
+                double[] top = {ground};
+                for (int i = 1; i <= 70; i++) {
+                    h.runAfterDelay(i, () -> top[0] = Math.max(top[0], jumper.getY()));
+                }
+                h.runAfterDelay(75, () -> logged(h, () -> {
+                    check(top[0] - ground >= 5.0, "it should get at least five blocks up, got " + (top[0] - ground));
+                    check(!jumper.isLeaping(), "it should have landed");
+                    check(Math.abs(jumper.getY() - ledge.y) < 0.1 && jumper.position().distanceTo(ledge) < 1.5,
+                            "it should land on the ledge, is at " + jumper.position() + " for " + ledge);
+                    check(jumper.getHealth() == jumper.getMaxHealth(), "it should take no damage from its own leap");
+                    h.succeed();
+                }));
+            }));
+        });
+    }
 }

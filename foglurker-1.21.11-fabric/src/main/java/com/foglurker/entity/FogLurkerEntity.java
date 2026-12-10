@@ -82,6 +82,16 @@ public class FogLurkerEntity extends PathfinderMob {
     /** Entity events: the big one kicks (its leg swings), and the one it kicked goes tumbling through the air. */
     public static final byte EVENT_KICK = 113;
     public static final byte EVENT_TUMBLE = 114;
+    public static final byte EVENT_SCREAM = 115;
+    public static final byte EVENT_LEAP = 116;
+    public static final byte EVENT_LAND = 117;
+    /** How long it crouches before it springs (it never leaps without warning), and how long it takes a landing. */
+    public static final int LEAP_WINDUP = 8;
+    public static final int LAND_TICKS = 10;
+    /** How high it can leap, in blocks (the top of its arc above where it springs from). */
+    public static final double LEAP_HEIGHT = 5.5;
+    /** How long it rears up and gapes when it screams (the big one's "scream" animation). */
+    public static final int SCREAM_TICKS = 30;
     /** How long the kick takes, and the tick of it the foot hits. */
     public static final int KICK_TICKS = 16;
     public static final int KICK_HIT = 5;
@@ -403,11 +413,20 @@ public class FogLurkerEntity extends PathfinderMob {
 
     private int clientKickStart = -1000;
     private int clientTumbleStart = -1000;
+    private int clientScreamStart = -1000;
+    private int clientLeapStart = -1000;
+    private int clientLandStart = -1000;
 
     @Override
     public void handleEntityEvent(byte id) {
         if (id == EVENT_KICK) {
             clientKickStart = this.tickCount;
+        } else if (id == EVENT_SCREAM) {
+            clientScreamStart = this.tickCount;
+        } else if (id == EVENT_LEAP) {
+            clientLeapStart = this.tickCount;
+        } else if (id == EVENT_LAND) {
+            clientLandStart = this.tickCount;
         } else if (id == EVENT_TUMBLE) {
             clientTumbleStart = this.tickCount;
             clientTumbleLand = -1;
@@ -419,6 +438,199 @@ public class FogLurkerEntity extends PathfinderMob {
     /** Server: it kicks (everyone close by sees its leg swing). */
     public void startKick() {
         this.level().broadcastEntityEvent(this, EVENT_KICK);
+    }
+
+    /** Server: it screams: the sound, and everyone close by sees it rear up and gape. */
+    public void scream(float volume, float pitch) {
+        this.playSound(ModSounds.SCREAM.get(), volume, pitch);
+        this.level().broadcastEntityEvent(this, EVENT_SCREAM);
+    }
+
+    /** Client: 0 to 1 through a scream, or -1 when it is not screaming. */
+    public float screamProgress(float partialTick) {
+        float t = (this.tickCount - clientScreamStart + partialTick) / SCREAM_TICKS;
+        return t >= 0F && t < 1F ? t : -1F;
+    }
+
+    // ------------------------------------------------------------------ leaping
+
+    private int leapWindup;
+    private int leapAir;
+    private boolean leaping;
+    @Nullable
+    private Vec3 leapTo;
+
+    /** In its true form, on the ground, doing nothing else: it could leap now. */
+    public boolean canLeap() {
+        return getDisguise() == Disguise.CRAWLER && !isLeaping() && this.onGround() && !this.isInWater() && !this.isPassenger()
+                && !isStanding() && !isUpright() && !isHanging() && !isLying() && !isFlopped() && !isDancing() && !isTransforming();
+    }
+
+    /** Crouching to spring, or in the air. */
+    public boolean isLeaping() {
+        return leapWindup > 0 || leaping;
+    }
+
+    /**
+     * Server: it leaps to {@code to}, up to {@link #LEAP_HEIGHT} blocks above it (a ledge, the top of your pillar, the roof
+     * you are on) or across to it, in one high arc. It crouches first ({@link #LEAP_WINDUP} ticks, so you see it coming).
+     * False, and nothing happens, when it cannot leap now or something is in the way of the arc.
+     */
+    public boolean leapAt(Vec3 to) {
+        if (!canLeap()) {
+            return false;
+        }
+        double rise = to.y - this.getY();
+        Vec3 flat = new Vec3(to.x - this.getX(), 0, to.z - this.getZ());
+        if (rise > LEAP_HEIGHT - 0.5 || rise < -6 || flat.length() > 12) {
+            return false;
+        }
+        // Room for the whole arc: straight up from here to the top, across at the top, and down onto the spot.
+        double apex = Math.max(rise + 1.2, Math.min(LEAP_HEIGHT, 2.5 + flat.length() * 0.3));
+        net.minecraft.world.phys.AABB box = this.getBoundingBox();
+        net.minecraft.world.phys.AABB top = box.move(0, apex, 0);
+        if (!this.level().noCollision(this, box.expandTowards(0, apex, 0))
+                || !this.level().noCollision(this, top.expandTowards(flat.x, 0, flat.z))
+                || !this.level().noCollision(this, box.move(flat.x, rise + 0.05, flat.z).expandTowards(0, apex - rise, 0))) {
+            return false;
+        }
+        leapTo = to;
+        leapWindup = LEAP_WINDUP;
+        this.getNavigation().stop();
+        this.setDeltaMovement(Vec3.ZERO);
+        this.level().broadcastEntityEvent(this, EVENT_LEAP);
+        this.playSound(ModSounds.BONE_CRACK.get(), 1.2F, 0.7F);
+        return true;
+    }
+
+    /** Server, each tick: the crouch, the spring, the flight and the landing. */
+    private void tickLeap() {
+        if (leapWindup > 0) {
+            Vec3 to = leapTo;
+            if (to == null || !this.isAlive() || isFlopped()) {
+                leapWindup = 0;
+                return;
+            }
+            float yaw = (float) (net.minecraft.util.Mth.atan2(to.z - this.getZ(), to.x - this.getX()) * (180F / Math.PI)) - 90F;
+            this.setYRot(yaw);
+            this.setYBodyRot(yaw);
+            this.setYHeadRot(yaw);
+            this.getNavigation().stop();
+            this.setDeltaMovement(0, this.getDeltaMovement().y, 0);
+            if (--leapWindup == 0) {
+                spring(to);
+            }
+            return;
+        }
+        if (!leaping) {
+            return;
+        }
+        leapAir++;
+        steer();
+        if (this.isNoAi()) {
+            // (a statue, e.g. in a test: nothing moves it, so the flight is played here the way any mob falls)
+            Vec3 v = this.getDeltaMovement();
+            this.move(net.minecraft.world.entity.MoverType.SELF, v);
+            this.setDeltaMovement(v.x * 0.91, (v.y - 0.08) * 0.98, v.z * 0.91);
+        }
+        if ((this.onGround() && leapAir > 2) || this.isInWater() || leapAir > 100 || !this.isAlive()) {
+            leaping = false;
+            this.level().broadcastEntityEvent(this, EVENT_LAND);
+            this.playSound(ModSounds.STEP_SPRINT.get(), 2.0F, 0.6F);
+            this.playSound(ModSounds.BONE_CRACK.get(), 1.0F, 0.9F);
+        }
+    }
+
+    /** Off the ground: straight at the spot, high enough to clear what is in the way and come down on it. */
+    private void spring(Vec3 to) {
+        double rise = to.y - this.getY();
+        Vec3 flat = new Vec3(to.x - this.getX(), 0, to.z - this.getZ());
+        double apex = Math.max(rise + 1.2, Math.min(LEAP_HEIGHT, 2.5 + flat.length() * 0.3));
+        // The speed up that reaches the top of the arc, and the ticks until it is back down at the spot's height
+        // (a mob in the air: each tick it moves, loses 0.08 of its speed up and 2% of it, and 9% of its speed across).
+        double lo = 0.3;
+        double hi = 1.6;
+        for (int i = 0; i < 24; i++) {
+            double mid = (lo + hi) / 2;
+            if (peak(mid) < apex) {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        leaping = true;
+        leapAir = 0;
+        this.setDeltaMovement(0, hi, 0);
+        steer();
+        this.playSound(ModSounds.ALERT.get(), 1.5F, 0.6F);
+    }
+
+    /**
+     * Its speed across for the next tick of the flight: barely any until it is up past the edge it leaps onto (so it
+     * does not slam into the side of it), then just enough to come down on the spot.
+     */
+    private void steer() {
+        Vec3 to = leapTo;
+        if (to == null) {
+            return;
+        }
+        Vec3 v = this.getDeltaMovement();
+        double dx = to.x - this.getX();
+        double dz = to.z - this.getZ();
+        double left = Math.sqrt(dx * dx + dz * dz);
+        double speed;
+        if (v.y > 0 && this.getY() < to.y + 0.6) {
+            speed = Math.min(left, 0.12);
+        } else {
+            int ticks = 0;
+            double y = this.getY() - to.y;
+            double vy = v.y;
+            while (ticks < 100 && (vy > 0 || y > 0)) {
+                y += vy;
+                vy = (vy - 0.08) * 0.98;
+                ticks++;
+            }
+            speed = Math.min(1.2, left / Math.max(1, ticks));
+        }
+        if (left < 1e-3) {
+            this.setDeltaMovement(0, v.y, 0);
+        } else {
+            this.setDeltaMovement(dx / left * speed, v.y, dz / left * speed);
+        }
+    }
+
+    /** How high a mob goes that leaves the ground at {@code vy} blocks a tick. */
+    private static double peak(double vy) {
+        double y = 0;
+        while (vy > 0) {
+            y += vy;
+            vy = (vy - 0.08) * 0.98;
+        }
+        return y;
+    }
+
+    /** Client: 0 to 1 through its crouch before a leap, or -1. */
+    public float leapCrouchProgress(float partialTick) {
+        float t = (this.tickCount - clientLeapStart + partialTick) / LEAP_WINDUP;
+        return t >= 0F && t < 1F ? t : -1F;
+    }
+
+    /** Client: seconds in the air since it sprang, or -1 when it is not mid-leap. */
+    public float leapAirSeconds(float partialTick) {
+        if (clientLandStart > clientLeapStart) {
+            return -1F;
+        }
+        float t = this.tickCount - clientLeapStart - LEAP_WINDUP + partialTick;
+        return t >= 0F && t < 110F ? t / 20F : -1F;
+    }
+
+    /** Client: 0 to 1 through taking the landing, or -1. */
+    public float leapLandProgress(float partialTick) {
+        if (clientLandStart < clientLeapStart) {
+            return -1F;
+        }
+        float t = (this.tickCount - clientLandStart + partialTick) / LAND_TICKS;
+        return t >= 0F && t < 1F ? t : -1F;
     }
 
     /** Server: kicked, it goes tumbling head over heels through the air until it lands. */
@@ -491,6 +703,7 @@ public class FogLurkerEntity extends PathfinderMob {
             clientUpright += net.minecraft.util.Mth.clamp((isUpright() ? 1F : 0F) - clientUpright, -0.1F, 0.1F);
             clientTicker.accept(this);
         } else {
+            tickLeap();
             updateClimbingState();
             if (isAttackForm() && this.getVehicle() instanceof net.minecraft.world.entity.vehicle.boat.AbstractBoat) {
                 this.stopRiding(); // seated in a boat while disguised, then it showed what it is: it climbs out

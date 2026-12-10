@@ -175,7 +175,7 @@ TAIL_LEN = [t[2] for t in G.TAIL]
 TAIL_HALF = [t[1] / 2 for t in G.TAIL]
 
 
-def tail_pose(P, wave_phase, sway=0.15, droop=0.9, hang=False, curl=0.0):
+def tail_pose(P, wave_phase, sway=0.15, droop=0.9, hang=False, curl=0.0, clearance=0.0):
     """Lays the tail from the hips: down to the ground and along it behind (dragging), swinging in a wave that runs
     down it from the root to the tip. Hanging, it hangs (toward the model's -y, the world's down once it is flipped)."""
     n = len(TAIL)
@@ -184,7 +184,7 @@ def tail_pose(P, wave_phase, sway=0.15, droop=0.9, hang=False, curl=0.0):
         f = (k + 1) / n
         side = sway * math.sin(TAU * wave_phase - k * 0.9) * (0.3 + f) + curl * f
         spec.append((-droop if hang else droop, side))
-    dirs = G.drape(P.pivot_world(TAIL[0]), spec, TAIL_LEN, TAIL_HALF, -1e9 if hang else GROUND)
+    dirs = G.drape(P.pivot_world(TAIL[0]), spec, TAIL_LEN, TAIL_HALF, -1e9 if hang else GROUND - clearance)
     for i, d in zip(TAIL, dirs):
         P.aim_back(i, d)
 
@@ -510,6 +510,235 @@ def lie(t):
     return P
 
 
+# ------------------------------------------------------------------ tracking and threat displays
+def look_up(t):
+    P = Pose()
+    P.rot[I("neck")][0] -= 0.53 * smooth(t / 0.85)
+    P.rot[I("neck2")][0] -= 0.37 * smooth((t - 0.17) / 0.85)
+    tip = smooth((t - 0.40) / 0.80)
+    P.rot[I("head")][0] -= 0.46 * tip + 0.075 * env(t, 0.80, 1.08, 1.10, 1.43)
+    P.rot[I("head")][2] += 0.07 * tip
+    P.rot[I("jaw")][0] += 0.28 * smooth((t - 0.84) / 0.64)
+    return P
+
+
+def tail_drag(t):
+    P = Pose()
+    phase = t / 2.0
+    tail_pose(P, phase + 0.045 * math.sin(TAU * phase), sway=0.36)
+    # Two distinct snags in the repeat, first a scrape and then a shorter hop.
+    flick = 0.23 * env(t, 0.32, 0.47, 0.48, 0.72) + 0.39 * env(t, 1.46, 1.56, 1.58, 1.80)
+    P.turn(TAIL[-2], x=0.32 * flick)
+    P.turn(TAIL[-1], x=0.13 + flick)
+    return P
+
+
+def tail_wag(t):
+    P = Pose()
+    phase = TAU * t / 2.4
+    spec = []
+    for k in range(len(TAIL)):
+        wave = math.sin(phase - 0.48 * k)
+        side = (0.72 + 0.10 * k) * wave
+        lift = math.sin(math.pi * k / 6) * (0.60 + 0.25 * wave)
+        spec.append((0.95 - lift, side))
+    dirs = G.drape(P.pivot_world(TAIL[0]), spec, TAIL_LEN, TAIL_HALF, GROUND)
+    for i, d in zip(TAIL, dirs):
+        P.aim_back(i, d)
+    P.turn(TAIL[-1], x=0.25, y=0.48 * math.sin(phase - 2.9) ** 3)
+    return P
+
+
+def tail_whip(t):
+    P = Pose()
+    for k, i in enumerate(TAIL):
+        u = t - 0.020 * k
+        preload = env(u, 0, 0.085, 0.09, 0.19)
+        lash = env(u, 0.09, 0.205, 0.218, 0.36)
+        rebound = env(u, 0.245, 0.35, 0.36, 0.48)
+        P.turn(i, y=(0.80 + 0.09 * k) * (-0.17 * preload + 0.46 * lash - 0.22 * rebound),
+               x=0.045 * lash)
+    return P
+
+
+def head_tilt(t):
+    P = Pose()
+    P.rot[I("neck2")][2] += 0.33 * smooth(t / 1.12)
+    lean = smooth((t - 0.12) / 1.18)
+    P.rot[I("head")][2] += 0.72 * lean + 0.085 * env(t, 1.65, 1.72, 1.73, 1.84)
+    P.rot[I("jaw")][0] += 0.12 * smooth((t - 0.70) / 0.75)
+    return P
+
+
+def sniff(t):
+    P = Pose()
+    phase = TAU * t / 1.6
+    sweep = math.sin(phase)
+    intake = ((1 + math.cos(4 * phase + 0.55 * math.sin(phase))) / 2) ** 3
+    P.rot[I("neck")] += [0.83, 0.20 * sweep, 0]
+    P.rot[I("neck2")] += [0.09, 0.13 * math.sin(phase - 0.28), 0]
+    P.rot[I("head")] += [-0.38 - 0.07 * intake, 0.09 * sweep, 0.04 * sweep]
+    P.rot[I("jaw")][0] -= 0.28 + 0.07 * intake
+    P.rot[I("upper_jaw")][0] -= 0.055 * intake
+    return P
+
+
+def level_limb(P, i, direction):
+    """Keep the palm or sole level across its width as the elbow or knee turns."""
+    axis = np.asarray(direction, dtype=float)
+    axis /= np.linalg.norm(axis)
+    lateral = np.array([1., 0., 0.]) - axis[0] * axis
+    lateral /= np.linalg.norm(lateral)
+    P.set_world(i, np.column_stack((lateral, axis, np.cross(lateral, axis))))
+
+
+def steady_chain(P, n, upper, lower, end):
+    # IK gives the joint locations. Preserve them while removing axial roll
+    # near a fully folded joint, where the aim solver has no preferred twist.
+    joints = [I(part + "_" + n) for part in (upper, lower, end)]
+    directions = [P.world_rot(i)[:, 1] for i in joints]
+    for i, d in zip(joints, directions):
+        level_limb(P, i, d)
+
+
+def flat_toes(P, n, s, pitch):
+    for k in range(3):
+        P.aim_y(I("toe_%s%d" % (n, k)), (s * (1 - k) * 0.29, pitch, -1))
+
+
+def dig(t):
+    P = Pose()
+    dive = smooth(t / 0.23)
+    finish = smooth((t - 1.68) / 0.32)
+    work = env(t, 0, 0.16, 1.63, 1.91)
+    phase = TAU * (2.90 * t + 0.085 * math.sin(5.5 * t))
+    P.pos[I("pelvis")][1] -= 2.9 * dive
+    P.rot[I("pelvis")][0] += 0.24 * dive
+    P.rot[I("belly")][0] += 0.16 * dive
+    P.rot[I("chest")][2] += 0.09 * math.sin(phase) * work
+    P.rot[I("neck")][0] += 0.16 * dive
+    P.rot[I("head")][0] -= 0.15 * dive - 0.07 * finish
+    P.rot[I("jaw")][0] -= 0.42 * dive
+    for k, (n, s) in enumerate(SIDES):
+        a = phase + k * math.pi
+        pull = math.sin(a) * work
+        recovery = (1 - math.cos(a)) / 2
+        wrist = [s * (14 + 2 * pull - 4 * finish), 18 - 6 * recovery * work + 3 * finish,
+                 -40 + 10 * pull - 9 * finish]
+        plant_hand(P, n, s, wrist, pole=(s, -0.5, 0.15))
+        steady_chain(P, n, "arm", "forearm", "hand")
+        level_limb(P, I("hand_" + n), (s * 0.09, 0.10, -1))
+        for f in range(4):
+            finger = I("finger_%s%d" % (n, f))
+            P.rot[finger][0] -= 0.24
+            P.rot[I("finger_%s%d_end" % (n, f))][0] += 0.38 * work * (1 - recovery)
+        kick = ((1 + math.sin(a - 0.55)) / 2) ** 2 * work
+        plant_foot(P, n, s, (s * 9, 21.8 - 4 * kick, 14 + 9 * kick), lift=0.10 * kick)
+        steady_chain(P, n, "leg", "shin", "foot")
+        flat_toes(P, n, s, 0.05 + 0.20 * kick)
+    tail_pose(P, 1.6 * t, sway=0.16 + 0.80 * work, droop=0.82, clearance=0.55)
+    P.turn(TAIL[-1], x=0.17)
+    return P
+
+
+def scream(t):
+    P = idle(0)
+    rear = env(t, 0, 0.37, 0.89, 1.48)
+    cry = env(t, 0.15, 0.44, 0.95, 1.30)
+    thrust = env(t, 0.48, 0.65, 0.90, 1.28)
+    shake = math.sin(TAU * 7 * t) * env(t, 0.38, 0.53, 0.86, 1.10)
+    P.pos[I("pelvis")][1] -= 2.2 * rear
+    P.rot[I("pelvis")][0] -= 0.33 * rear
+    P.rot[I("belly")][0] -= 0.29 * rear
+    P.rot[I("chest")] += [-0.24 * rear, 0, 0.055 * shake]
+    P.rot[I("neck")][0] += -0.35 * rear + 0.60 * thrust
+    P.rot[I("head")] += [-0.26 * rear + 0.54 * thrust, 0.04 * shake, 0]
+    P.rot[I("jaw")][0] += 1.04 * cry
+    P.rot[I("upper_jaw")][0] -= 0.38 * cry
+    for n, s in SIDES:
+        wrist = WRIST[n] + np.array([s * 19, -36, 9]) * rear
+        plant_hand(P, n, s, wrist, curl=-0.35 * rear)
+        for f in range(4):
+            P.rot[I("finger_%s%d" % (n, f))][2] += s * (1.5 - f) * 0.15 * cry
+        plant_foot(P, n, s, ANKLE[n] - [0, 0.6, 0])
+        flat_toes(P, n, s, 0.05)
+    tail_pose(P, t / 1.5, sway=0.10 + 0.30 * rear)
+    return P
+
+
+def stand_up(t):
+    start, end = idle(0), stand_idle(0)
+    if t <= 0:
+        return start
+    if t >= 1.6:
+        return end
+    P = Pose()
+    # Local joints unfold in sequence. Counter-pitch keeps the skull drooped
+    # while the shoulders rise underneath it.
+    windows = {"pelvis": (0.00, 1.24), "belly": (0.18, 1.27), "chest": (0.34, 1.38),
+               "neck": (0.52, 1.44), "neck2": (0.73, 1.50), "head": (0.91, 1.60)}
+    for i, bone in enumerate(BONES):
+        a, b = windows.get(bone.name, (0.04, 1.52))
+        w = smooth((t - a) / (b - a))
+        P.pos[i] = start.pos[i] + w * (end.pos[i] - start.pos[i])
+        P.rot[i] = start.rot[i] + w * wrap(end.rot[i] - start.rot[i])
+    P.rot[I("neck")][0] += 0.37 * env(t, 0.08, 0.62, 0.78, 1.45)
+    # Release the wrists as the shoulders pass above them. Blend towards
+    # their final hanging offsets in world space, keeping the elbows loose.
+    w = smooth((t - 0.12) / 1.32)
+    for n, s in SIDES:
+        upper, lower = I("arm_" + n), I("forearm_" + n)
+        for joint in (upper, lower):
+            down = end.world_rot(joint)[:, 1]
+            direction = (1 - w) * start.world_rot(joint)[:, 1] + w * down
+            P.aim_y(joint, direction)
+    tail_pose(P, 0, sway=0.10 - 0.04 * w, droop=0.9 + 4.1 * w)
+    return P
+
+
+UNDER_STRIDE, UNDER_DUTY = 10.0, 0.65
+
+
+def crawl_under(t):
+    P = Pose()
+    phase = t / 1.2
+    wave = math.sin(TAU * phase)
+    P.pos[I("pelvis")][1] = 17.6 + 0.17 * math.cos(2 * TAU * phase)
+    P.rot[I("pelvis")] = [0.01, 0.04 * wave, 0.02 * wave]
+    P.rot[I("belly")] = [0.045, -0.06 * wave, 0]
+    P.rot[I("chest")] = [-0.08, 0.04 * wave, 0]
+    P.aim_z(I("neck"), (0.06 * wave, 0.02, -1))
+    P.aim_z(I("neck2"), (0, 0.08, -1))
+    P.aim_z(I("head"), (0, -0.05, -1), roll=0.07)
+    P.rot[I("jaw")][0] -= 0.39
+    for k, (n, s) in enumerate(SIDES):
+        for arm in (True, False):
+            p = (phase + 0.5 * k + (0 if arm else 0.53)) % 1
+            if p < UNDER_DUTY:
+                dz = UNDER_STRIDE * (p / UNDER_DUTY - 0.5)
+                up = 0
+            else:
+                u = (p - UNDER_DUTY) / (1 - UNDER_DUTY)
+                # Match stance velocity at toe-off and at the next contact.
+                dz = UNDER_STRIDE * (0.5 - smooth(u) + (u - smooth(u)) * (1 - UNDER_DUTY) / UNDER_DUTY)
+                up = math.sin(math.pi * u) ** 2
+            if arm:
+                plant_hand(P, n, s, (s * (17 + up), 20.8 - 1.8 * up, -39 + dz),
+                           pole=(s, -0.12, 0.1))
+                steady_chain(P, n, "arm", "forearm", "hand")
+                level_limb(P, I("hand_" + n), (s * 0.1, -0.12, -1))
+                for f in range(4):
+                    P.rot[I("finger_%s%d_end" % (n, f))][0] -= 0.50 - 0.20 * up
+            else:
+                plant_foot(P, n, s, (s * 10, 21.8 - 2 * up, 33 + dz),
+                           pole=(s, -0.06, -0.25))
+                steady_chain(P, n, "leg", "shin", "foot")
+                flat_toes(P, n, s, 0.06 + 0.16 * up)
+    tail_pose(P, phase, sway=0.18, clearance=0.38)
+    P.turn(TAIL[-1], x=0.13)
+    return P
+
+
 # ------------------------------------------------------------------ export
 def wrap(a):
     return (a + math.pi) % TAU - math.pi
@@ -571,6 +800,17 @@ ANIMS = [
     sample("kick", lambda t: kick(t), 1.0, 24, False),
     sample("hang", hang, 4.0, 16, True),
     sample("lie", lie, 4.0, 12, True),
+    sample("look_up", look_up, 1.5, 45, False),
+    sample("tail_drag", tail_drag, 2.0, 60, True),
+    sample("tail_wag", tail_wag, 2.4, 72, True),
+    sample("tail_whip", tail_whip, 0.6, 30, False),
+    sample("head_tilt", head_tilt, 2.0, 60, False),
+    sample("sniff", sniff, 1.6, 64, True),
+    sample("dig", dig, 2.0, 96, False),
+    sample("scream", scream, 1.5, 72, False),
+    sample("stand_up", stand_up, 1.6, 64, False),
+    sample("crawl_under", crawl_under, 1.2, 48, True,
+           {"foglurker:cycle_distance": cycle_distance(UNDER_STRIDE, UNDER_DUTY)}),
 ]
 
 

@@ -31,6 +31,8 @@ public class FogLurkerRenderer extends EntityRenderer<FogLurkerEntity, FogLurker
         float jitterX;
         float jitterZ;
         float flop;
+        /** The big one's GeckoLib body has its own digging animation: then it only sinks. */
+        boolean animatedDig;
         float bodyYaw;
         float age;
         /** A copied player's offset (lower when crouching), kept through the flicker so the body doesn't jump. */
@@ -69,6 +71,7 @@ public class FogLurkerRenderer extends EntityRenderer<FogLurkerEntity, FogLurker
             state.jitterZ = 0F;
         }
         state.flop = lurker.flopProgress(partialTick);
+        state.animatedDig = lurker.isBig() && disguise == Disguise.CRAWLER && !state.transforming && big.animatesDig();
         state.bodyYaw = net.minecraft.util.Mth.rotLerp(partialTick, lurker.yBodyRotO, lurker.yBodyRot);
         state.age = lurker.tickCount + partialTick;
         state.disguise = null;
@@ -124,10 +127,10 @@ public class FogLurkerRenderer extends EntityRenderer<FogLurkerEntity, FogLurker
         if (state.flop > 0F) {
             // It digs itself into the ground: nose down into the earth, scrabbling, sinking out of sight (the
             // ground hides it as it goes under; the blocks themselves are never touched).
-            float bend = net.minecraft.util.Mth.clamp(state.flop / 0.2F, 0F, 1F);
+            float bend = state.animatedDig ? 0F : net.minecraft.util.Mth.clamp(state.flop / 0.2F, 0F, 1F);
             float sink = net.minecraft.util.Mth.clamp((state.flop - 0.15F) / 0.85F, 0F, 1F);
             sink = sink * sink * (3 - 2 * sink);
-            float scrabble = net.minecraft.util.Mth.sin(state.age * 2.4F) * 0.05F * (1F - sink);
+            float scrabble = net.minecraft.util.Mth.sin(state.age * 2.4F) * 0.05F * (1F - sink) * (state.animatedDig ? 0F : 1F);
             pose.translate(0, -sink * 2.1F, 0); // (deep enough for all of it: its hitbox is already flat by now)
             pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-state.bodyYaw));
             pose.translate(scrabble, 0, 0);

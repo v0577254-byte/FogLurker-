@@ -135,7 +135,7 @@ final class LurkerTowerScene {
         if (seen || brain.phaseAge >= LurkerBrain.UPRIGHT_TICKS) {
             brain.mob.setUpright(false);
             if (brain.enc.willAttack() && brain.canAttack(t)) {
-                brain.mob.playSound(ModSounds.SCREAM.get(), 2.0F, 0.7F);
+                brain.mob.scream(2.0F, 0.7F);
                 ModNetwork.send(t, new ScarePacket(seen ? 30 : 20));
                 huntNow();
             } else {

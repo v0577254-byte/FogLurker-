@@ -53,6 +53,20 @@ public class BigLurkerRenderer extends LivingEntityRenderer<FogLurkerEntity, Cra
         }), camera);
     }
 
+    /** True when its body animates digging itself in (the GeckoLib body): then it is not bent over as a whole. */
+    public boolean animatesDig() {
+        return body.ready() && rig.load(body.generation());
+    }
+
+    /** Something solid just over its back (two blocks up): it flattens itself and crawls under. */
+    static boolean lowCeiling(FogLurkerEntity e) {
+        if (e.isHanging() || e.isStanding() || e.isUpright() || e.clingAngle(1F) > 5F) {
+            return false; // (under a branch, risen, or on a wall or ceiling: not crawling under anything)
+        }
+        net.minecraft.core.BlockPos above = net.minecraft.core.BlockPos.containing(e.getX(), e.getY() + 2.05, e.getZ());
+        return !e.level().getBlockState(above).getCollisionShape(e.level(), above).isEmpty();
+    }
+
     @Override
     public CrawlerRenderState createRenderState() {
         return new CrawlerRenderState();
@@ -93,6 +107,12 @@ public class BigLurkerRenderer extends LivingEntityRenderer<FogLurkerEntity, Cra
             in.stand = state.stand;
             in.upright = state.upright;
             in.kick = state.kick;
+            in.dig = lurker.isFlopped() ? lurker.flopProgress(partialTick) : -1F;
+            in.scream = lurker.screamProgress(partialTick);
+            in.lowCeiling = lowCeiling(lurker);
+            in.leapCrouch = lurker.leapCrouchProgress(partialTick);
+            in.leapAir = lurker.leapAirSeconds(partialTick);
+            in.leapLand = lurker.leapLandProgress(partialTick);
             in.dancing = state.dancing;
             in.danceTime = state.danceTime;
             in.aggressive = state.aggressive;

@@ -192,6 +192,8 @@ public final class LurkerBrain {
     private final LurkerDigging digging;
     private double bestAttackDist = Double.MAX_VALUE;
     private int attackStall;
+    /** When it may leap again. */
+    private int nextLeapAt;
 
     // stuck detection while closing in
     private double bestApproach = Double.MAX_VALUE;
@@ -875,7 +877,7 @@ public final class LurkerBrain {
     private void dropOn(ServerPlayer t) {
         hangSpot = null;
         mob.setHanging(false);
-        mob.playSound(ModSounds.SCREAM.get(), 2.0F, 0.8F);
+        mob.scream(2.0F, 0.8F);
         ModNetwork.send(t, new ScarePacket(30));
         if (enc.willAttack() && canAttack(t)) {
             huntNow();
@@ -954,7 +956,7 @@ public final class LurkerBrain {
         stare(t);
         if (dist < 5) {
             if (enc.willAttack() && canAttack(t) && canRevealNow(t)) {
-                mob.playSound(ModSounds.SCREAM.get(), 2.0F, 1.0F);
+                mob.scream(2.0F, 1.0F);
                 ModNetwork.send(t, new ScarePacket(50));
                 huntNow();
             } else {
@@ -1301,7 +1303,7 @@ public final class LurkerBrain {
             mob.setDisguise(Disguise.CRAWLER);
             mob.clearEquipment();
             mob.setAggressive(true);
-            mob.playSound(ModSounds.SCREAM.get(), 2.0F, 1.0F);
+            mob.scream(2.0F, 1.0F);
             setPhase(canAttack(t) ? Phase.ATTACK : Phase.FLEE);
         }
     }
@@ -1383,12 +1385,14 @@ public final class LurkerBrain {
             }
         } else {
             targetWaterTicks = 0;
-            chase(t, chase);
-            dig(t);
+            if (!mob.isLeaping() && !leap(t)) {
+                chase(t, chase);
+                dig(t);
+            }
         }
         if (warded || targetInWater) {
             if (targetWaterTicks % 100 == 20) {
-                mob.playSound(ModSounds.SCREAM.get(), 1.5F, 0.7F);
+                mob.scream(1.5F, 0.7F);
             }
             if (targetWaterTicks > 20 * 20) {
                 tower.noteEscape(t);
@@ -1406,7 +1410,7 @@ public final class LurkerBrain {
         boolean windingUp = !warned && difficulty() == LurkerDifficulty.DEATHWISH
                 && (phaseAge < DEATHWISH_WINDUP || age < tower.windupUntil);
         if (!warned && difficulty() == LurkerDifficulty.DEATHWISH && (phaseAge == 1 || age == tower.windupUntil - DEATHWISH_WINDUP + 1)) {
-            mob.playSound(ModSounds.SCREAM.get(), 2.0F, 0.55F);
+            mob.scream(2.0F, 0.55F);
         }
         // Claws still reach you from the shore if you only waded in.
         double reach = mob.isBig() ? 2.7 : 2.3; // (the big one's jaw is longer)
@@ -1477,6 +1481,34 @@ public final class LurkerBrain {
         if ((directChase || mob.getNavigation().isDone()) && !SpotFinder.stepEntersWaterBody(level(), mob, t.position())) {
             mob.getMoveControl().setWantedPosition(t.getX(), t.getY(), t.getZ(), speed);
         }
+    }
+
+    /**
+     * In its true form it can leap about five blocks up: onto the ledge, pillar or roof you are on (when you are
+     * close enough and it can see you), and now and then in one high pounce across open ground. Every 8 s at most.
+     * True while it is crouching or in the air (then it does not walk or dig).
+     */
+    private boolean leap(ServerPlayer t) {
+        if (age < nextLeapAt || !mob.canLeap() || age % 5 != 0) {
+            return false;
+        }
+        double rise = t.getY() - mob.getY();
+        Vec3 flat = new Vec3(t.getX() - mob.getX(), 0, t.getZ() - mob.getZ());
+        double across = flat.length();
+        boolean up = rise >= 1.8 && rise <= FogLurkerEntity.LEAP_HEIGHT - 0.6 && across >= 1.0 && across <= 7.0;
+        boolean pounce = Math.abs(rise) < 1.5 && across >= 6.0 && across <= 10.0 && mob.getRandom().nextFloat() < 0.06F;
+        if ((!up && !pounce) || !mob.hasLineOfSight(t)) {
+            return false;
+        }
+        // It comes down just short of you (then the bite), not on top of you.
+        Vec3 dir = across < 1e-3 ? Vec3.ZERO : flat.scale(1.0 / across);
+        Vec3 to = t.position().subtract(dir.scale(Math.min(1.2, across * 0.5)));
+        if (mob.leapAt(to)) {
+            nextLeapAt = age + 20 * 8;
+            return true;
+        }
+        nextLeapAt = age + 20; // (something in the way of the arc: it looks again in a second)
+        return false;
     }
 
     /** It climbs a column of poured water only while it is attacking someone above it. */
@@ -1583,7 +1615,7 @@ public final class LurkerBrain {
             tower.meetingSay("RUN!");
             meetingChase = true; // from here on, getting away (outrunning it, a bell, a scare burst) earns the peace
             t.displayClientMessage(Component.literal("RUN!").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD), true);
-            mob.playSound(ModSounds.SCREAM.get(), 2.0F, 0.6F);
+            mob.scream(2.0F, 0.6F);
             ModNetwork.send(t, new ScarePacket(60));
         } else if (phaseAge >= MEETING_CHASE) {
             huntNow(); // 5 seconds are up
@@ -1781,7 +1813,7 @@ public final class LurkerBrain {
             revealOnContact();
         } else {
             // Its skin slips for a moment, then it runs.
-            mob.playSound(ModSounds.SCREAM.get(), 2.0F, 1.0F);
+            mob.scream(2.0F, 1.0F);
             mob.setDisguise(Disguise.CRAWLER);
             mob.clearEquipment();
             Puppets.dismiss(level(), mob); // its skin slipped: the rest of the patrol was never real
@@ -1873,7 +1905,11 @@ public final class LurkerBrain {
                 40, mob.getBbWidth() / 2, h / 2, mob.getBbWidth() / 2, 0.02);
         level.sendParticles(ParticleTypes.SQUID_INK, mob.getX(), mob.getY() + h / 2, mob.getZ(),
                 12, mob.getBbWidth() / 2, h / 2, mob.getBbWidth() / 2, 0.01);
-        mob.playSound(screaming ? ModSounds.SCREAM.get() : ModSounds.VANISH.get(), 1.5F, 0.8F);
+        if (screaming) {
+            mob.scream(1.5F, 0.8F);
+        } else {
+            mob.playSound(ModSounds.VANISH.get(), 1.5F, 0.8F);
+        }
         VoiceBridge.stop(mob);
         digging.removeCracks();
         if (fakeMine != null) {
@@ -1996,7 +2032,7 @@ public final class LurkerBrain {
             meetingChase = false; // it never chased: driving it off now is no escape (the big one answers for itself)
         }
         if (flee) {
-            mob.playSound(ModSounds.SCREAM.get(), 2.0F, 1.5F);
+            mob.scream(2.0F, 1.5F);
             if (phase == Phase.TRANSFORM) {
                 mob.setFlag(FogLurkerEntity.FLAG_TRANSFORMING | FogLurkerEntity.FLAG_ANGRY | FogLurkerEntity.FLAG_SITTING, false);
                 mob.setDisguise(Disguise.CRAWLER);
@@ -2033,14 +2069,14 @@ public final class LurkerBrain {
         }
         if (kick.waitingForTheKick()) {
             meetingChase = false; // it never chased: no escape, no 15 minutes (the big one answers the bell for itself)
-            mob.playSound(ModSounds.SCREAM.get(), 2.0F, 1.3F);
+            mob.scream(2.0F, 1.3F);
             setPhase(Phase.FLEE);
             return;
         }
         if (phase == Phase.ATTACK || phase == Phase.TRANSFORM || meetingChase) { // (a bell in the RUN! head start too)
             tower.noteEscape(target());
         }
-        mob.playSound(ModSounds.SCREAM.get(), 2.0F, 1.3F);
+        mob.scream(2.0F, 1.3F);
         if (phase == Phase.TRANSFORM) {
             mob.setFlag(FogLurkerEntity.FLAG_TRANSFORMING | FogLurkerEntity.FLAG_ANGRY | FogLurkerEntity.FLAG_SITTING, false);
             mob.setDisguise(Disguise.CRAWLER);

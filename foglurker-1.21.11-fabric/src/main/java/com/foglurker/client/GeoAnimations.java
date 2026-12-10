@@ -70,6 +70,16 @@ public final class GeoAnimations {
             }
         }
 
+        /** Whether this animation moves the bone's rotation (an overlay leaves the bones it does not key alone). */
+        public boolean keysRotation(int bone) {
+            return rotTimes[bone] != null;
+        }
+
+        /** Whether this animation moves the bone's position. */
+        public boolean keysPosition(int bone) {
+            return posTimes[bone] != null;
+        }
+
         private static void add(float[] times, float[] values, float t, boolean smooth, float w, float[] out, int at) {
             int n = times.length;
             if (n == 1 || t <= times[0]) {

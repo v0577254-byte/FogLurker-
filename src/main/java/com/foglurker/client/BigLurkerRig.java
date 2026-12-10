@@ -18,7 +18,9 @@ import java.util.List;
  *
  * <p>The poses are GeckoLib animations (assets/foglurker/animations/big_lurker.animation.json, made by
  * tools/geckolib/big_lurker_anims.py): idle, stalk, walk, sprint, crouch, alert, bite, hurt, death, swipe, and for its
- * risen shapes stand_idle, stand_walk, kick, hang and lie. Every frame this blends them by what the creature is doing
+ * risen shapes stand_idle, stand_walk, kick, hang and lie; and over those: look_up, head_tilt and sniff (only the neck and
+ * head), tail_drag, tail_wag and tail_whip (only the tail), the whole-body dig, scream, stand_up and crawl_under, and its
+ * leap: jump_start, jump_air and jump_land (when the file has them; until then the crouch and a sprint stride). Every frame this blends them by what the creature is doing
  * and how fast it really moves, and adds what keyframes cannot know: where it is looking, how it leans into a turn, and
  * the small wrong movements (a head that twitches, a jaw that shifts, fingers that tremble, a dead stillness and then a
  * sudden start).
@@ -125,6 +127,12 @@ public final class BigLurkerRig {
         public float stand;          // risen to full height, 0 to 1
         public float upright;        // risen at its normal size, 0 to 1
         public float kick = -1F;     // 0 to 1 through a kick, or -1
+        public float dig = -1F;      // 0 to 1 through digging itself into the ground, or -1
+        public float scream = -1F;   // 0 to 1 through a scream, or -1
+        public boolean lowCeiling;   // something solid just over its back
+        public float leapCrouch = -1F; // 0 to 1 through crouching to leap, or -1
+        public float leapAir = -1F;    // seconds in the air mid-leap, or -1
+        public float leapLand = -1F;   // 0 to 1 through taking a leap's landing, or -1
         public float danceTime;
         public boolean aggressive;
         public boolean hanging;
@@ -156,6 +164,17 @@ public final class BigLurkerRig {
         float lookPitch;
         float stillTicks;
         float freeze;
+        float lastStand;
+        float rising;         // rising up (not dropping back down), eased
+        float up;             // looking up at something high above, eased
+        float low;            // under something low, eased
+        float phaseLow;       // the cycle of crawling under it
+        float dragTime;       // seconds of the tail drag played
+        float whip = -1F;     // seconds into a lash of the tail, or -1
+        boolean wasHurt;
+        float tilt;           // the head tilt's weight, eased
+        float tiltAt;         // how far through the head tilt
+        float sniff;          // sniffing the ground, eased
     }
 
     public final ModelPart root;
@@ -163,6 +182,7 @@ public final class BigLurkerRig {
     private final PartPose[] rest = new PartPose[N];
     private final float[] base = new float[N * 6];
     private final float[] layer = new float[N * 6];
+    private final float[] layer2 = new float[N * 6];
     private GeoAnimations.Library lib;
     private int libFor = -1;
     private float stretch = 1.9F;
@@ -285,7 +305,13 @@ public final class BigLurkerRig {
         float moving = 1F - still;
         if (in.aggressive && !sm.wasAggressive) {
             sm.alertLeft = 24F; // it has noticed you: the head comes up, then it sinks down and starts to stalk
+            sm.whip = 0F;       // ...and its tail lashes once
         }
+        boolean hurtNow = in.hurt >= 0F && in.death < 0F;
+        if (hurtNow && !sm.wasHurt) {
+            sm.whip = 0F;
+        }
+        sm.wasHurt = hurtNow;
         sm.wasAggressive = in.aggressive;
         sm.alertLeft = Math.max(0F, sm.alertLeft - dt);
         sm.agg = approach(sm.agg, in.aggressive ? 1F : 0F, dt, 0.08F);
@@ -293,7 +319,12 @@ public final class BigLurkerRig {
         sm.crouch = approach(sm.crouch, in.aggressive && sm.alertLeft <= 0F ? 1F : 0F, dt, 0.07F);
         sm.hang = approach(sm.hang, in.hanging ? 1F : 0F, dt, 0.2F);
         sm.lie = approach(sm.lie, in.lying ? 1F : 0F, dt, 0.12F);
-        float stand = smoothstep(Math.max(in.stand, in.upright));
+        float rawStand = Math.max(in.stand, in.upright);
+        float stand = smoothstep(rawStand);
+        if (dt > 0F && Math.abs(rawStand - sm.lastStand) > 1e-4F) {
+            sm.rising = approach(sm.rising, rawStand > sm.lastStand ? 1F : 0F, dt, 0.4F);
+        }
+        sm.lastStand = rawStand;
         // Dead still for a long while, then it moves: it holds a moment longer, then goes all at once.
         if (sm.speed < 0.25F) {
             sm.stillTicks += dt;
@@ -338,6 +369,37 @@ public final class BigLurkerRig {
         walk.sample(sm.phase * walk.length, wWalk, base);
         sprint.sample(sm.phase * sprint.length, wSprint, base);
 
+        // --- under something low: belly on the ground, elbows splayed, pulling itself along (and holding still there)
+        sm.low = approach(sm.low, in.lowCeiling ? 1F : 0F, dt, 0.12F);
+        GeoAnimations.Anim under = lib.get("crawl_under");
+        if (under != null) {
+            if (sm.freeze <= 0F) {
+                sm.phaseLow = (sm.phaseLow + travel / Math.max(1F, under.cycleDistance)) % 1F;
+            }
+            over("crawl_under", sm.phaseLow * under.length, sm.low);
+        }
+        // --- the tail: dragged scraping along the ground as it walks, swept slowly side to side as it waits to pounce
+        float tailFree = 1F - sm.low;
+        sm.dragTime += dt / 20F * Mth.clamp(sm.speed / 1.6F, 0.4F, 1.6F);
+        overlay("tail_drag", sm.dragTime, moving * (1F - sprintK) * tailFree * 0.9F);
+        overlay("tail_wag", seconds, still * sm.crouch * (1F - sm.alert) * tailFree);
+        // --- the head: something high above it (you, on a roof) and its neck rises, then the skull tips right back
+        sm.up = approach(sm.up, in.dancing ? 0F : band(-in.headPitch, 20F, 36F), dt, 0.07F);
+        float upW = Math.min(1F, sm.up * 4F) * (1F - sm.low);
+        overlay("look_up", sm.up * length("look_up"), upW);
+        // ...and calm and alone, now and then the head tips to one side, or it sniffs along the ground
+        boolean calm = !in.aggressive && still > 0.9F && !deadStill && sm.freeze <= 0F && sm.up < 0.1F;
+        float tilt = windowProgress(in.time, in.seed, 11, 340F, 0.12F);
+        float tiltTarget = calm && tilt >= 0F ? smoothstep(tilt / 0.15F) * smoothstep((1F - tilt) / 0.2F) : 0F;
+        sm.tilt = approach(sm.tilt, tiltTarget, dt, 0.35F);
+        if (tilt >= 0F) {
+            sm.tiltAt = tilt;
+        }
+        overlay("head_tilt", sm.tiltAt * length("head_tilt"), sm.tilt);
+        boolean sniffing = calm && tilt < 0F && sm.low < 0.5F && window(in.time, in.seed, 12, 420F, 0.12F);
+        sm.sniff = approach(sm.sniff, sniffing ? 1F : 0F, dt, 0.1F);
+        overlay("sniff", seconds, sm.sniff);
+
         // --- risen, hanging, lying: whole poses eased over the crawl
         if (stand > 1e-3F) {
             clear(layer);
@@ -345,12 +407,31 @@ public final class BigLurkerRig {
             lib.get("stand_idle").sample(seconds, 1F - m, layer);
             GeoAnimations.Anim sw = lib.get("stand_walk");
             sw.sample(sm.phase2 * sw.length, m, layer);
-            mix(base, layer, stand);
+            float w = stand;
+            GeoAnimations.Anim rise = lib.get("stand_up");
+            if (rise != null && sm.rising > 1e-3F) {
+                // Getting up from still: the hips first, then the spine unfolds, the head last (dropping back down,
+                // or getting up on the move, it just eases between the two).
+                float k = sm.rising * still * smoothstep(rawStand / 0.1F) * (1F - smoothstep((rawStand - 0.75F) / 0.25F));
+                clear(layer2);
+                rise.sample(rawStand * rise.length, 1F, layer2);
+                mix(layer, layer2, k);
+                w = Mth.lerp(k, stand, 1F);
+            }
+            mix(base, layer, w);
         }
         over("hang", seconds, sm.hang);
         over("lie", seconds, sm.lie);
         // --- one-shots
         float onGround = (1F - stand) * (1F - sm.hang) * (1F - sm.lie);
+        if (in.scream >= 0F) {
+            float w = Math.min(1F, Math.min(in.scream / 0.08F, (1F - in.scream) / 0.2F)) * onGround;
+            over("scream", in.scream * length("scream"), w);
+        }
+        if (in.dig >= 0F) {
+            over("dig", in.dig * length("dig"), smoothstep(in.dig / 0.06F) * (1F - stand) * (1F - sm.hang));
+        }
+        leap(in, seconds, (1F - stand) * (1F - sm.hang));
         if (in.hurt >= 0F) {
             float w = Math.min(1F, Math.min(in.hurt / 0.1F, (1F - in.hurt) / 0.3F)) * onGround;
             over("hurt", in.hurt * lib.get("hurt").length, w);
@@ -363,6 +444,15 @@ public final class BigLurkerRig {
             float w = Math.min(1F, Math.min(in.kick / 0.08F, (1F - in.kick) / 0.12F));
             boolean upright = stand > 0.5F;
             over(upright ? "kick" : "swipe", in.kick * lib.get(upright ? "kick" : "swipe").length, w);
+        }
+        if (sm.whip >= 0F) {
+            float len = length("tail_whip");
+            float w = smoothstep(sm.whip / 0.05F) * (1F - smoothstep((sm.whip - len) / 0.2F));
+            overlay("tail_whip", sm.whip, w * onGround * (1F - sm.low));
+            sm.whip += dt / 20F;
+            if (sm.whip > len + 0.2F) {
+                sm.whip = -1F;
+            }
         }
         float deathW = 0F;
         if (in.death >= 0F) {
@@ -387,7 +477,7 @@ public final class BigLurkerRig {
         }
         float look = alive * (1F - 0.6F * sm.lie) * (in.dancing ? 0.3F : 1F);
         float yaw = sm.lookYaw * Mth.DEG_TO_RAD * look * (1F - 2F * sm.hang); // (hung upside down, left is right)
-        float pitch = sm.lookPitch * Mth.DEG_TO_RAD * look;
+        float pitch = sm.lookPitch * Mth.DEG_TO_RAD * look * (1F - 0.85F * upW * (1F - stand));
         base[NECK * 6 + 1] += yaw * 0.22F;
         base[NECK2 * 6 + 1] += yaw * 0.28F;
         base[HEAD * 6 + 1] += yaw * 0.40F;
@@ -445,6 +535,69 @@ public final class BigLurkerRig {
         clear(layer);
         a.sample(t, 1F, layer);
         mix(base, layer, w);
+    }
+
+    /**
+     * Eases an overlay (an animation of only the head, or only the tail) over what is there, by {@code w}: only the
+     * bones and channels it keys; the rest of the body goes on as it was.
+     */
+    private void overlay(String name, float t, float w) {
+        if (w <= 1e-3F) {
+            return;
+        }
+        GeoAnimations.Anim a = lib.get(name);
+        if (a == null) {
+            return;
+        }
+        clear(layer);
+        a.sample(t, 1F, layer);
+        for (int b = 0; b < N; b++) {
+            if (a.keysRotation(b)) {
+                for (int c = 0; c < 3; c++) {
+                    base[b * 6 + c] += (layer[b * 6 + c] - base[b * 6 + c]) * w;
+                }
+            }
+            if (a.keysPosition(b)) {
+                for (int c = 3; c < 6; c++) {
+                    base[b * 6 + c] += (layer[b * 6 + c] - base[b * 6 + c]) * w;
+                }
+            }
+        }
+    }
+
+    /** Leaping: it coils down, springs, flies with its limbs flung out, and takes the landing on its arms. */
+    private void leap(In in, float seconds, float w) {
+        GeoAnimations.Anim start = lib.get("jump_start");
+        GeoAnimations.Anim air = lib.get("jump_air");
+        GeoAnimations.Anim land = lib.get("jump_land");
+        if (in.leapCrouch >= 0F) {
+            if (start != null) {
+                over("jump_start", in.leapCrouch * start.length, smoothstep(in.leapCrouch / 0.15F) * w);
+            } else {
+                over("crouch", seconds, smoothstep(in.leapCrouch / 0.4F) * w);
+            }
+        }
+        if (in.leapAir >= 0F) {
+            float k = smoothstep(in.leapAir / 0.1F) * w;
+            if (air != null) {
+                over("jump_air", in.leapAir, k);
+            } else {
+                over("sprint", 0.45F * length("sprint"), k); // (limbs stretched out mid-bound)
+            }
+        }
+        if (in.leapLand >= 0F) {
+            if (land != null) {
+                over("jump_land", in.leapLand * land.length, (1F - smoothstep((in.leapLand - 0.7F) / 0.3F)) * w);
+            } else {
+                over("crouch", seconds, (1F - in.leapLand) * w);
+            }
+        }
+    }
+
+    /** An animation's length in seconds (0 when the file has no such animation: an older resource pack's). */
+    private float length(String name) {
+        GeoAnimations.Anim a = lib.get(name);
+        return a == null ? 0F : a.length;
     }
 
     /** Risen on its hind legs, the Macarena with its far-too-long arms (the same counts as everyone else's dance). */
@@ -563,8 +716,17 @@ public final class BigLurkerRig {
 
     /** True for part of each period (a random stretch of {@code share} of it), the same on every client. */
     static boolean window(double time, int seed, int channel, float period, float share) {
+        return windowProgress(time, seed, channel, period, share) >= 0F;
+    }
+
+    /** How far through that stretch it is (0 to 1), or -1 outside it. */
+    static float windowProgress(double time, int seed, int channel, float period, float share) {
         long bucket = (long) Math.floor(time / period);
         double start = bucket * period + hash(seed, channel, bucket) * period * (1F - share);
-        return time >= start && time < start + period * share && hash(seed, channel + 7, bucket) < 0.7F;
+        double len = period * share;
+        if (time < start || time >= start + len || hash(seed, channel + 7, bucket) >= 0.7F) {
+            return -1F;
+        }
+        return (float) ((time - start) / len);
     }
 }

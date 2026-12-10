@@ -98,4 +98,9 @@ public class BigLurkerRenderer extends LivingEntityRenderer<FogLurkerEntity, Big
     protected boolean shouldShowName(FogLurkerEntity entity) {
         return false;
     }
+
+    /** True when its body animates digging itself in (the GeckoLib body): then it is not bent over as a whole. */
+    public boolean animatesDig() {
+        return this.model.usingGeo();
+    }
 }

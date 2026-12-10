@@ -68,6 +68,12 @@ public class BigLurkerBody extends EntityModel<FogLurkerEntity> {
         in.stand = e.standProgress(partial);
         in.upright = e.uprightProgress(partial);
         in.kick = e.kickProgress(partial);
+        in.dig = e.isFlopped() ? e.flopProgress(partial) : -1F;
+        in.scream = e.screamProgress(partial);
+        in.lowCeiling = lowCeiling(e);
+        in.leapCrouch = e.leapCrouchProgress(partial);
+        in.leapAir = e.leapAirSeconds(partial);
+        in.leapLand = e.leapLandProgress(partial);
         in.dancing = e.isDancing();
         in.danceTime = in.dancing ? e.danceTime(partial) : 0F;
         in.aggressive = e.isAggressive();
@@ -78,6 +84,15 @@ public class BigLurkerBody extends EntityModel<FogLurkerEntity> {
             e.rigState = new BigLurkerRig.Smooth();
         }
         rig.animate(in, (BigLurkerRig.Smooth) e.rigState);
+    }
+
+    /** Something solid just over its back (two blocks up): it flattens itself and crawls under. */
+    static boolean lowCeiling(FogLurkerEntity e) {
+        if (e.isHanging() || e.isStanding() || e.isUpright() || e.clingAngle(1F) > 5F) {
+            return false; // (under a branch, risen, or on a wall or ceiling: not crawling under anything)
+        }
+        net.minecraft.core.BlockPos above = net.minecraft.core.BlockPos.containing(e.getX(), e.getY() + 2.05, e.getZ());
+        return !e.level().getBlockState(above).getCollisionShape(e.level(), above).isEmpty();
     }
 
     private void copyState() {

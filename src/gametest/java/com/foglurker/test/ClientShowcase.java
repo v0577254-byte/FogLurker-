@@ -19,6 +19,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -169,6 +170,14 @@ public final class ClientShowcase {
         }
         if (scene.equals("house")) {
             houseScene(mc, server);
+            return;
+        }
+        if (scene.equals("anims")) {
+            animsScene(mc, server);
+            return;
+        }
+        if (scene.equals("leap")) {
+            leapScene(mc, server);
             return;
         }
         if (scene.startsWith("fogattack")) {
@@ -1758,6 +1767,293 @@ public final class ClientShowcase {
             default -> {
             }
         }
+    }
+
+    // ------------------------------------------------------------------ the new animations, one by one
+    private static FogLurkerEntity animMob;
+    private static double ax, ay, az;
+    private static int tiltShot = -1, sniffShot = -1, digStart = -1;
+
+    /** Moves the creature (no AI) a little along +z each tick, so it walks (the rig goes by how far it really moves). */
+    private static void animStep(MinecraftServer server, double x, double z0, int from, double perTick) {
+        double z = z0 + (ticks - from) * perTick;
+        server.execute(() -> animMob.setPos(x, ay, z));
+    }
+
+    /**
+     * Dev check: each of the big one's newer animations in the game (foglurker_anims_*.png): looking up, the tail
+     * dragged, lashed and swept, a scream, rising up, crawling under a low glass roof, the head tilt, sniffing, digging in.
+     */
+    private static void animsScene(Minecraft mc, MinecraftServer server) {
+        int t = ticks;
+        if (t == 40) {
+            mc.options.hideGui = true;
+            mc.options.fov().set(60);
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                ServerLevel level = p.serverLevel();
+                level.setDayTime(6000);
+                level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(false, server);
+                com.foglurker.world.FogLurkerSavedData.get(server).setNaturalSpawning(false);
+                p.setGameMode(GameType.CREATIVE);
+                p.getAbilities().flying = true;
+                p.onUpdateAbilities();
+                int x0 = p.getBlockX();
+                int z0 = p.getBlockZ();
+                int gy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x0, z0);
+                for (int x = x0 - 20; x <= x0 + 28; x++) {
+                    for (int z = z0 - 16; z <= z0 + 24; z++) {
+                        level.setBlockAndUpdate(new BlockPos(x, gy - 1, z), Blocks.GRASS_BLOCK.defaultBlockState());
+                        for (int dy = 0; dy < 24; dy++) {
+                            level.setBlockAndUpdate(new BlockPos(x, gy + dy, z), Blocks.AIR.defaultBlockState());
+                        }
+                    }
+                }
+                // a low glass roof two blocks up, to crawl under
+                for (int x = x0 + 11; x <= x0 + 13; x++) {
+                    for (int z = z0; z <= z0 + 12; z++) {
+                        level.setBlockAndUpdate(new BlockPos(x, gy + 2, z), Blocks.GLASS.defaultBlockState());
+                    }
+                }
+                ax = x0 + 0.5;
+                ay = gy;
+                az = z0 + 0.5;
+                animMob = nmSpawn(level, ax, ay, az, 0F);
+                animMob.setForm(FogLurkerEntity.FORM_BIG);
+                animMob.setAggressive(false);
+            });
+        }
+        if (t == 45) {
+            eye(server, ax + 8, ay + 2.5, az + 1, ax, ay + 0.8, az + 1);
+        }
+        if (t == 100) {
+            shot(mc, "foglurker_anims_0_idle.png");
+        }
+        // looking up: something high above it
+        if (t >= 102 && t <= 165) {
+            server.execute(() -> {
+                animMob.setXRot(-40F);
+                animMob.xRotO = -40F;
+            });
+        }
+        if (t == 165) {
+            shot(mc, "foglurker_anims_1_look_up.png");
+        }
+        if (t == 168) {
+            server.execute(() -> {
+                animMob.setXRot(0F);
+                animMob.xRotO = 0F;
+            });
+        }
+        // the tail dragged as it walks
+        if (t == 190) {
+            eye(server, ax + 8, ay + 2.5, az + 3, ax, ay + 0.6, az + 3);
+        }
+        if (t >= 190 && t <= 250) {
+            animStep(server, ax, az - 1, 190, 0.07);
+        }
+        if (t == 246) {
+            shot(mc, "foglurker_anims_2_tail_drag.png");
+        }
+        // it notices you: the tail lashes once, then sweeps as it waits to pounce
+        if (t == 262) {
+            eye(server, ax + 5, ay + 4.5, az - 5, ax, ay + 0.3, az + 1);
+        }
+        if (t == 280) {
+            server.execute(() -> animMob.setAggressive(true));
+        }
+        if (t == 285) {
+            shot(mc, "foglurker_anims_3_tail_whip.png");
+        }
+        if (t == 350) {
+            shot(mc, "foglurker_anims_4_tail_wag.png");
+        }
+        // a scream
+        if (t == 360) {
+            server.execute(() -> animMob.setAggressive(false));
+            eye(server, ax + 6, ay + 2.2, az + 9, ax, ay + 1.0, az + 3);
+        }
+        if (t == 400) {
+            server.execute(() -> animMob.scream(1.0F, 1.0F));
+        }
+        if (t == 412) {
+            shot(mc, "foglurker_anims_5_scream.png");
+        }
+        // rising up from still
+        if (t == 440) {
+            eye(server, ax + 9, ay + 2.5, az + 3, ax, ay + 1.5, az + 3);
+        }
+        if (t == 460) {
+            server.execute(() -> animMob.setUpright(true));
+        }
+        if (t == 464) {
+            shot(mc, "foglurker_anims_6_stand_up.png");
+        }
+        if (t == 490) {
+            server.execute(() -> animMob.setUpright(false));
+        }
+        // crawling under the low roof
+        if (t == 520) {
+            eye(server, ax + 12 + 7, ay + 1.6, az + 5, ax + 12, ay + 0.6, az + 5);
+        }
+        if (t >= 520 && t <= 620) {
+            animStep(server, ax + 12, az - 2, 520, 0.07);
+        }
+        if (t == 612) {
+            shot(mc, "foglurker_anims_7_crawl_under.png");
+        }
+        // back out in the open, calm: when its head tilt and its sniffing come round (they go by the world's time)
+        if (t == 625) {
+            server.execute(() -> animMob.setPos(ax, ay, az));
+            eye(server, ax + 5, ay + 2.0, az + 7, ax, ay + 0.8, az + 1.5);
+        }
+        if (t == 660 && mc.level != null) {
+            long now = mc.level.getGameTime();
+            int id = animMob.getId();
+            tiltShot = t + findWindow(now + 30, id, 11, 340F, 0.12F, 0.5F, false);
+            sniffShot = t + findWindow(now + 30, id, 12, 420F, 0.12F, 0.5F, true);
+            FogLurkerMod.LOGGER.info("Showcase: head tilt at {}, sniff at {}", tiltShot, sniffShot);
+        }
+        if (t == tiltShot) {
+            shot(mc, "foglurker_anims_8_head_tilt.png");
+        }
+        if (t == sniffShot) {
+            shot(mc, "foglurker_anims_9_sniff.png");
+        }
+        // digging itself into the ground, last (it is gone after)
+        if (t > 660 && digStart < 0 && t > Math.max(tiltShot, sniffShot) + 5) {
+            digStart = t;
+            server.execute(() -> animMob.beginFlop());
+        }
+        if (digStart > 0 && t == digStart + 12) {
+            shot(mc, "foglurker_anims_10_dig.png");
+        }
+        if (digStart > 0 && t == digStart + 50) {
+            mc.stop();
+        }
+    }
+
+    /**
+     * Dev check: the leap (foglurker_leap_*.png): up onto a stone ledge five blocks high, then a pounce across the grass.
+     * Its height is logged every tick.
+     */
+    private static void leapScene(Minecraft mc, MinecraftServer server) {
+        int t = ticks;
+        if (t == 40) {
+            mc.options.hideGui = true;
+            mc.options.fov().set(70);
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                ServerLevel level = p.serverLevel();
+                level.setDayTime(6000);
+                level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(false, server);
+                com.foglurker.world.FogLurkerSavedData.get(server).setNaturalSpawning(false);
+                p.setGameMode(GameType.CREATIVE);
+                p.getAbilities().flying = true;
+                p.onUpdateAbilities();
+                int x0 = p.getBlockX();
+                int z0 = p.getBlockZ();
+                int gy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x0, z0);
+                for (int x = x0 - 20; x <= x0 + 20; x++) {
+                    for (int z = z0 - 16; z <= z0 + 30; z++) {
+                        level.setBlockAndUpdate(new BlockPos(x, gy - 1, z), Blocks.GRASS_BLOCK.defaultBlockState());
+                        for (int dy = 0; dy < 24; dy++) {
+                            level.setBlockAndUpdate(new BlockPos(x, gy + dy, z), Blocks.AIR.defaultBlockState());
+                        }
+                    }
+                }
+                for (int x = x0 - 1; x <= x0 + 1; x++) {
+                    for (int z = z0 + 4; z <= z0 + 6; z++) {
+                        for (int y = 0; y < 5; y++) {
+                            level.setBlockAndUpdate(new BlockPos(x, gy + y, z), Blocks.STONE.defaultBlockState());
+                        }
+                    }
+                }
+                ax = x0 + 0.5;
+                ay = gy;
+                az = z0 + 0.5;
+                animMob = nmSpawn(level, ax, ay, az, 0F);
+                animMob.setForm(FogLurkerEntity.FORM_BIG);
+                animMob.setAggressive(true);
+            });
+        }
+        if (t == 45) {
+            eye(server, ax + 13, ay + 4, az + 3, ax, ay + 3, az + 3);
+        }
+        if (t == 100) {
+            server.execute(() -> FogLurkerMod.LOGGER.info("Showcase: leap up {}", animMob.leapAt(new Vec3(ax, ay + 5, az + 5.0))));
+        }
+        if (t >= 100 && t <= 150) {
+            server.execute(() -> FogLurkerMod.LOGGER.info("Showcase: leap t={} y={} z={} leaping={}", t, String.format("%.2f", animMob.getY() - ay),
+                    String.format("%.2f", animMob.getZ() - az), animMob.isLeaping()));
+        }
+        if (t == 105) {
+            shot(mc, "foglurker_leap_1_crouch.png");
+        }
+        if (t == 112) {
+            shot(mc, "foglurker_leap_2_spring.png");
+        }
+        if (t == 119) {
+            shot(mc, "foglurker_leap_3_air.png");
+        }
+        if (t == 130) {
+            shot(mc, "foglurker_leap_4_over_the_edge.png");
+        }
+        if (t == 150) {
+            shot(mc, "foglurker_leap_5_landed.png");
+        }
+        // a pounce across the grass, from the ledge's foot
+        if (t == 160) {
+            server.execute(() -> animMob.setPos(ax, ay, az + 10));
+            eye(server, ax + 14, ay + 4, az + 15, ax, ay + 2.5, az + 15);
+        }
+        if (t == 190) {
+            server.execute(() -> FogLurkerMod.LOGGER.info("Showcase: pounce {}", animMob.leapAt(new Vec3(ax, ay, az + 19))));
+        }
+        if (t >= 190 && t <= 240) {
+            server.execute(() -> FogLurkerMod.LOGGER.info("Showcase: pounce t={} y={} z={} leaping={}", t, String.format("%.2f", animMob.getY() - ay),
+                    String.format("%.2f", animMob.getZ() - az), animMob.isLeaping()));
+        }
+        if (t == 212) {
+            shot(mc, "foglurker_leap_6_pounce.png");
+        }
+        if (t == 250) {
+            mc.stop();
+        }
+    }
+
+    /**
+     * Ticks from now to when that window of the rig (head tilt, or sniffing) is {@code at} of the way through, it not
+     * dead still the while (BigLurkerRig's own timing, read through reflection: it is not public).
+     */
+    private static int findWindow(long from, int seed, int channel, float period, float share, float at, boolean whole) {
+        try {
+            Class<?> rig = Class.forName("com.foglurker.client.BigLurkerRig");
+            java.lang.reflect.Method progress = rig.getDeclaredMethod("windowProgress", double.class, int.class, int.class, float.class, float.class);
+            progress.setAccessible(true);
+            long now = from - 30;
+            for (long g = from; g < from + 6000; g++) {
+                float p = (float) progress.invoke(null, (double) g, seed, channel, period, share);
+                if (p < at || p > at + 0.03F) {
+                    continue;
+                }
+                boolean ok = true;
+                for (long h = g - 25; h <= g && ok; h++) {
+                    if ((float) progress.invoke(null, (double) h, seed, 9, 160F, 0.45F) >= 0F) {
+                        ok = false; // (dead still then)
+                    }
+                    if (whole && (float) progress.invoke(null, (double) h, seed, 11, 340F, 0.12F) >= 0F) {
+                        ok = false; // (its head tilt then, not the sniffing)
+                    }
+                }
+                if (ok) {
+                    return (int) (g - now);
+                }
+            }
+        } catch (ReflectiveOperationException e) {
+            FogLurkerMod.LOGGER.warn("Showcase: {}", e.toString());
+        }
+        return 40;
     }
 
     // ------------------------------------------------------------------ at night, seen from the roof of a small house
