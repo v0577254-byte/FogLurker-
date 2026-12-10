@@ -157,6 +157,16 @@ public final class LurkerBrain {
     /** Chance a watcher hangs from a tree near you (if there is one), and that it stands up tall in the open. */
     public static final double HANG_CHANCE = 0.3;
     public static final double STAND_CHANCE = 0.3;
+    /** Chance a watcher comes out into the open and stares into your eyes instead (see {@link #stareInTheOpen}). */
+    public static final double STARE_CHANCE = 0.25;
+    /** How long it stares into your eyes (30 s), and how close it comes out to do it. */
+    public static final int STARE_TICKS = 600;
+    public static final double STARE_DISTANCE = 14;
+    private boolean stareOut;
+    /** When it started staring (its age then), or -1; how many more times its head turns right round, and when next. */
+    private int stareSince = -1;
+    private int spinsLeft;
+    private int nextSpinAt;
     @Nullable
     private Vec3 stalkTo;
     @Nullable
@@ -761,7 +771,9 @@ public final class LurkerBrain {
                     hangSpot = SpotFinder.findHangSpot(level(), t, FogLurkerEntity.HANGING_HEIGHT, mob.getRandom());
                 }
                 standTall = hangSpot == null && roll >= HANG_CHANCE && roll < HANG_CHANCE + STAND_CHANCE && mob.roomToStand();
-                if (hangSpot != null || standTall) {
+                stareOut = hangSpot == null && !standTall && roll >= HANG_CHANCE + STAND_CHANCE
+                        && roll < HANG_CHANCE + STAND_CHANCE + STARE_CHANCE;
+                if (hangSpot != null || standTall || stareOut) {
                     mob.setForm(FogLurkerEntity.FORM_BIG); // only the big one stands up like that, or hangs in the trees
                 }
             }
@@ -779,6 +791,10 @@ public final class LurkerBrain {
             }
             stare(t);
             watchedFor(t, dist);
+            return;
+        }
+        if (stareOut) {
+            stareInTheOpen(t, dist);
             return;
         }
         // In its true form, with a tree trunk between it and you: it hides behind the trunk and peeks round it,
@@ -828,6 +844,48 @@ public final class LurkerBrain {
         }
         stare(t);
         watchedFor(t, dist);
+    }
+
+    /**
+     * It comes out into the open, crouches and stares into your eyes for {@link #STARE_TICKS} (30 s), its head following
+     * yours the whole time, tilting from side to side, and now and then turning right round on its neck. Then it attacks,
+     * if it means to (and can), or it is gone. Walk right up to it and it decides there and then.
+     */
+    private void stareInTheOpen(ServerPlayer t, double dist) {
+        mob.setLying(false);
+        if (stareSince < 0) {
+            if (dist > STARE_DISTANCE && phaseAge < 400) {
+                mob.setAct(FogLurkerEntity.ACT_NONE);
+                goTo(t, speedFor(2.6)); // out to where you can see it clearly
+                stare(t);
+                return;
+            }
+            halt();
+            stareSince = age;
+            lifetime = Math.max(lifetime, age + STARE_TICKS + 60);
+            spinsLeft = 2 + random.nextInt(2);
+            nextSpinAt = age + 120 + random.nextInt(80);
+            mob.playSound(ModSounds.WHISPER.get(), 1.0F, 0.6F);
+        }
+        halt();
+        mob.setAct(FogLurkerEntity.ACT_STARE);
+        stare(t);
+        if (spinsLeft > 0 && age >= nextSpinAt) {
+            mob.spinHead();
+            spinsLeft--;
+            nextSpinAt = age + 140 + random.nextInt(100);
+        }
+        if (dist > 48) {
+            mob.setAct(FogLurkerEntity.ACT_NONE);
+            vanish(false); // you ran: it lets you go
+        } else if (age - stareSince >= STARE_TICKS || dist < 4) {
+            mob.setAct(FogLurkerEntity.ACT_NONE);
+            if (enc.willAttack() && canAttack(t) && canRevealNow(t)) {
+                setPhase(Phase.TRANSFORM);
+            } else {
+                vanish(false);
+            }
+        }
     }
 
     /** Whether it has looked for a tree trunk to hide behind (once), and where it hides behind one, if anywhere. */

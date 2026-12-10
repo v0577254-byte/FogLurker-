@@ -184,6 +184,10 @@ public final class ClientShowcase {
             anims3Scene(mc, server);
             return;
         }
+        if (scene.equals("stare")) {
+            stareScene(mc, server);
+            return;
+        }
         if (scene.startsWith("fogattack")) {
             // "fogattack2" ... "fogattack32": the render distance to test at (default 32).
             String digits = scene.substring("fogattack".length()).replace("-nofog", "").replace("-dh", "").replace("-night", "");
@@ -2083,6 +2087,114 @@ public final class ClientShowcase {
             animMob.setYBodyRot(yaw);
             animMob.setYHeadRot(yaw);
         });
+    }
+
+    /**
+     * Dev check (foglurker_stare_*.png): crouched in the open staring into your eyes, its head turning right round, and
+     * the cat-like leap: creeping back, the shimmy, the spring, the flight and the landing on a ledge.
+     */
+    private static void stareScene(Minecraft mc, MinecraftServer server) {
+        int t = ticks - 100; // let the world finish loading first
+        if (t < 0) {
+            return;
+        }
+        if (t == 0) {
+            mc.options.hideGui = true;
+            mc.options.fov().set(70);
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                ServerLevel level = p.serverLevel();
+                level.setDayTime(6000);
+                level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(false, server);
+                com.foglurker.world.FogLurkerSavedData.get(server).setNaturalSpawning(false);
+                p.setGameMode(GameType.CREATIVE);
+                p.getAbilities().flying = true;
+                p.onUpdateAbilities();
+                int x0 = p.getBlockX();
+                int z0 = p.getBlockZ();
+                int gy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x0, z0);
+                for (int x = x0 - 16; x <= x0 + 30; x++) {
+                    for (int z = z0 - 16; z <= z0 + 24; z++) {
+                        level.setBlockAndUpdate(new BlockPos(x, gy - 1, z), Blocks.GRASS_BLOCK.defaultBlockState());
+                        for (int dy = 0; dy < 16; dy++) {
+                            level.setBlockAndUpdate(new BlockPos(x, gy + dy, z), Blocks.AIR.defaultBlockState());
+                        }
+                    }
+                }
+                for (int x = x0 + 12; x <= x0 + 14; x++) { // a ledge five blocks up, for the leap
+                    for (int z = z0 + 5; z <= z0 + 7; z++) {
+                        for (int y = 0; y < 5; y++) {
+                            level.setBlockAndUpdate(new BlockPos(x, gy + y, z), Blocks.STONE.defaultBlockState());
+                        }
+                    }
+                }
+                tx = x0;
+                tz = z0;
+                ax = x0 + 0.5;
+                ay = gy;
+                az = z0 + 0.5;
+                animMob = nmSpawn(level, ax, ay, az, 0F);
+                animMob.setForm(FogLurkerEntity.FORM_BIG);
+                animMob.setAggressive(false);
+                animMob.setAct(FogLurkerEntity.ACT_STARE);
+                animMob.setXRot(-15F);
+            });
+        }
+        if (t == 5) {
+            eye(server, ax + 1.0, ay + 1.6, az + 6, ax, ay + 1.0, az);
+        }
+        if (t == 70) {
+            shot(mc, "foglurker_stare_1_staring.png");
+        }
+        if (t == 80) {
+            server.execute(() -> animMob.spinHead());
+        }
+        if (t == 90) {
+            shot(mc, "foglurker_stare_2_spin_quarter.png");
+        }
+        if (t == 100) {
+            shot(mc, "foglurker_stare_3_spin_half.png");
+        }
+        if (t == 110) {
+            shot(mc, "foglurker_stare_4_spin_three_quarters.png");
+        }
+        if (t == 135) {
+            shot(mc, "foglurker_stare_5_staring_after.png");
+        }
+        // the cat-like leap onto the ledge, seen from the side
+        if (t == 140) {
+            server.execute(() -> {
+                animMob.setAct(FogLurkerEntity.ACT_NONE);
+                animMob.setXRot(0F);
+            });
+            put(server, tx + 13.5, ay, tz + 1.5, 0F);
+            eye(server, tx + 22, ay + 3, tz + 3, tx + 13.5, ay + 2, tz + 3);
+        }
+        if (t == 150) {
+            server.execute(() -> {
+                boolean ok = animMob.leapAt(new net.minecraft.world.phys.Vec3(tx + 13.5, ay + 5, tz + 6.5));
+                FogLurkerMod.LOGGER.info("Showcase: stare scene leap {} {}", ok, animMob.lastLeapRefusal);
+            });
+        }
+        if (t == 150 + FogLurkerEntity.LEAP_BACK_TICKS / 2) {
+            shot(mc, "foglurker_stare_6_leap_back_up.png");
+        }
+        if (t == 150 + FogLurkerEntity.LEAP_BACK_TICKS + FogLurkerEntity.LEAP_WIGGLE_TICKS / 2) {
+            shot(mc, "foglurker_stare_7_leap_wiggle.png");
+        }
+        int sprung = 150 + FogLurkerEntity.LEAP_BACK_TICKS + FogLurkerEntity.LEAP_WIGGLE_TICKS;
+        if (t == sprung + 5) {
+            shot(mc, "foglurker_stare_8_leap_spring.png");
+        }
+        if (t == sprung + 16) {
+            shot(mc, "foglurker_stare_9_leap_air.png");
+        }
+        if (t == sprung + 50) {
+            shot(mc, "foglurker_stare_10_leap_landed.png");
+        }
+        if (t == sprung + 70) {
+            mc.stop();
+        }
     }
 
     /**

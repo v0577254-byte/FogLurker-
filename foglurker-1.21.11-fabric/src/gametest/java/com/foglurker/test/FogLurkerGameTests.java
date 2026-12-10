@@ -4983,7 +4983,7 @@ public final class FogLurkerGameTests {
         });
     }
 
-    @GameTest(environment = "foglurker:leap", maxTicks = 120)
+    @GameTest(environment = "foglurker:leap", maxTicks = 180)
     public void itLeapsAboutFiveBlocksUpOntoALedgeButNotUnderARoof(GameTestHelper h) {
         logged(h, () -> {
             flatten(h, 8);
@@ -5017,15 +5017,28 @@ public final class FogLurkerGameTests {
             double ground = jumper.getY();
             // (every timer set here, up front: one set from inside another can be run twice by the test runner)
             double[] top = {ground};
+            double startZ = jumper.getZ();
             h.runAfterDelay(5, () -> logged(h, () -> {
                 check(!roofed.leapAt(Vec3.atBottomCenterOf(h.absolutePos(new net.minecraft.core.BlockPos(-5, 0, 8)))), "with a roof two blocks over it, it should not leap");
                 check(jumper.leapAt(ledge), "it should leap up onto a ledge five blocks up: " + jumper.lastLeapRefusal + ", from " + jumper.position() + " to " + ledge);
                 check(!jumper.leapAt(ledge), "it should not start a second leap while crouching for the first");
             }));
-            for (int i = 6; i <= 76; i++) {
+            // Like a cat: it creeps back a step, eyes on the ledge, then shimmies in its crouch, then springs.
+            h.runAfterDelay(5 + FogLurkerEntity.LEAP_BACK_TICKS / 2, () -> logged(h, () -> {
+                check(jumper.getAct() == FogLurkerEntity.ACT_LEAP_BACK, "it should creep back first, act " + jumper.getAct());
+                check(jumper.getZ() < startZ - 0.3, "it should move back away from the ledge, z " + jumper.getZ() + " from " + startZ);
+                check(Math.abs(jumper.getY() - ground) < 0.01, "it should still be on the ground");
+            }));
+            h.runAfterDelay(5 + FogLurkerEntity.LEAP_BACK_TICKS + FogLurkerEntity.LEAP_WIGGLE_TICKS / 2, () -> logged(h, () -> {
+                check(jumper.getAct() == FogLurkerEntity.ACT_LEAP_WIGGLE, "it should shimmy before it springs, act " + jumper.getAct());
+                check(jumper.getZ() < startZ - FogLurkerEntity.LEAP_BACK_DISTANCE + 0.1, "it should have crept back "
+                        + FogLurkerEntity.LEAP_BACK_DISTANCE + ", z " + jumper.getZ() + " from " + startZ);
+                check(Math.abs(jumper.getY() - ground) < 0.01, "it should still be on the ground");
+            }));
+            for (int i = 6; i <= 156; i++) {
                 h.runAfterDelay(i, () -> top[0] = Math.max(top[0], jumper.getY()));
             }
-            h.runAfterDelay(80, () -> logged(h, () -> {
+            h.runAfterDelay(160, () -> logged(h, () -> {
                 check(top[0] - ground >= 5.0, "it should get at least five blocks up, got " + (top[0] - ground));
                 check(!jumper.isLeaping(), "it should have landed");
                 check(Math.abs(jumper.getY() - ledge.y) < 0.1 && jumper.position().distanceTo(ledge) < 1.5,

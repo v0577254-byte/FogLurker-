@@ -80,6 +80,12 @@ public class FogLurkerEntity extends PathfinderMob {
     public static final byte ACT_FLEE = 2;
     public static final byte ACT_PEEK_LEFT = 3;
     public static final byte ACT_PEEK_RIGHT = 4;
+    /** Creeping backwards before a leap up, like a cat sizing up a jump. */
+    public static final byte ACT_LEAP_BACK = 5;
+    /** Crouched to leap, its hindquarters up and shimmying, like a cat about to pounce. */
+    public static final byte ACT_LEAP_WIGGLE = 6;
+    /** Crouched in the open, staring into your eyes. */
+    public static final byte ACT_STARE = 7;
     public static final byte CLING_NONE = 0;
     public static final byte CLING_WALL = 1;
     public static final byte CLING_CEILING = 2;
@@ -95,11 +101,18 @@ public class FogLurkerEntity extends PathfinderMob {
     public static final byte EVENT_LEAP = 116;
     public static final byte EVENT_LAND = 117;
     public static final byte EVENT_KNOCK = 118;
+    /** Its head turns a full turn round on its neck (while it stares at you). */
+    public static final byte EVENT_HEAD_SPIN = 119;
+    public static final int HEAD_SPIN_TICKS = 40;
     /** How long its high swipe takes (the one that knocks you off your tower). */
     public static final int KNOCK_TICKS = 14;
     /** How long it crouches before it springs (it never leaps without warning), and how long it takes a landing. */
     public static final int LEAP_WINDUP = 8;
     public static final int LAND_TICKS = 10;
+    /** Before a leap up onto something: it creeps back this far, over this long, then shimmies its hindquarters. */
+    public static final double LEAP_BACK_DISTANCE = 1.5;
+    public static final int LEAP_BACK_TICKS = 24;
+    public static final int LEAP_WIGGLE_TICKS = 24;
     /** How high it can leap, in blocks (the top of its arc above where it springs from). */
     public static final double LEAP_HEIGHT = 5.5;
     /** How long it rears up and gapes when it screams (the big one's "scream" animation). */
@@ -430,6 +443,7 @@ public class FogLurkerEntity extends PathfinderMob {
     private int clientLeapStart = -1000;
     private int clientLandStart = -1000;
     private int clientKnockStart = -1000;
+    private int clientHeadSpinStart = -1000;
 
     @Override
     public void handleEntityEvent(byte id) {
@@ -443,6 +457,8 @@ public class FogLurkerEntity extends PathfinderMob {
             clientLandStart = this.tickCount;
         } else if (id == EVENT_KNOCK) {
             clientKnockStart = this.tickCount;
+        } else if (id == EVENT_HEAD_SPIN) {
+            clientHeadSpinStart = this.tickCount;
         } else if (id == EVENT_TUMBLE) {
             clientTumbleStart = this.tickCount;
             clientTumbleLand = -1;
@@ -479,9 +495,24 @@ public class FogLurkerEntity extends PathfinderMob {
         return t >= 0F && t < 1F ? t : -1F;
     }
 
+    /** Server: its head turns a full turn round on its neck, slowly, the bones clicking. */
+    public void spinHead() {
+        this.level().broadcastEntityEvent(this, EVENT_HEAD_SPIN);
+        this.playSound(ModSounds.BONE_CRACK.get(), 0.9F, 0.55F);
+    }
+
+    /** Client: 0 to 1 through turning its head right round, or -1. */
+    public float headSpinProgress(float partialTick) {
+        float t = (this.tickCount - clientHeadSpinStart + partialTick) / HEAD_SPIN_TICKS;
+        return t >= 0F && t < 1F ? t : -1F;
+    }
+
     // ------------------------------------------------------------------ leaping
 
     private int leapWindup;
+    /** Ticks left creeping back before a leap, and shimmying in the crouch before it springs. */
+    private int leapBack;
+    private int leapWiggle;
     private int leapAir;
     private boolean leaping;
     /** This leap goes at a wall (a pillar) to grab it and climb on, not to land on the ground. */
@@ -506,12 +537,14 @@ public class FogLurkerEntity extends PathfinderMob {
 
     /** Crouching to spring, or in the air. */
     public boolean isLeaping() {
-        return leapWindup > 0 || leaping;
+        return leapBack > 0 || leapWiggle > 0 || leapWindup > 0 || leaping;
     }
 
     /**
      * Server: it leaps to {@code to}, up to {@link #LEAP_HEIGHT} blocks above it (a ledge, the top of your pillar, the roof
-     * you are on) or across to it, in one high arc. It crouches first ({@link #LEAP_WINDUP} ticks, so you see it coming).
+     * you are on) or across to it, in one high arc. Like a cat: up onto something, it creeps back a little first (when
+     * there is room), then it crouches with its hindquarters shimmying ({@link #LEAP_WIGGLE_TICKS}), then it coils and
+     * springs ({@link #LEAP_WINDUP} ticks): you see it coming.
      * False, and nothing happens, when it cannot leap now or something is in the way of the arc.
      */
     public boolean leapAt(Vec3 to) {
@@ -557,27 +590,80 @@ public class FogLurkerEntity extends PathfinderMob {
             lastLeapRefusal = "too far: up " + rise + ", across " + flat.length();
             return false;
         }
-        // Room for the whole arc: straight up from here to the top, across at the top, and down onto the spot.
-        double apex = Math.max(rise + 1.2, Math.min(LEAP_HEIGHT, 2.5 + flat.length() * 0.3));
-        net.minecraft.world.phys.AABB box = this.getBoundingBox();
-        net.minecraft.world.phys.AABB top = box.move(0, apex, 0);
-        if (!this.level().noCollision(this, box.expandTowards(0, apex, 0))
-                || !this.level().noCollision(this, top.expandTowards(flat.x, 0, flat.z))
-                || !this.level().noCollision(this, box.move(flat.x, rise + 0.05, flat.z).expandTowards(0, apex - rise, 0))) {
-            lastLeapRefusal = "something in the way of the arc (top " + apex + ")";
+        if (!arcClear(this.getBoundingBox(), rise, flat)) {
+            lastLeapRefusal = "something in the way of the arc";
             return false;
         }
         leapTo = to;
-        leapWindup = LEAP_WINDUP;
         this.getNavigation().stop();
         this.setDeltaMovement(Vec3.ZERO);
+        // Up onto something, it creeps back a step first, if there is ground behind it and the leap is clear from there.
+        leapBack = 0;
+        if (rise >= 1.8 && flat.length() > 0.5) {
+            Vec3 back = flat.normalize().scale(-LEAP_BACK_DISTANCE);
+            net.minecraft.world.phys.AABB behind = this.getBoundingBox().move(back.x, 0, back.z);
+            if (this.level().noCollision(this, behind) && !this.level().noCollision(this, behind.move(0, -0.3, 0))
+                    && flat.length() + LEAP_BACK_DISTANCE <= 12 && arcClear(behind, rise, flat.subtract(back))) {
+                leapBack = LEAP_BACK_TICKS;
+            }
+        }
+        leapWiggle = leapBack > 0 ? 0 : LEAP_WIGGLE_TICKS;
+        this.setAct(leapBack > 0 ? ACT_LEAP_BACK : ACT_LEAP_WIGGLE);
+        return true;
+    }
+
+    /** Room for the whole arc from {@code box}: straight up to the top, across at the top, and down onto the spot. */
+    private boolean arcClear(net.minecraft.world.phys.AABB box, double rise, Vec3 flat) {
+        double apex = Math.max(rise + 1.2, Math.min(LEAP_HEIGHT, 2.5 + flat.length() * 0.3));
+        net.minecraft.world.phys.AABB top = box.move(0, apex, 0);
+        return this.level().noCollision(this, box.expandTowards(0, apex, 0))
+                && this.level().noCollision(this, top.expandTowards(flat.x, 0, flat.z))
+                && this.level().noCollision(this, box.move(flat.x, rise + 0.05, flat.z).expandTowards(0, apex - rise, 0));
+    }
+
+    /** Server: the crouch and the spring, after the creeping back and the shimmy. */
+    private void coil() {
+        leapWindup = LEAP_WINDUP;
+        this.setAct(ACT_NONE);
         this.level().broadcastEntityEvent(this, EVENT_LEAP);
         this.playSound(ModSounds.BONE_CRACK.get(), 1.2F, 0.7F);
-        return true;
     }
 
     /** Server, each tick: the crouch, the spring, the flight and the landing. */
     private void tickLeap() {
+        if (leapBack > 0 || leapWiggle > 0) {
+            Vec3 to = leapTo;
+            if (to == null || !this.isAlive() || isFlopped() || this.isInWater()) {
+                leapBack = 0;
+                leapWiggle = 0;
+                this.setAct(ACT_NONE);
+                return;
+            }
+            float yaw = (float) (net.minecraft.util.Mth.atan2(to.z - this.getZ(), to.x - this.getX()) * (180F / Math.PI)) - 90F;
+            this.setYRot(yaw);
+            this.setYBodyRot(yaw);
+            this.setYHeadRot(yaw);
+            this.getNavigation().stop();
+            this.setDeltaMovement(0, this.getDeltaMovement().y, 0);
+            if (leapBack > 0) {
+                // Creeping backwards, its eyes on where it will land.
+                Vec3 away = new Vec3(this.getX() - to.x, 0, this.getZ() - to.z);
+                if (away.lengthSqr() > 1e-4) {
+                    Vec3 step = away.normalize().scale(LEAP_BACK_DISTANCE / LEAP_BACK_TICKS);
+                    this.move(net.minecraft.world.entity.MoverType.SELF, step);
+                }
+                if (--leapBack == 0 || this.horizontalCollision) {
+                    leapBack = 0;
+                    leapWiggle = LEAP_WIGGLE_TICKS;
+                    this.setAct(ACT_LEAP_WIGGLE);
+                }
+                return;
+            }
+            if (--leapWiggle == 0) {
+                coil();
+            }
+            return;
+        }
         if (leapWindup > 0) {
             Vec3 to = leapTo;
             if (to == null || !this.isAlive() || isFlopped()) {
@@ -658,7 +744,13 @@ public class FogLurkerEntity extends PathfinderMob {
         if (leapGrab) {
             speed = Math.min(left, 0.45); // (straight over to the pillar: it climbs from there)
         } else if (v.y > 0 && this.getY() < to.y + 0.6) {
-            speed = Math.min(left, 0.12);
+            // Rising: in toward the edge as fast as the air allows but never into it, like a cat going up close to
+            // the face and over the top (from where it crept back to, it has some way to go).
+            speed = Math.min(left, 0.4);
+            if (left > 1e-3 && !this.level().noCollision(this,
+                    this.getBoundingBox().move(dx / left * speed, Math.max(0, v.y), dz / left * speed))) {
+                speed = 0;
+            }
         } else {
             int ticks = 0;
             double y = this.getY() - to.y;

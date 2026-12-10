@@ -68,6 +68,10 @@ It moves with **GeckoLib animations**: idle, a slow stalk (one paw held in the a
 
 **It peeks round trees (2.8.0).** Watching you in its true form, with a tree trunk between you, it hides right behind the trunk and leans out round it to look at you, and when you look that way it ducks back behind it.
 
+**It stares into your eyes (2.9.0).** Sometimes its true form comes out into the open instead of hiding, crouches and stares into your eyes for about 30 seconds. Its head follows yours the whole time, up and down as well as side to side; it tips slowly from one side to the other, and two or three times its head turns right round on its neck, the bones clicking, still staring. Then it attacks, or it is gone (walk right up to it and it decides there and then).
+
+**It leaps like a cat (2.9.0).** Before a leap up onto something it creeps back a step, eyes on the spot, crouches with its hindquarters shimmying from side to side, then springs off its back legs, flies stretched out long, tucks its back legs under, and lands front paws first. Before pouncing at you across the ground it gives the same shimmy first.
+
 **It mauls, flees, falls and crawls along ceilings, animated (2.8.0).** Pinning you down it tears at you over and over with its head and both arms; it scuttles away low and fast when it flees; it turns on the spot by stepping its feet round instead of sliding; it flails when it falls from high up; it crawls along a ceiling upside down, tail hanging; and when it lets go of a branch it drops, twists and lands on all fours.
 
 GeckoLib comes packed inside the mod's jar, so there is nothing extra to install; if you already have GeckoLib, the game uses the newer of the two. **If GeckoLib is missing or cannot be used** (or a resource pack removes its files), the creature is drawn with the built-in models from before, moving as before, and the log says so once. The old crawler's GeckoLib body is its old shape.
@@ -531,7 +535,7 @@ What it learns about play style (movement habits, recent chat lines, your dog's 
 (For Fabric 1.21.1 or 1.21.11, see the README in that version's folder.)
 
 1. Install **Minecraft Forge 1.20.1** (47.x).
-2. Put `FogLurker-2.8.0.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
+2. Put `FogLurker-2.9.0.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
 3. Optional, for voices: install **Simple Voice Chat** for Forge 1.20.1 on the server and every client.
 
 GeckoLib (which draws the creature) is inside the jar: you do not need to download it.
@@ -644,7 +648,7 @@ The number lives in `mod_version` in `gradle.properties`.
 Requires Java 17.
 
 ```bash
-./gradlew build               # -> build/libs/FogLurker-2.8.0.jar
+./gradlew build               # -> build/libs/FogLurker-2.9.0.jar
 ./gradlew runGameTestServer   # boots a real server and runs the in-game tests
 ```
 

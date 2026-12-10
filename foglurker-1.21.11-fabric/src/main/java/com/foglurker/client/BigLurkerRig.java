@@ -138,7 +138,8 @@ public final class BigLurkerRig {
         public float knock = -1F;      // 0 to 1 through its high swipe (knocking you off your tower), or -1
         public double y;
         public float cling;            // turned onto a wall (90) or a ceiling (180), degrees
-        public byte act;               // FogLurkerEntity.ACT_*: mauling, fleeing, peeking round a tree
+        public byte act;               // FogLurkerEntity.ACT_*: mauling, fleeing, peeking round a tree, staring, leaping
+        public float headSpin = -1F;   // 0 to 1 through turning its head right round, or -1
         public boolean onGround = true;
         public float danceTime;
         public boolean aggressive;
@@ -195,6 +196,11 @@ public final class BigLurkerRig {
         float peek;           // leaned out round a tree trunk, eased
         boolean peekRight;
         float maul;           // pinning you down, eased
+        float stare;          // staring into your eyes, eased
+        float backUp;         // creeping back before a leap, eased
+        float backPhase;
+        float wiggle;         // shimmying in the crouch before a leap, eased
+        float wiggleTime;
     }
 
     public final ModelPart root;
@@ -526,6 +532,55 @@ public final class BigLurkerRig {
         if (sm.maul > 1e-3F) {
             over("maul", seconds, sm.maul * onGround);
         }
+        // Staring into your eyes: crouched dead still, the head tipping slowly from side to side, now and then turning
+        // right round on its neck (the head follows yours on top of all of this, below).
+        sm.stare = approach(sm.stare, in.act == com.foglurker.entity.FogLurkerEntity.ACT_STARE ? 1F : 0F, dt, 0.08F);
+        if (sm.stare > 1e-3F) {
+            over(hasAnim("stare") ? "stare" : "crouch", seconds, sm.stare * onGround);
+            float tiltAt = windowProgress(in.time, in.seed, 13, 150F, 0.42F);
+            if (tiltAt >= 0F) {
+                if (hasAnim("stare_tilt")) {
+                    additive("stare_tilt", tiltAt * length("stare_tilt"), sm.stare, false);
+                } else {
+                    float roll = 0.7F * Mth.sin(tiltAt * Mth.TWO_PI) * sm.stare;
+                    base[HEAD * 6 + 2] += roll;
+                    base[NECK2 * 6 + 2] += 0.3F * roll;
+                }
+            }
+        }
+        if (in.headSpin >= 0F) {
+            if (hasAnim("head_spin")) {
+                additive("head_spin", in.headSpin * length("head_spin"), alive(in), true);
+            } else {
+                base[HEAD * 6 + 2] += Mth.TWO_PI * smoothstep(in.headSpin) * alive(in);
+            }
+        }
+        // Before a leap up: creeping backwards (played by how far it moves), then the shimmy of a cat about to jump.
+        GeoAnimations.Anim back = lib.get("leap_back_up");
+        sm.backUp = approach(sm.backUp, in.act == com.foglurker.entity.FogLurkerEntity.ACT_LEAP_BACK ? 1F : 0F, dt, 0.25F);
+        if (sm.backUp > 1e-3F) {
+            String creep = back != null ? "leap_back_up" : "stalk";
+            float perCycle = Math.max(1F, back != null ? back.cycleDistance : stalk.cycleDistance);
+            // (without its own animation the stalk is played backward)
+            sm.backPhase = (sm.backPhase + (back != null ? travel : -travel) / perCycle) % 1F;
+            if (sm.backPhase < 0F) {
+                sm.backPhase += 1F;
+            }
+            over(creep, sm.backPhase * length(creep), sm.backUp * onGround);
+        }
+        boolean wiggling = in.act == com.foglurker.entity.FogLurkerEntity.ACT_LEAP_WIGGLE;
+        sm.wiggle = approach(sm.wiggle, wiggling ? 1F : 0F, dt, 0.3F);
+        sm.wiggleTime = wiggling ? sm.wiggleTime + dt / 20F : 0F;
+        if (sm.wiggle > 1e-3F) {
+            if (hasAnim("leap_wiggle")) {
+                over("leap_wiggle", sm.wiggleTime, sm.wiggle * onGround);
+            } else {
+                over("crouch", seconds, sm.wiggle * onGround);
+                float shimmy = Mth.sin(sm.wiggleTime * Mth.TWO_PI * 2F) * sm.wiggle * onGround;
+                base[PELVIS * 6 + 3] += 1.5F * shimmy;
+                base[PELVIS * 6 + 2] += 0.08F * shimmy;
+            }
+        }
         if (in.hurt >= 0F) {
             float w = Math.min(1F, Math.min(in.hurt / 0.1F, (1F - in.hurt) / 0.3F)) * onGround;
             over("hurt", in.hurt * lib.get("hurt").length, w);
@@ -587,7 +642,7 @@ public final class BigLurkerRig {
         }
         float look = alive * (1F - 0.6F * sm.lie) * (in.dancing ? 0.3F : 1F);
         float yaw = sm.lookYaw * Mth.DEG_TO_RAD * look * (1F - 2F * sm.hang); // (hung upside down, left is right)
-        float pitch = sm.lookPitch * Mth.DEG_TO_RAD * look * (1F - 0.85F * upW * (1F - stand));
+        float pitch = sm.lookPitch * Mth.DEG_TO_RAD * look * (1F - 0.85F * upW * (1F - stand)) * (1F + 0.45F * sm.stare);
         base[NECK * 6 + 1] += yaw * 0.22F;
         base[NECK2 * 6 + 1] += yaw * 0.28F;
         base[HEAD * 6 + 1] += yaw * 0.40F;
@@ -673,6 +728,40 @@ public final class BigLurkerRig {
                 }
             }
         }
+    }
+
+    /**
+     * Adds an overlay's movement on top of what is there, by {@code w} (an overlay authored as changes from rest: the
+     * stare's head tilt and its head turning right round). With {@code wrap}, angles count modulo a full turn, so a
+     * head that has turned right round is back where it started.
+     */
+    private void additive(String name, float t, float w, boolean wrap) {
+        if (w <= 1e-3F) {
+            return;
+        }
+        GeoAnimations.Anim a = lib.get(name);
+        if (a == null) {
+            return;
+        }
+        clear(layer);
+        a.sample(t, 1F, layer);
+        for (int b = 0; b < N; b++) {
+            if (a.keysRotation(b)) {
+                for (int c = 0; c < 3; c++) {
+                    float v = layer[b * 6 + c];
+                    base[b * 6 + c] += (wrap ? Mth.wrapDegrees(v * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD : v) * w;
+                }
+            }
+            if (a.keysPosition(b)) {
+                for (int c = 3; c < 6; c++) {
+                    base[b * 6 + c] += layer[b * 6 + c] * w;
+                }
+            }
+        }
+    }
+
+    private static float alive(In in) {
+        return in.death >= 0F ? 0F : 1F;
     }
 
     /** Leaping: it coils down, springs, flies with its limbs flung out, and takes the landing on its arms. */

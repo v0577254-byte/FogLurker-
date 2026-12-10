@@ -81,6 +81,7 @@ public class BigLurkerBody extends EntityModel<FogLurkerEntity> {
         in.leapLand = e.leapLandProgress(partial);
         in.knock = e.knockProgress(partial);
         in.act = e.getAct();
+        in.headSpin = e.headSpinProgress(partial);
         in.onGround = e.onGround();
         in.y = Mth.lerp(partial, e.yo, e.getY());
         in.cling = e.clingAngle(partial);
