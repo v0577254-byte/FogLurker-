@@ -12,6 +12,10 @@ opt-in voice snippets. Every command and config option works the same; see the m
   right round on its neck. Then it attacks, or it is gone.
 - **It leaps like a cat.** Before a leap up it creeps back a step and shimmies its hindquarters, then springs off
   its back legs, stretches out long in the air and lands front paws first. It shimmies before a pounce too.
+- **It feeds.** Sometimes its true form kills an animal near you (never a named, tamed or leashed one) and crouches
+  over it, tearing at it. Get close or watch too long and it lifts its head and stares at you, then attacks or leaves.
+- **More of it moves.** It swims like an eel, comes down walls head first, and standing tall it lifts its head and
+  stares down at you.
 
 ## New in 2.8.0 (same as Forge 2.8.0)
 
