@@ -2134,9 +2134,13 @@ public final class ClientShowcase {
                     for (int z = z0 - 6; z <= z0 + 40; z++) {
                         for (int y = cy - 1; y <= cy + 11; y++) {
                             int ax2 = Math.abs(x - x0);
-                            double wob = 1.2 * Math.sin(z * 0.45) + 0.8 * Math.cos(z * 0.23 + 1.0);
-                            int half = 3 + (int) Math.round(0.8 * Math.sin(z * 0.31 + 0.5));
+                            int dz = z - z0; // (relative, so the tunnel is the same shape wherever the world spawns you)
+                            double wob = 1.2 * Math.sin(dz * 0.45) + 0.8 * Math.cos(dz * 0.23 + 1.0);
+                            int half = 3 + (int) Math.round(0.8 * Math.sin(dz * 0.31 + 0.5));
                             int roof = cy + 6 + (int) Math.round(wob) - (ax2 >= half ? 1 : 0);
+                            if (dz >= 12 && dz <= 21 && ax2 <= 1) {
+                                roof = Math.max(roof, cy + 6); // keep the line of sight to the far end open
+                            }
                             boolean inside = ax2 <= half && y >= cy + 1 && y <= roof && z >= z0 - 4 && z <= z0 + 38;
                             int n = Math.floorMod(x * 31 + y * 17 + z * 13, 11);
                             level.setBlockAndUpdate(new BlockPos(x, y, z), inside ? air
@@ -2159,6 +2163,18 @@ public final class ClientShowcase {
                 level.setBlockAndUpdate(new BlockPos(x0 - 2, cy + 1, z0 + 13), Blocks.REDSTONE_TORCH.defaultBlockState());
                 level.setBlockAndUpdate(new BlockPos(x0 + 1, cy + 5, z0 + 14), Blocks.COBWEB.defaultBlockState());
                 level.setBlockAndUpdate(new BlockPos(x0 - 2, cy + 4, z0 + 19), Blocks.COBWEB.defaultBlockState());
+                // More webs in the upper corners and around where it clings, so from far away its thin limbs
+                // read as one more web (only into open air; the middle stays clear so it is still there to find).
+                int[][] webs = {
+                        {-2, 5, 10}, {2, 5, 12}, {-3, 4, 16}, {2, 6, 17}, {-2, 6, 21}, {3, 5, 21},
+                        {-2, 6, 23}, {2, 6, 24}, {-3, 6, 25}, {3, 6, 26}, {-2, 5, 27}, {2, 5, 28},
+                        {-1, 6, 29}, {1, 6, 30}, {-3, 1, 22}, {3, 1, 27}, {-3, 2, 24}};
+                for (int[] w : webs) {
+                    BlockPos wp = new BlockPos(x0 + w[0], cy + w[1], z0 + w[2]);
+                    if (level.getBlockState(wp).isAir()) {
+                        level.setBlockAndUpdate(wp, Blocks.COBWEB.defaultBlockState());
+                    }
+                }
                 // A faint glow where it clings (an invisible light, as if from somewhere further on), just enough to
                 // make out its pale body against the dark.
                 var faint = Blocks.LIGHT.defaultBlockState().setValue(net.minecraft.world.level.block.LightBlock.LEVEL, 9);
