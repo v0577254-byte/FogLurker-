@@ -1538,6 +1538,169 @@ ANIMS += [
 ]
 
 
+# ------------------------------------------------------------------ Animations 5.0: swimming, climbing down, feeding, the standing stare
+SWIM_DISTANCE = 24.0
+
+
+def swim(t):
+    """Long and low through the water like an eel: a wave runs down the spine into a wide-sweeping tail, the long
+    arms take turns raking back through the water, the hind legs trail and kick now and then."""
+    P = Pose()
+    a = TAU * t
+    P.pos[I("pelvis")][1] += 0.6 * math.sin(2 * a + 0.4)
+    # the wave: each segment of the spine swings a little behind the one in front of it
+    P.rot[I("chest")][1] += 0.10 * math.sin(a)
+    P.rot[I("belly")][1] += -0.13 * math.sin(a - 0.9)
+    P.rot[I("pelvis")][1] += 0.09 * math.sin(a - 1.8)
+    P.rot[I("pelvis")][2] += 0.05 * math.sin(a - 1.8)
+    # neck and head held level and forward whatever the body does (the game turns the head to you)
+    P.aim_z(I("neck"), (0.05 * math.sin(a + 0.6), -0.16, -1))
+    P.aim_z(I("neck2"), (0, -0.04, -1))
+    P.aim_z(I("head"), (0, 0.06, -1))
+    P.rot[I("jaw")][0] += 0.14 + 0.04 * math.sin(2 * a)
+    for k, (n, s) in enumerate(SIDES):
+        u = (t + 0.5 * k) % 1.0
+        if u < 0.55:   # the stroke: reaching forward, then raking back and down through the water
+            e = smooth(u / 0.55)
+            theta = 0.25 + 2.35 * e
+            out, curl = 0.30, 0.10
+        else:          # the recovery: swung out wide and forward again, fingers curled
+            e = smooth((u - 0.55) / 0.45)
+            theta = 2.60 - 2.35 * e
+            out, curl = 0.30 + 0.55 * math.sin(math.pi * e), 0.10 + 0.35 * math.sin(math.pi * e)
+        upper = (s * out, 0.55 * math.sin(theta) + 0.10, -math.cos(theta))
+        lower = (s * (out * 0.5), 0.55 * math.sin(theta + 0.35) + 0.25, -math.cos(theta + 0.35))
+        P.aim_y(I("arm_" + n), upper)
+        P.aim_y(I("forearm_" + n), lower)
+        P.aim_y(I("hand_" + n), (s * 0.05, 0.45 * math.sin(theta + 0.6) + 0.2, -math.cos(theta + 0.6)))
+        for f in range(4):
+            P.rot[I("finger_%s%d" % (n, f))] += [curl, 0, s * (f - 1.5) * 0.22 * (1 - curl)]
+            P.rot[I("finger_%s%d_end" % (n, f))][0] += curl * 0.8
+        # hind legs trailing straight back, kicking twice a cycle (each in turn)
+        kick = math.sin(2 * a + math.pi * k)
+        P.aim_y(I("leg_" + n), (s * 0.28, 0.30 + 0.12 * kick, 1))
+        P.aim_y(I("shin_" + n), (s * 0.12, 0.22 - 0.18 * kick, 1))
+        P.aim_y(I("foot_" + n), (0, 0.05, 1))
+        for f in range(3):
+            P.rot[I("toe_%s%d" % (n, f))][0] += 0.15 + 0.10 * kick
+    # the tail does most of the pushing: a wide sweep, the wave running out to the tip
+    nt = len(TAIL)
+    for k, i in enumerate(TAIL):
+        f = (k + 1) / nt
+        side = (0.25 + 0.75 * f) * 0.85 * math.sin(a - 2.4 - 0.75 * k)
+        P.aim_back(i, (math.sin(side), 0.04, math.cos(side)))
+    return P
+
+
+def climb_contact_down(phase, start_y):
+    """Gripping while it climbs down: the hand or foot moves up the body exactly as fast as the game moves it down."""
+    y, lift = climbing_contact(phase, start_y)
+    return 2 * start_y - y, lift
+
+
+def climb_down(t):
+    """Down a wall head first, like a lizard down a tree: the pelvis at the top, the head lowest, bending out from the
+    wall to look back; hands grip below, feet above, in turn; the tail up and over its back."""
+    P = Pose()
+    wave = math.sin(TAU * t)
+    P.pos[I("pelvis")] = [0.72 * wave, -78, 4]
+    P.rot[I("pelvis")] = [1.56, 0, -0.022 * wave]
+    P.rot[I("belly")] = [-0.02, 0.04 * wave, 0]
+    P.rot[I("chest")] = [-0.01, -0.06 * wave, 0]
+    P.aim_z(I("neck"), (0.03 * wave, 1, -0.10))
+    P.aim_z(I("neck2"), (0, 1, 0.30))
+    P.aim_z(I("head"), (-0.05 * wave, 0.55, 1), roll=0.06 * wave)
+    P.rot[I("jaw")][0] -= 0.35 + 0.08 * math.sin(2 * TAU * t)
+    shoulder_y = P.pivot_world(I("arm_r"))[1]
+    hip_y = P.pivot_world(I("leg_r"))[1]
+    for k, (n, s) in enumerate(SIDES):
+        y, lift = climb_contact_down(t + 0.5 * k, shoulder_y + 30)
+        plant_hand(P, n, s, (s * (5.6 + 2.6 * lift), y, WALL_Z + 1.8 + 5.0 * lift), pole=(s, -0.20, 0.32))
+        steady_chain(P, n, "arm", "forearm", "hand")
+        level_limb(P, I("hand_" + n), (0, 1, -0.06))
+        for f in range(4):
+            finger, tip = I("finger_%s%d" % (n, f)), I("finger_%s%d_end" % (n, f))
+            level_limb(P, finger, (s * (f - 1.5) * 0.13, 1, 0.09 + 0.20 * lift))
+            length = 6 if f < 3 else 5
+            dz = (WALL_Z + 4 * lift - P.pivot_world(tip)[2]) / length
+            dz = max(-0.95, min(0.95, dz))
+            level_limb(P, tip, (0, math.sqrt(1 - dz * dz), dz))
+        y, lift = climb_contact_down(t + 0.5 * k + 0.55, hip_y - 20)
+        plant_foot(P, n, s, (s * (4.4 + 1.6 * lift), y, WALL_Z + 2 + 4 * lift), pole=(s, -0.08, 0.42))
+        steady_chain(P, n, "leg", "shin", "foot")
+        level_limb(P, I("foot_" + n), (0, -1, -0.11))
+        for f in range(3):
+            toe = I("toe_%s%d" % (n, f))
+            dz = (WALL_Z + 4 * lift - P.pivot_world(toe)[2]) / 6
+            dz = max(-0.95, min(0.95, dz))
+            level_limb(P, toe, (0, math.sqrt(1 - dz * dz), dz))
+    # the tail up and over its back, curling, swaying
+    for k, i in enumerate(TAIL):
+        P.aim_back(i, (0.16 * math.sin(TAU * t - 0.42 * k), -1, 0.20 + 0.07 * k))
+    return P
+
+
+def feed(t):
+    """Crouched over a kill, feeding: hands pinning it, the head plunging in and tearing, a wrench of the neck to the
+    left, then to the right, and a few fast swallows after each."""
+    P = Pose()
+    bite = env(t, 0.10, 0.34, 0.42, 0.66) + env(t, 1.10, 1.34, 1.42, 1.66)
+    gape = env(t, 0.00, 0.14, 0.20, 0.34) + env(t, 1.00, 1.14, 1.20, 1.34)
+    wrench = env(t, 0.40, 0.52, 0.58, 0.80) - env(t, 1.40, 1.52, 1.58, 1.80)
+    swallow = (env(t, 0.80, 0.83, 0.95, 0.99) * math.sin((t - 0.80) * 52)
+               + env(t, 1.80, 1.83, 1.93, 1.97) * math.sin((t - 1.80) * 52))
+    hunch = 0.5 + 0.5 * math.cos(TAU * t)
+    P.pos[I("pelvis")] = [0, 13.0 + 0.4 * hunch, 22.5]
+    P.rot[I("pelvis")] = [0.06, 0.05 * wrench, 0]
+    P.rot[I("belly")] = [0.10 + 0.08 * bite, 0, 0.04 * wrench]
+    P.rot[I("chest")] = [-0.32 + 0.12 * bite, -0.05 * wrench, 0]
+    P.aim_z(I("neck"), (0.30 * wrench, -0.55 + 1.15 * bite + 0.08 * swallow, -1))
+    P.aim_z(I("neck2"), (0.38 * wrench, -0.20 + 0.60 * bite, -1))
+    P.aim_z(I("head"), (0.60 * wrench, -0.30 + 1.10 * bite, -1), roll=0.22 * wrench)
+    P.rot[I("upper_jaw")][0] -= 0.22 * gape
+    P.rot[I("jaw")][0] += 0.70 * gape - 0.10 * bite + 0.10 * abs(swallow)
+    for n, s in SIDES:
+        ground_grip(P, n, s, True, (s * 6.5, 16.0, -20.5), (s, -0.75, -0.20), hook=0.55)
+        ground_grip(P, n, s, False, (s * 13, 22.0, 33), (s, -0.80, -0.42))
+    tail_pose(P, t / 2, sway=0.22, clearance=0.8)
+    P.turn(TAIL[-1], x=0.12, y=0.18 * math.sin(3 * math.pi * t))
+    keep_head_up(P)
+    return P
+
+
+def stand_stare(t):
+    """Standing at its full height, staring down at you: the neck rises and curves forward, the face tipped down about
+    30 degrees; a slow deep breath, twitching fingers, the weight shifting, a slow head tilt and back."""
+    P = stand(0, t * 0.9)   # (its breath, once every four seconds)
+    rest = stand(0, 0)
+    shift = math.sin(TAU * t / 4)
+    P.pos[I("pelvis")][0] += 0.5 * shift
+    P.rot[I("pelvis")][2] += 0.012 * shift
+    for n, s in SIDES:
+        plant_foot(P, n, s, rest.pivot_world(I("foot_" + n)), pole=(s * 0.2, 0.0, -1.0))
+    tilt = env(t, 2.0, 2.6, 3.1, 3.8)
+    P.aim_z(I("neck"), (0, -0.50, -1.0))
+    P.aim_z(I("neck2"), (0, -0.12, -1.0))
+    # The skull's final orientation in model space (identity is a level face looking straight ahead): tipped down
+    # about 30 degrees at you, turning a little with the weight shift, and tilting over in the second half.
+    P.set_world(I("head"), G.ry(0.03 * shift) @ G.rx(0.52) @ G.rz(0.30 * tilt))
+    # the jaw only just parted (the standing pose lets it hang wide open)
+    P.rot[I("jaw")][0] = REST_ROT[I("jaw")][0] - 0.12 + 0.03 * math.sin(TAU * t / 2)
+    for n, f, onset, duration in (("l", 1, 0.6, 0.4), ("r", 3, 1.7, 0.5), ("l", 2, 3.2, 0.3)):
+        twitch = env(t, onset, onset + duration * 0.35, onset + duration * 0.5, onset + duration)
+        P.turn(I("finger_%s%d" % (n, f)), x=0.30 * twitch)
+        P.turn(I("finger_%s%d_end" % (n, f)), x=0.25 * twitch)
+    return P
+
+
+ANIMS += [
+    sample("swim", swim, 1.0, 60, True, {"foglurker:cycle_distance": SWIM_DISTANCE}),
+    sample("climb_down", climb_down, 1.0, 64, True, {"foglurker:cycle_distance": CLIMB_DISTANCE}),
+    sample("feed", feed, 2.0, 96, True),
+    sample("stand_stare", stand_stare, 4.0, 96, True),
+]
+
+
 def report():
     """Numbers worth checking: hands and feet on the ground, how tall it stands, where its hands reach standing up."""
     P = stand(0, 0)
