@@ -155,10 +155,23 @@ public final class LurkerBrain {
     @Nullable
     private Vec3 hangSpot;
     /** Chance a watcher hangs from a tree near you (if there is one), and that it stands up tall in the open. */
-    public static final double HANG_CHANCE = 0.3;
-    public static final double STAND_CHANCE = 0.3;
+    public static final double HANG_CHANCE = 0.25;
+    public static final double STAND_CHANCE = 0.25;
     /** Chance a watcher comes out into the open and stares into your eyes instead (see {@link #stareInTheOpen}). */
-    public static final double STARE_CHANCE = 0.25;
+    public static final double STARE_CHANCE = 0.2;
+    /** Chance a watcher kills an animal near you and feeds on it instead (see {@link #feedOnAKill}). */
+    public static final double FEED_CHANCE = 0.12;
+    /** How long it feeds (a minute) if nothing disturbs it, and how close you can come before it does. */
+    public static final int FEED_TICKS = 1200;
+    public static final double FEED_NOTICE = 10;
+    private boolean feedOut;
+    @Nullable
+    private net.minecraft.world.entity.LivingEntity feedPrey;
+    /** Where its kill lies (once it has killed), when it started feeding, and when it noticed you (or -1). */
+    @Nullable
+    private Vec3 feedSpot;
+    private int feedSince = -1;
+    private int feedNoticedAt = -1;
     /** How long it stares into your eyes (30 s), and how close it comes out to do it. */
     public static final int STARE_TICKS = 600;
     public static final double STARE_DISTANCE = 14;
@@ -773,7 +786,9 @@ public final class LurkerBrain {
                 standTall = hangSpot == null && roll >= HANG_CHANCE && roll < HANG_CHANCE + STAND_CHANCE && mob.roomToStand();
                 stareOut = hangSpot == null && !standTall && roll >= HANG_CHANCE + STAND_CHANCE
                         && roll < HANG_CHANCE + STAND_CHANCE + STARE_CHANCE;
-                if (hangSpot != null || standTall || stareOut) {
+                double feedFrom = HANG_CHANCE + STAND_CHANCE + STARE_CHANCE;
+                feedOut = hangSpot == null && !standTall && !stareOut && roll >= feedFrom && roll < feedFrom + FEED_CHANCE;
+                if (hangSpot != null || standTall || stareOut || feedOut) {
                     mob.setForm(FogLurkerEntity.FORM_BIG); // only the big one stands up like that, or hangs in the trees
                 }
             }
@@ -789,9 +804,17 @@ public final class LurkerBrain {
             if (!mob.isStanding() && mob.roomToStand()) {
                 mob.setStanding(true);
             }
+            mob.setAct(FogLurkerEntity.ACT_STARE); // standing tall, it lifts its head and stares down at you
             stare(t);
             watchedFor(t, dist);
             return;
+        }
+        if (feedOut) {
+            feedOnAKill(t, dist);
+            if (feedOut) {
+                return;
+            }
+            mob.setAct(FogLurkerEntity.ACT_NONE); // (no animal to kill near you: it watches from cover after all)
         }
         if (stareOut) {
             stareInTheOpen(t, dist);
@@ -886,6 +909,87 @@ public final class LurkerBrain {
                 vanish(false);
             }
         }
+    }
+
+    /**
+     * It kills an animal near you (12 to 40 blocks from you, never a named, tamed or leashed one) and crouches over it,
+     * feeding, for up to {@link #FEED_TICKS}. Come within {@link #FEED_NOTICE} or watch it too long and it stops, lifts
+     * its head and stares at you for two seconds; then it attacks, if it means to (and can), or it is gone.
+     */
+    private void feedOnAKill(ServerPlayer t, double dist) {
+        if (feedSince < 0) {
+            if (feedPrey == null) {
+                feedPrey = findPrey(t);
+                if (feedPrey == null) {
+                    feedOut = false;
+                    return;
+                }
+            }
+            if (!feedPrey.isAlive() || phaseAge > 600 || feedPrey.distanceTo(mob) > 48) {
+                feedOut = false; // something else got it, or it could not reach it
+                return;
+            }
+            stare(feedPrey);
+            if (mob.distanceTo(feedPrey) > 2.2) {
+                goTo(feedPrey, speedFor(2.6));
+                return;
+            }
+            halt();
+            feedSpot = feedPrey.position();
+            mob.killPrey(feedPrey);
+            feedSince = age;
+            lifetime = Math.max(lifetime, age + FEED_TICKS + 100);
+        }
+        halt();
+        if (feedNoticedAt < 0) {
+            mob.setAct(FogLurkerEntity.ACT_FEED);
+            mob.getLookControl().setLookAt(feedSpot.x, feedSpot.y, feedSpot.z);
+            if ((age - feedSince) % 50 == 0) {
+                mob.playSound(ModSounds.BONE_CRACK.get(), 0.8F, 0.7F + random.nextFloat() * 0.3F);
+            }
+            if (isLookedAtBy(t)) {
+                lookedAt++;
+            }
+            if (dist < FEED_NOTICE || lookedAt > 60 || age - feedSince > FEED_TICKS) {
+                feedNoticedAt = age;
+                mob.playSound(ModSounds.ALERT.get(), 1.2F, 0.6F);
+            }
+            return;
+        }
+        // It has noticed you: its head comes up from the kill and it stares at you, then it decides.
+        mob.setAct(FogLurkerEntity.ACT_STARE);
+        stare(t);
+        if (age - feedNoticedAt >= 40) {
+            mob.setAct(FogLurkerEntity.ACT_NONE);
+            if (enc.willAttack() && canAttack(t) && canRevealNow(t)) {
+                setPhase(Phase.TRANSFORM);
+            } else {
+                vanish(false);
+            }
+        }
+    }
+
+    /** An animal to kill near you: not named, tamed, leashed or ridden, 12 to 40 blocks from you, the nearest to it. */
+    @Nullable
+    private net.minecraft.world.entity.LivingEntity findPrey(ServerPlayer t) {
+        net.minecraft.world.entity.LivingEntity best = null;
+        double bestDist = Double.MAX_VALUE;
+        for (net.minecraft.world.entity.animal.Animal a : level().getEntitiesOfClass(net.minecraft.world.entity.animal.Animal.class,
+                mob.getBoundingBox().inflate(32))) {
+            double fromYou = a.distanceTo(t);
+            if (!a.isAlive() || a.hasCustomName() || a.isLeashed() || a.isVehicle() || a.isPassenger()
+                    || a instanceof net.minecraft.world.entity.TamableAnimal tame && tame.isTame()
+                    || a instanceof net.minecraft.world.entity.animal.equine.AbstractHorse horse && horse.isTamed()
+                    || a.getBbWidth() > 1.6F || fromYou < 12 || fromYou > 40) {
+                continue;
+            }
+            double d = a.distanceToSqr(mob);
+            if (d < bestDist) {
+                bestDist = d;
+                best = a;
+            }
+        }
+        return best;
     }
 
     /** Whether it has looked for a tree trunk to hide behind (once), and where it hides behind one, if anywhere. */

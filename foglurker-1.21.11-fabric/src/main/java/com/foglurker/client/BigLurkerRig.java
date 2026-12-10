@@ -140,6 +140,7 @@ public final class BigLurkerRig {
         public float cling;            // turned onto a wall (90) or a ceiling (180), degrees
         public byte act;               // FogLurkerEntity.ACT_*: mauling, fleeing, peeking round a tree, staring, leaping
         public float headSpin = -1F;   // 0 to 1 through turning its head right round, or -1
+        public boolean inWater;
         public boolean onGround = true;
         public float danceTime;
         public boolean aggressive;
@@ -201,6 +202,11 @@ public final class BigLurkerRig {
         float backPhase;
         float wiggle;         // shimmying in the crouch before a leap, eased
         float wiggleTime;
+        float swim;           // swimming, eased
+        float swimPhase;
+        float descend;        // climbing down rather than up, eased
+        float downPhase;
+        float feed;           // feeding on a kill, eased
     }
 
     public final ModelPart root;
@@ -473,7 +479,11 @@ public final class BigLurkerRig {
         if (stand > 1e-3F) {
             clear(layer);
             float m = moving;
-            lib.get("stand_idle").sample(seconds, 1F - m, layer);
+            float standStare = hasAnim("stand_stare") ? sm.stare : 0F; // (standing tall, staring down at you)
+            lib.get("stand_idle").sample(seconds, (1F - m) * (1F - standStare), layer);
+            if (standStare > 1e-3F) {
+                lib.get("stand_stare").sample(seconds, (1F - m) * standStare, layer);
+            }
             GeoAnimations.Anim sw = lib.get("stand_walk");
             sw.sample(sm.phase2 * sw.length, m, layer);
             float w = stand;
@@ -581,6 +591,26 @@ public final class BigLurkerRig {
                 base[PELVIS * 6 + 2] += 0.08F * shimmy;
             }
         }
+        // Swimming: long and low, its body and tail undulating, the long arms raking through the water.
+        GeoAnimations.Anim swim = lib.get("swim");
+        sm.swim = approach(sm.swim, in.inWater && !in.hanging && in.cling < 5F ? 1F : 0F, dt, 0.15F);
+        if (swim != null && sm.swim > 1e-3F) {
+            if (sm.freeze <= 0F) {
+                // (by how far it swims, and slowly even when it holds still in the water)
+                sm.swimPhase = (sm.swimPhase + Math.max(travel, 0.15F * dt) / Math.max(1F, swim.cycleDistance)) % 1F;
+            }
+            over("swim", sm.swimPhase * swim.length, sm.swim * (1F - stand));
+        }
+        // Feeding on a kill: pressed down over it, tearing (the head is on its kill, not on you).
+        sm.feed = approach(sm.feed, in.act == com.foglurker.entity.FogLurkerEntity.ACT_FEED ? 1F : 0F, dt, 0.12F);
+        if (sm.feed > 1e-3F) {
+            if (hasAnim("feed")) {
+                over("feed", seconds, sm.feed * onGround);
+            } else {
+                over("crouch", seconds, sm.feed * onGround);
+                overlay("sniff", seconds * 2F, sm.feed * onGround);
+            }
+        }
         if (in.hurt >= 0F) {
             float w = Math.min(1F, Math.min(in.hurt / 0.1F, (1F - in.hurt) / 0.3F)) * onGround;
             over("hurt", in.hurt * lib.get("hurt").length, w);
@@ -617,7 +647,23 @@ public final class BigLurkerRig {
                     sm.climbPhase += 1F;
                 }
             }
-            over("climb_up", sm.climbPhase * climb.length, smoothstep(Math.min(in.cling, 90F) / 60F));
+            float wc = smoothstep(Math.min(in.cling, 90F) / 60F);
+            // Coming down: head first, like a lizard down a tree (when the file has it; else the climb played backward).
+            GeoAnimations.Anim down = lib.get("climb_down");
+            if (dt > 0F && Math.abs(dy) > 0.01 * dt) {
+                sm.descend = approach(sm.descend, dy < 0 ? 1F : 0F, dt, 0.3F);
+            }
+            float dk = down != null ? sm.descend : 0F;
+            over("climb_up", sm.climbPhase * climb.length, wc * (1F - dk));
+            if (dk > 1e-3F) {
+                if (Math.abs(dy) < 3.0 && sm.freeze <= 0F) {
+                    sm.downPhase = (sm.downPhase + (float) (-dy * 16.0 / scale) / Math.max(1F, down.cycleDistance)) % 1F;
+                    if (sm.downPhase < 0F) {
+                        sm.downPhase += 1F;
+                    }
+                }
+                over("climb_down", sm.downPhase * down.length, wc * dk);
+            }
         }
         float deathW = 0F;
         if (in.death >= 0F) {
@@ -640,7 +686,7 @@ public final class BigLurkerRig {
             sm.lookYaw = approach(sm.lookYaw, targetYaw, dt, 0.22F);
             sm.lookPitch = approach(sm.lookPitch, targetPitch, dt, 0.22F);
         }
-        float look = alive * (1F - 0.6F * sm.lie) * (in.dancing ? 0.3F : 1F);
+        float look = alive * (1F - 0.6F * sm.lie) * (in.dancing ? 0.3F : 1F) * (1F - 0.8F * sm.feed);
         float yaw = sm.lookYaw * Mth.DEG_TO_RAD * look * (1F - 2F * sm.hang); // (hung upside down, left is right)
         float pitch = sm.lookPitch * Mth.DEG_TO_RAD * look * (1F - 0.85F * upW * (1F - stand)) * (1F + 0.45F * sm.stare);
         base[NECK * 6 + 1] += yaw * 0.22F;

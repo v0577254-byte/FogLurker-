@@ -116,6 +116,7 @@ public class BigLurkerRenderer extends LivingEntityRenderer<FogLurkerEntity, Cra
             in.knock = lurker.knockProgress(partialTick);
             in.act = lurker.getAct();
             in.headSpin = lurker.headSpinProgress(partialTick);
+            in.inWater = lurker.isInWater();
             in.onGround = lurker.onGround();
             in.y = net.minecraft.util.Mth.lerp(partialTick, lurker.yo, lurker.getY());
             in.cling = state.cling;
