@@ -72,6 +72,14 @@ public class FogLurkerEntity extends PathfinderMob {
     /** What its real shape clings to (for the client to turn it): 0 nothing, 1 a wall, 2 a ceiling. */
     private static final EntityDataAccessor<Byte> DATA_CLING =
             SynchedEntityData.defineId(FogLurkerEntity.class, EntityDataSerializers.BYTE);
+    /** What it is doing that its body shows (for its animations): nothing, mauling, fleeing, peeking round a tree. */
+    private static final EntityDataAccessor<Byte> DATA_ACT =
+            SynchedEntityData.defineId(FogLurkerEntity.class, EntityDataSerializers.BYTE);
+    public static final byte ACT_NONE = 0;
+    public static final byte ACT_MAUL = 1;
+    public static final byte ACT_FLEE = 2;
+    public static final byte ACT_PEEK_LEFT = 3;
+    public static final byte ACT_PEEK_RIGHT = 4;
     public static final byte CLING_NONE = 0;
     public static final byte CLING_WALL = 1;
     public static final byte CLING_CEILING = 2;
@@ -185,6 +193,7 @@ public class FogLurkerEntity extends PathfinderMob {
         b.define(DATA_VARIANT, 0);
         b.define(DATA_FLAGS, (byte) 0);
         b.define(DATA_CLING, CLING_NONE);
+        b.define(DATA_ACT, ACT_NONE);
         b.define(DATA_WALL, (byte) -1);
         b.define(DATA_UPRIGHT, false);
         b.define(DATA_FORM, FORM_BIG); // its real shape is the big one (the old crawler only turns up in two rare scenes)
@@ -445,6 +454,17 @@ public class FogLurkerEntity extends PathfinderMob {
     /** Server: it kicks (everyone close by sees its leg swing). */
     public void startKick() {
         this.level().broadcastEntityEvent(this, EVENT_KICK);
+    }
+
+    /** Server: what its body shows it doing (one of the ACT_ values). */
+    public void setAct(byte act) {
+        if (this.entityData.get(DATA_ACT) != act) {
+            this.entityData.set(DATA_ACT, act);
+        }
+    }
+
+    public byte getAct() {
+        return this.entityData.get(DATA_ACT);
     }
 
     /** Server: it screams: the sound, and everyone close by sees it rear up and gape. */

@@ -66,6 +66,8 @@ It moves with **GeckoLib animations**: idle, a slow stalk (one paw held in the a
 
 **Its leap, its climb and its high swipe are animated (2.8.0).** It coils down low over its claws before it leaps, flies with its limbs streaming behind it, folds them in at the top of the arc and reaches for the landing with its long arms, then takes the impact on its buckling elbows with a shudder down to its tail. It climbs walls and pillars upright, hand over hand, its knees splayed and its tail hanging below it, looking up at you. And the swipe that knocks you off your tower is one long arm thrown up over its head and across.
 
+**It peeks round trees (2.8.0).** Watching you in its true form, with a tree trunk between you, it hides right behind the trunk and leans out round it to look at you, and when you look that way it ducks back behind it.
+
 GeckoLib comes packed inside the mod's jar, so there is nothing extra to install; if you already have GeckoLib, the game uses the newer of the two. **If GeckoLib is missing or cannot be used** (or a resource pack removes its files), the creature is drawn with the built-in models from before, moving as before, and the log says so once. The old crawler's GeckoLib body is its old shape.
 
 ## The guide book

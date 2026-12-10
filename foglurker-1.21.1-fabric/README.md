@@ -10,6 +10,8 @@ modpacks are. Use the jar that matches your Minecraft version.
 
 ## New in 2.8.0 (same as Forge 2.8.0)
 
+- **It peeks round trees.** Watching you in its true form with a tree trunk between you, it hides behind the trunk
+  and leans out round it to look at you, ducking back when you look that way.
 - **Its leap, its climb and its high swipe are animated.** It coils low before it leaps, flies with its limbs
   streaming behind it and reaches for the landing with its long arms, then takes the impact on buckling elbows. It
   climbs walls and pillars upright, hand over hand, knees splayed and tail hanging, looking up at you. The swipe that

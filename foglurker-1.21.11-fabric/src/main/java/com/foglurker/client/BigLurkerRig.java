@@ -21,7 +21,8 @@ import java.util.List;
  * risen shapes stand_idle, stand_walk, kick, hang and lie; and over those: look_up, head_tilt and sniff (only the neck and
  * head), tail_drag, tail_wag and tail_whip (only the tail), the whole-body dig, scream, stand_up and crawl_under, and its
  * leap: jump_start, jump_air and jump_land, its climb up a wall upright (climb_up) and its high swipe (swipe_up), when
- * the file has them (until then the crouch, a sprint stride, the climb on all fours and the kick). Every frame this blends them by what the creature is doing
+ * the file has them (until then the crouch, a sprint stride, the climb on all fours and the kick); and maul, ceiling_crawl,
+ * fall, peek_left, peek_right, turn_in_place, flee and drop_from_hang, each only when the file has it. Every frame this blends them by what the creature is doing
  * and how fast it really moves, and adds what keyframes cannot know: where it is looking, how it leans into a turn, and
  * the small wrong movements (a head that twitches, a jaw that shifts, fingers that tremble, a dead stillness and then a
  * sudden start).
@@ -137,6 +138,8 @@ public final class BigLurkerRig {
         public float knock = -1F;      // 0 to 1 through its high swipe (knocking you off your tower), or -1
         public double y;
         public float cling;            // turned onto a wall (90) or a ceiling (180), degrees
+        public byte act;               // FogLurkerEntity.ACT_*: mauling, fleeing, peeking round a tree
+        public boolean onGround = true;
         public float danceTime;
         public boolean aggressive;
         public boolean hanging;
@@ -181,6 +184,17 @@ public final class BigLurkerRig {
         float sniff;          // sniffing the ground, eased
         double lastY;
         float climbPhase;     // the upright climb's cycle
+        float flee;           // running off, eased
+        float fleePhase;
+        float turnPhase;      // turning on the spot
+        float ceilPhase;      // crawling along a ceiling
+        float fall;           // falling, eased
+        float fallTime;
+        float drop = -1F;     // seconds into letting go of a branch, or -1
+        boolean wasHanging;
+        float peek;           // leaned out round a tree trunk, eased
+        boolean peekRight;
+        float maul;           // pinning you down, eased
     }
 
     public final ModelPart root;
@@ -326,6 +340,11 @@ public final class BigLurkerRig {
         sm.crouch = approach(sm.crouch, in.aggressive && sm.alertLeft <= 0F ? 1F : 0F, dt, 0.07F);
         sm.hang = approach(sm.hang, in.hanging ? 1F : 0F, dt, 0.2F);
         sm.lie = approach(sm.lie, in.lying ? 1F : 0F, dt, 0.12F);
+        double dy = sm.started && dt > 0F ? in.y - sm.lastY : 0.0;
+        if (Math.abs(dy) > 3.0) {
+            dy = 0.0; // (teleported)
+        }
+        sm.lastY = in.y;
         float rawStand = Math.max(in.stand, in.upright);
         float stand = smoothstep(rawStand);
         if (dt > 0F && Math.abs(rawStand - sm.lastStand) > 1e-4F) {
@@ -407,6 +426,43 @@ public final class BigLurkerRig {
         sm.sniff = approach(sm.sniff, sniffing ? 1F : 0F, dt, 0.1F);
         overlay("sniff", seconds, sm.sniff);
 
+        // --- running off: a low, fast scuttle instead of its gallop
+        GeoAnimations.Anim flee = lib.get("flee");
+        sm.flee = approach(sm.flee, in.act == com.foglurker.entity.FogLurkerEntity.ACT_FLEE ? 1F : 0F, dt, 0.15F);
+        if (flee != null && sm.flee > 1e-3F) {
+            if (sm.freeze <= 0F) {
+                sm.fleePhase = (sm.fleePhase + travel / Math.max(1F, flee.cycleDistance)) % 1F;
+            }
+            over("flee", sm.fleePhase * flee.length, sm.flee * moving);
+        }
+        // --- turning on the spot: its feet step it round (played backward to turn the other way)
+        GeoAnimations.Anim turn = lib.get("turn_in_place");
+        if (turn != null) {
+            float perCycle = Math.max(5F, turn.cycleDistance); // (degrees turned in one cycle)
+            sm.turnPhase += yawStep / perCycle;
+            sm.turnPhase -= (float) Math.floor(sm.turnPhase);
+            over("turn_in_place", sm.turnPhase * turn.length, band(Math.abs(sm.turn), 1.5F, 4F) * still * (1F - sm.low));
+        }
+        // --- along a ceiling: hanging from it by its claws (the renderer turns it upside down)
+        GeoAnimations.Anim ceil = lib.get("ceiling_crawl");
+        if (ceil != null && in.cling > 95F && !in.hanging) {
+            if (sm.freeze <= 0F) {
+                sm.ceilPhase = (sm.ceilPhase + travel / Math.max(1F, ceil.cycleDistance)) % 1F;
+            }
+            over("ceiling_crawl", sm.ceilPhase * ceil.length, smoothstep((in.cling - 95F) / 60F));
+        }
+        // --- leaning out round a tree trunk to look at you (scrubbed: out when it peeks, back when you look)
+        boolean peeking = in.act == com.foglurker.entity.FogLurkerEntity.ACT_PEEK_LEFT
+                || in.act == com.foglurker.entity.FogLurkerEntity.ACT_PEEK_RIGHT;
+        if (peeking) {
+            sm.peekRight = in.act == com.foglurker.entity.FogLurkerEntity.ACT_PEEK_RIGHT;
+        }
+        sm.peek = approach(sm.peek, peeking ? 1F : 0F, dt, peeking ? 0.06F : 0.25F); // (it ducks back faster)
+        String peekAnim = sm.peekRight ? "peek_right" : "peek_left";
+        if (sm.peek > 1e-3F) {
+            over(peekAnim, sm.peek * length(peekAnim), Math.min(1F, sm.peek * 4F) * still);
+        }
+
         // --- risen, hanging, lying: whole poses eased over the crawl
         if (stand > 1e-3F) {
             clear(layer);
@@ -439,6 +495,37 @@ public final class BigLurkerRig {
             over("dig", in.dig * length("dig"), smoothstep(in.dig / 0.06F) * (1F - stand) * (1F - sm.hang));
         }
         leap(in, seconds, (1F - stand) * (1F - sm.hang));
+        // Falling (not leaping, not on a wall): limbs flailing, clawing at the air.
+        boolean leapingNow = in.leapCrouch >= 0F || in.leapAir >= 0F || in.leapLand >= 0F;
+        float vy = dt > 0F ? (float) dy / dt : 0F;
+        boolean falling = !in.onGround && vy < -0.3F && in.cling < 5F && !in.hanging && !leapingNow;
+        sm.fall = approach(sm.fall, falling ? 1F : 0F, dt, falling ? 0.2F : 0.5F);
+        sm.fallTime = falling ? sm.fallTime + dt / 20F : 0F;
+        if (sm.fall > 1e-3F) {
+            over("fall", sm.fallTime, sm.fall * (1F - stand));
+        }
+        // Letting go of a branch: it unfolds off it and drops onto all fours.
+        if (sm.wasHanging && !in.hanging) {
+            sm.drop = 0F;
+        }
+        sm.wasHanging = in.hanging;
+        if (sm.drop >= 0F) {
+            float len = length("drop_from_hang");
+            if (len <= 0F) {
+                sm.drop = -1F;
+            } else {
+                over("drop_from_hang", sm.drop, 1F - smoothstep((sm.drop - len) / 0.15F));
+                sm.drop += dt / 20F;
+                if (sm.drop > len + 0.15F) {
+                    sm.drop = -1F;
+                }
+            }
+        }
+        // Pinning you down on Deathwish: pressed onto you, tearing.
+        sm.maul = approach(sm.maul, in.act == com.foglurker.entity.FogLurkerEntity.ACT_MAUL ? 1F : 0F, dt, 0.2F);
+        if (sm.maul > 1e-3F) {
+            over("maul", seconds, sm.maul * onGround);
+        }
         if (in.hurt >= 0F) {
             float w = Math.min(1F, Math.min(in.hurt / 0.1F, (1F - in.hurt) / 0.3F)) * onGround;
             over("hurt", in.hurt * lib.get("hurt").length, w);
@@ -467,8 +554,6 @@ public final class BigLurkerRig {
             over(swing, in.knock * length(swing), w);
         }
         // Climbing a wall upright, hand over hand (when the file has it: the renderer then keeps it upright).
-        double dy = in.y - sm.lastY;
-        sm.lastY = in.y;
         GeoAnimations.Anim climb = lib.get("climb_up");
         if (climb != null && in.cling > 1F && in.cling <= 95F) {
             if (Math.abs(dy) < 3.0 && sm.freeze <= 0F) {

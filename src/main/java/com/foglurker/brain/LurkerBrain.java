@@ -340,6 +340,8 @@ public final class LurkerBrain {
         }
         phase = p;
         phaseAge = 0;
+        // (what its body shows: running off when it flees; any peeking round a tree ends with the phase)
+        mob.setAct(p == Phase.FLEE ? FogLurkerEntity.ACT_FLEE : FogLurkerEntity.ACT_NONE);
         if (p != Phase.LURK) {
             mob.setUpright(false); // (the upright one stands only while it stares: hit, scared off or hunting, it drops)
         }
@@ -778,6 +780,26 @@ public final class LurkerBrain {
             watchedFor(t, dist);
             return;
         }
+        // In its true form, with a tree trunk between it and you: it hides behind the trunk and peeks round it,
+        // and when you look that way it ducks back.
+        if (!trunkLooked) {
+            trunkLooked = true;
+            trunkSpot = mob.getDisguise() == Disguise.CRAWLER ? trunkCover(t) : null;
+        }
+        if (trunkSpot != null) {
+            mob.setLying(false);
+            if (mob.position().distanceToSqr(trunkSpot) > 0.6 && phaseAge < 400) {
+                mob.setAct(FogLurkerEntity.ACT_NONE);
+                goTo(trunkSpot, speedFor(2.6));
+            } else {
+                halt();
+                mob.setAct(isLookedAtBy(t) ? FogLurkerEntity.ACT_NONE
+                        : peekRight ? FogLurkerEntity.ACT_PEEK_RIGHT : FogLurkerEntity.ACT_PEEK_LEFT);
+            }
+            stare(t);
+            watchedFor(t, dist);
+            return;
+        }
         // It does not stand about in the open: it slinks to tall grass, ferns or a bush and lies down
         // in it like a dog, legs tucked under, only its head and eyes showing.
         if (coverSearch == null) {
@@ -805,6 +827,60 @@ public final class LurkerBrain {
         }
         stare(t);
         watchedFor(t, dist);
+    }
+
+    /** Whether it has looked for a tree trunk to hide behind (once), and where it hides behind one, if anywhere. */
+    private boolean trunkLooked;
+    @Nullable
+    private Vec3 trunkSpot;
+    /** Which way it leans round the trunk: its own right, or its left. */
+    private boolean peekRight;
+
+    /**
+     * A spot right behind a tree trunk (8 to 26 blocks from you, within 8 of it), a little to one side so it can lean
+     * out round the trunk that way; null if there is no such tree.
+     */
+    @Nullable
+    private Vec3 trunkCover(ServerPlayer t) {
+        BlockPos c = mob.blockPosition();
+        Vec3 best = null;
+        double bestDist = Double.MAX_VALUE;
+        boolean bestRight = false;
+        for (int dx = -8; dx <= 8; dx++) {
+            for (int dz = -8; dz <= 8; dz++) {
+                for (int dy = -1; dy <= 2; dy++) {
+                    BlockPos p = c.offset(dx, dy, dz);
+                    if (!level().getBlockState(p).is(net.minecraft.tags.BlockTags.LOGS)
+                            || level().getBlockState(p.below()).is(net.minecraft.tags.BlockTags.LOGS)) {
+                        continue; // (the bottom block of a trunk)
+                    }
+                    Vec3 trunk = Vec3.atBottomCenterOf(p);
+                    Vec3 away = new Vec3(trunk.x - t.getX(), 0, trunk.z - t.getZ());
+                    double fromYou = away.length();
+                    if (fromYou < 8 || fromYou > 26) {
+                        continue;
+                    }
+                    away = away.scale(1 / fromYou);
+                    Vec3 side = new Vec3(-away.z, 0, away.x);
+                    for (int s = -1; s <= 1; s += 2) {
+                        // Facing you from behind the trunk, a step to its left (s = 1) it leans out to its left.
+                        Vec3 spot = trunk.add(away.scale(1.15)).add(side.scale(0.35 * s));
+                        BlockPos at = BlockPos.containing(spot);
+                        if (!solid(at.below()) || !level().noCollision(mob, mob.getBoundingBox().move(spot.subtract(mob.position())))) {
+                            continue;
+                        }
+                        double d = mob.position().distanceToSqr(spot);
+                        if (d < bestDist) {
+                            bestDist = d;
+                            best = spot;
+                            bestRight = s < 0;
+                        }
+                    }
+                }
+            }
+        }
+        peekRight = bestRight;
+        return best;
     }
 
     /** Looked at too long, or come too close: it attacks, or it is gone. */

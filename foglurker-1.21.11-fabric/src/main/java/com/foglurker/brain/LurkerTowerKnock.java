@@ -289,6 +289,7 @@ public final class LurkerTowerKnock {
         FogLurkerEntity mob = brain.mob;
         if (!t.isAlive() || t.isCreative() || t.isSpectator()) {
             maulLeft = 0;
+            mob.setAct(FogLurkerEntity.ACT_NONE);
             return false;
         }
         if (!maulStarted) {
@@ -301,10 +302,12 @@ public final class LurkerTowerKnock {
         maulLeft--;
         brain.stare(t);
         if (mob.distanceToSqr(t) > 2.6 * 2.6) {
+            mob.setAct(FogLurkerEntity.ACT_NONE);
             brain.goTo(t, 1.4);
             return true;
         }
         brain.halt();
+        mob.setAct(maulLeft > 0 ? FogLurkerEntity.ACT_MAUL : FogLurkerEntity.ACT_NONE); // (on top of you)
         // Pinned under it: no running, no jumping, for as long as it is on you.
         t.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOWNESS,
                 30, 4, false, false, true), mob);
