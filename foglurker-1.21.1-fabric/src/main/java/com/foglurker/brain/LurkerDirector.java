@@ -904,6 +904,16 @@ public final class LurkerDirector {
     private record Option(LurkerBrain.Mode mode, Disguise disguise, int weight) {
     }
 
+    /** At night it comes as itself, as a player or as a hostile mob, in these shares (out of 100). */
+    public static final int NIGHT_TRUE_FORM_WEIGHT = 45;
+    public static final int NIGHT_PLAYER_WEIGHT = 20;
+    public static final int NIGHT_HOSTILE_WEIGHT = 35;
+
+    /** For the game tests: a visit planned the way a natural one is (no forced shape). */
+    public static Encounter planForTests(ServerPlayer target, RandomSource r) {
+        return plan(target, FogLurkerSavedData.get(target.server), null, null, r);
+    }
+
     private static Encounter plan(ServerPlayer target, FogLurkerSavedData data, @Nullable Disguise forced,
                                   @Nullable Boolean forcedAttack, RandomSource r) {
         LurkerDifficulty diff = data.difficulty();
@@ -933,6 +943,19 @@ public final class LurkerDirector {
         List<Option> options = new ArrayList<>();
         if (forced != null) {
             options.add(new Option(modeFor(forced, friend != null), forced, 1));
+        } else if (level.isNight()) {
+            // At night: its true form 45% of the time (risen up staring where it fits, otherwise at the edge of the
+            // light; either can come for you), a player 20% (a friend online, otherwise you) and a hostile mob 35%
+            // (dressed for the biome). With nobody to copy, the other two share the player's part.
+            boolean upright = uprightFits(level, target) && r.nextFloat() < 0.6F;
+            options.add(new Option(upright ? LurkerBrain.Mode.UPRIGHT : LurkerBrain.Mode.WATCHER, Disguise.CRAWLER,
+                    NIGHT_TRUE_FORM_WEIGHT));
+            if (friend != null) {
+                options.add(new Option(LurkerBrain.Mode.MIMIC, Disguise.PLAYER, NIGHT_PLAYER_WEIGHT));
+            } else if (FogLurkerConfig.COMMON.allowDoppelganger.get() && !targetProfile.chatLearningOff) {
+                options.add(new Option(LurkerBrain.Mode.DOPPELGANGER, Disguise.PLAYER, NIGHT_PLAYER_WEIGHT));
+            }
+            options.add(new Option(LurkerBrain.Mode.ZOMBIE, darkShape(level, target.blockPosition(), r), NIGHT_HOSTILE_WEIGHT));
         } else {
             if (!willAttack && r.nextDouble() < diff.pureWatchChance()) {
                 options.add(new Option(LurkerBrain.Mode.WATCHER, Disguise.CRAWLER, 1));

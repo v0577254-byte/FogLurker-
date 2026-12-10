@@ -4881,4 +4881,46 @@ public final class FogLurkerGameTests implements FabricGameTest {
             }));
         });
     }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "nightsplit", timeoutTicks = 40)
+    public void atNightItComesAsItselfAPlayerOrAHostileMob(GameTestHelper h) {
+        logged(h, () -> {
+            // 45% its true form, 20% a player (here a copy of you: nobody else is online), 35% a hostile mob.
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(h.getLevel().getServer(), p);
+            FogLurkerSavedData data = FogLurkerSavedData.get(h.getLevel().getServer());
+            LurkerDifficulty before = data.difficulty();
+            long time = h.getLevel().getDayTime();
+            h.getLevel().setDayTime(18000); // (the level notices it is night on its next tick)
+            h.runAfterDelay(2, () -> logged(h, () -> {
+            try {
+                data.setDifficulty(LurkerDifficulty.MEDIUM);
+                check(h.getLevel().isNight(), "the test needs it to be night");
+                RandomSource r = RandomSource.create(42);
+                int itself = 0, player = 0, hostile = 0, other = 0, n = 3000;
+                for (int i = 0; i < n; i++) {
+                    com.foglurker.brain.Encounter e = LurkerDirector.planForTests(p, r);
+                    if (e.disguise() == Disguise.CRAWLER) {
+                        itself++;
+                    } else if (e.disguise() == Disguise.PLAYER) {
+                        player++;
+                    } else if (e.disguise().isHostile()) {
+                        hostile++;
+                    } else {
+                        other++;
+                    }
+                }
+                String got = itself + " itself, " + player + " player, " + hostile + " hostile, " + other + " other of " + n;
+                check(other == 0, "at night it only comes as itself, a player or a hostile mob: " + got);
+                check(Math.abs(itself - 0.45 * n) < 0.05 * n, "about 45% its true form: " + got);
+                check(Math.abs(player - 0.20 * n) < 0.04 * n, "about 20% a player: " + got);
+                check(Math.abs(hostile - 0.35 * n) < 0.05 * n, "about 35% a hostile mob: " + got);
+            } finally {
+                data.setDifficulty(before);
+                h.getLevel().setDayTime(time);
+            }
+            h.succeed();
+            }));
+        });
+    }
 }

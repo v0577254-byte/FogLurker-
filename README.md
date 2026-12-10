@@ -323,7 +323,7 @@ Try it with `/foglurker force sleep-words [player]`. A full set of Armour of the
 
 ## Night
 
-**It keeps to a schedule at night.** Instead of the usual rolls it comes **once on every other night**: on the 1st, 3rd, 5th... night of the world (counting from the world's first night) it comes once, at a random moment in the night; on the 2nd, 4th, 6th... night it does not come at all. Sleep through a night it was going to come and it comes in the first minute of the morning instead. Not during the grace period, and where the daylight cycle is switched off the usual rolls go on. By day the rolls go on as before.
+**It keeps to a schedule at night.** Instead of the usual rolls it comes **once on every other night**: on the 1st, 3rd, 5th... night of the world (counting from the world's first night) it comes once, at a random moment in the night; on the 2nd, 4th, 6th... night it does not come at all. Sleep through a night it was going to come and it comes in the first minute of the morning instead. **At night it comes as itself 45% of the time, as a player 20%** (a friend who is online, otherwise you) **and as a hostile mob 35%** (a zombie, skeleton, creeper, spider, enderman, witch or pillager; a husk in the desert, a stray where it snows). With nobody it can copy, its own shape and the hostile mobs share the player's part. Not during the grace period, and where the daylight cycle is switched off the usual rolls go on. By day the rolls go on as before.
 
 **The fog is thicker at night:** +10% on Very Easy, +15% Easy, +25% Medium, +35% Hard, +50% Deathwish. (Once it attacks, the fog is already close to as thick as it gets, so at night it can only thicken up to that limit.)
 
@@ -520,7 +520,7 @@ What it learns about play style (movement habits, recent chat lines, your dog's 
 (For Fabric 1.21.1 or 1.21.11, see the README in that version's folder.)
 
 1. Install **Minecraft Forge 1.20.1** (47.x).
-2. Put `FogLurker-2.5.1.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
+2. Put `FogLurker-2.6.0.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
 3. Optional, for voices: install **Simple Voice Chat** for Forge 1.20.1 on the server and every client.
 
 GeckoLib (which draws the creature) is inside the jar: you do not need to download it.
@@ -633,7 +633,7 @@ The number lives in `mod_version` in `gradle.properties`.
 Requires Java 17.
 
 ```bash
-./gradlew build               # -> build/libs/FogLurker-2.5.1.jar
+./gradlew build               # -> build/libs/FogLurker-2.6.0.jar
 ./gradlew runGameTestServer   # boots a real server and runs the in-game tests
 ```
 
