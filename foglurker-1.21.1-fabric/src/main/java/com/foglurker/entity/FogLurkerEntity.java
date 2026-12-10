@@ -86,6 +86,8 @@ public class FogLurkerEntity extends PathfinderMob {
     public static final byte ACT_LEAP_WIGGLE = 6;
     /** Crouched in the open, staring into your eyes. */
     public static final byte ACT_STARE = 7;
+    /** Crouched over an animal it has killed, feeding. */
+    public static final byte ACT_FEED = 8;
     public static final byte CLING_NONE = 0;
     public static final byte CLING_WALL = 1;
     public static final byte CLING_CEILING = 2;
@@ -493,6 +495,12 @@ public class FogLurkerEntity extends PathfinderMob {
     public float screamProgress(float partialTick) {
         float t = (this.tickCount - clientScreamStart + partialTick) / SCREAM_TICKS;
         return t >= 0F && t < 1F ? t : -1F;
+    }
+
+    /** Server: it kills an animal to feed on (one bite, its own attack). */
+    public void killPrey(net.minecraft.world.entity.LivingEntity prey) {
+        prey.hurt(this.damageSources().mobAttack(this), 1000F);
+        this.playSound(ModSounds.BONE_CRACK.get(), 1.2F, 0.8F);
     }
 
     /** Server: its head turns a full turn round on its neck, slowly, the bones clicking. */
