@@ -167,6 +167,10 @@ public final class ClientShowcase {
             viewsScene(mc, server);
             return;
         }
+        if (scene.equals("house")) {
+            houseScene(mc, server);
+            return;
+        }
         if (scene.startsWith("fogattack")) {
             // "fogattack2" ... "fogattack32": the render distance to test at (default 32).
             String digits = scene.substring("fogattack".length()).replace("-nofog", "").replace("-dh", "").replace("-night", "");
@@ -1751,6 +1755,133 @@ public final class ClientShowcase {
             case 385 -> eye(server, vx + 12.5, vy + 4.8, vz, vx, vy + 4.8, vz);
             case 415 -> shot(mc, "foglurker_views_standing_side.png");
             case 430 -> mc.stop();
+            default -> {
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ at night, seen from the roof of a small house
+    private static int hx, hy, hz;
+
+    /**
+     * Dev check: a small oak house in a grass clearing at midnight; from its roof, the true form risen up staring at
+     * it, one hanging from the oak beside it, and its copy of the player (foglurker_house_*.png).
+     */
+    private static void houseScene(Minecraft mc, MinecraftServer server) {
+        switch (ticks) {
+            case 40 -> {
+                mc.options.hideGui = true;
+                mc.options.fov().set(60);
+                mc.options.gamma().set(1.0); // ("Bright", the in-game setting: the night is still the night)
+                server.execute(() -> {
+                    ServerPlayer p = sp(server);
+                    ServerLevel level = p.serverLevel();
+                    level.setDayTime(18000); // midnight
+                    level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(false, server);
+                    com.foglurker.world.FogLurkerSavedData.get(server).setNaturalSpawning(false); // (only the three placed here)
+                    // Creative and flying, not spectator: its copy of you would show your game mode (a spectator is
+                    // drawn as a floating head).
+                    p.setGameMode(GameType.CREATIVE);
+                    p.getAbilities().flying = true;
+                    p.onUpdateAbilities();
+                    hx = p.getBlockX();
+                    hz = p.getBlockZ();
+                    hy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, hx, hz);
+                    var air = Blocks.AIR.defaultBlockState();
+                    for (int x = hx - 26; x <= hx + 26; x++) {
+                        for (int z = hz - 14; z <= hz + 30; z++) {
+                            level.setBlockAndUpdate(new BlockPos(x, hy - 1, z), Blocks.GRASS_BLOCK.defaultBlockState());
+                            for (int dy = 0; dy < 16; dy++) {
+                                level.setBlockAndUpdate(new BlockPos(x, hy + dy, z), air);
+                            }
+                        }
+                    }
+                    // The house: 7 x 7, oak plank walls on log corners, 4 high, a flat plank roof,
+                    // windows all round, a door facing the field, torches inside.
+                    var planks = Blocks.OAK_PLANKS.defaultBlockState();
+                    var log = Blocks.STRIPPED_OAK_LOG.defaultBlockState();
+                    var glass = Blocks.GLASS_PANE.defaultBlockState();
+                    for (int x = hx - 3; x <= hx + 3; x++) {
+                        for (int z = hz - 3; z <= hz + 3; z++) {
+                            level.setBlockAndUpdate(new BlockPos(x, hy - 1, z), planks);
+                            boolean wall = x == hx - 3 || x == hx + 3 || z == hz - 3 || z == hz + 3;
+                            boolean corner = (x == hx - 3 || x == hx + 3) && (z == hz - 3 || z == hz + 3);
+                            for (int dy = 0; dy < 4; dy++) {
+                                if (wall) {
+                                    boolean window = !corner && (dy == 1 || dy == 2) && (Math.abs(x - hx) <= 1 || Math.abs(z - hz) <= 1);
+                                    level.setBlockAndUpdate(new BlockPos(x, hy + dy, z), corner ? log : window ? glass : planks);
+                                }
+                            }
+                            level.setBlockAndUpdate(new BlockPos(x, hy + 4, z), planks);
+                        }
+                    }
+                    var door = Blocks.OAK_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.FACING,
+                            net.minecraft.core.Direction.SOUTH);
+                    level.setBlockAndUpdate(new BlockPos(hx, hy, hz + 3), door);
+                    level.setBlockAndUpdate(new BlockPos(hx, hy + 1, hz + 3), door.setValue(
+                            net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+                    level.setBlockAndUpdate(new BlockPos(hx - 2, hy + 2, hz - 2), Blocks.TORCH.defaultBlockState());
+                    level.setBlockAndUpdate(new BlockPos(hx + 2, hy + 2, hz - 2), Blocks.TORCH.defaultBlockState());
+                    level.setBlockAndUpdate(new BlockPos(hx - 2, hy + 5, hz - 2), Blocks.LANTERN.defaultBlockState());
+                    // An oak out in the field, south-east of the house: a 6 block trunk, a wide canopy from 4 up.
+                    int tx = hx + 9;
+                    int tz = hz + 11;
+                    for (int dy = 0; dy < 6; dy++) {
+                        level.setBlockAndUpdate(new BlockPos(tx, hy + dy, tz), Blocks.OAK_LOG.defaultBlockState());
+                    }
+                    var leaves = Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
+                    for (int dy = 4; dy <= 6; dy++) {
+                        int r = dy == 6 ? 1 : 3;
+                        for (int dx = -r; dx <= r; dx++) {
+                            for (int dz = -r; dz <= r; dz++) {
+                                BlockPos lp = new BlockPos(tx + dx, hy + dy, tz + dz);
+                                if (level.getBlockState(lp).isAir()) {
+                                    level.setBlockAndUpdate(lp, leaves);
+                                }
+                            }
+                        }
+                    }
+                    level.setBlockAndUpdate(new BlockPos(tx, hy + 7, tz), leaves);
+                    // Its true form, risen up at its normal size in the open, staring at the house (south of it).
+                    FogLurkerEntity upright = nmSpawn(level, hx + 0.5, hy, hz + 14.5, 180F);
+                    upright.setForm(FogLurkerEntity.FORM_BIG);
+                    upright.setAggressive(false);
+                    upright.setUpright(true);
+                    // Hanging under the edge of the oak's canopy, facing the house.
+                    FogLurkerEntity hang = nmSpawn(level, tx - 2.5, hy + 4 - FogLurkerEntity.HANGING_HEIGHT - 0.01, tz - 1.5, 150F);
+                    hang.setForm(FogLurkerEntity.FORM_BIG);
+                    hang.setHanging(true);
+                    // Its copy of the player, standing in the grass south-west of the house, looking up at the roof.
+                    FogLurkerEntity copy = ModEntities.FOG_LURKER.get().create(level);
+                    copy.moveTo(hx - 6.5, hy, hz + 9.5, 210F, -20F);
+                    copy.setYHeadRot(210F);
+                    copy.setYBodyRot(210F);
+                    copy.setNoAi(true);
+                    copy.setDisguise(Disguise.PLAYER);
+                    copy.setMimic(p.getUUID(), p.getGameProfile().getName());
+                    copy.copyLookOf(p);
+                    level.addFreshEntity(copy);
+                    // Standing on the roof at its south edge, looking out over the field.
+                    eye(server, hx + 0.5, hy + 6.62, hz + 3.3, hx + 0.5, hy + 1.5, hz + 12.0);
+                });
+            }
+            case 170 -> shot(mc, "foglurker_house_wide.png");
+            case 175 -> {
+                mc.options.fov().set(30); // (zoomed in from the roof)
+                eye(server, hx + 0.5, hy + 6.62, hz + 3.3, hx + 0.5, hy + 2.2, hz + 14.5);
+            }
+            case 215 -> shot(mc, "foglurker_house_standing.png");
+            case 220 -> {
+                mc.options.fov().set(45);
+                eye(server, hx + 3.3, hy + 6.62, hz + 3.3, hx + 6.5, hy + 2.4, hz + 9.5);
+            }
+            case 260 -> shot(mc, "foglurker_house_hanging.png");
+            case 265 -> {
+                mc.options.fov().set(30);
+                eye(server, hx - 2.3, hy + 6.62, hz + 3.3, hx - 6.5, hy + 1.0, hz + 9.5);
+            }
+            case 305 -> shot(mc, "foglurker_house_player.png");
+            case 320 -> mc.stop();
             default -> {
             }
         }
