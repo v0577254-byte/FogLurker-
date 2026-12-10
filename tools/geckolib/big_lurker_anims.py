@@ -833,28 +833,12 @@ def flight_pose(stage):
     return P
 
 
-def jump_start(t):
-    coil = folded_crawl(1, coil=True)
-    tail_pose(coil, 0, sway=0.18, droop=0.14, clearance=4.0)
-    if t <= 0.30:
-        return between(idle(0), coil, smooth(t / 0.30))
-    return between(coil, flight_pose("release"), smooth((t - 0.30) / 0.10))
-
-
-def jump_air(t):
-    if t <= 0.30:
-        return between(jump_start(0.4), flight_pose("stream"), smooth(t / 0.30))
-    if t <= 0.65:
-        return between(flight_pose("stream"), flight_pose("gather"), smooth((t - 0.30) / 0.35))
-    return between(flight_pose("gather"), flight_pose("reach"), smooth((t - 0.65) / 0.32))
-
-
-def supported_idle():
+def supported_idle(hand_margin=0.0):
     P = idle(0)
     for n, s in SIDES:
         for part, raise_by in (("hand", 6.4 if n == "r" else 2.2), ("foot", 3.6)):
             i = I(part + "_" + n)
-            target = P.pivot_world(i) - [0, raise_by, 0]
+            target = P.pivot_world(i) - [0, raise_by + (hand_margin if part == "hand" else 0), 0]
             orient = P.world_rot(i)
             # Retain the authored finger/toe curls as the IK lifts the contact.
             digits = [j for j,b in enumerate(BONES) if b.name.startswith(
@@ -870,7 +854,7 @@ def supported_idle():
     return P
 
 
-def landing_pose(t):
+def branch_landing_pose(t):
     if t >= 0.44:
         return between(supported_idle(), idle(0), smooth((t - 0.44) / 0.06))
     if t >= 0.27:
@@ -885,14 +869,11 @@ def landing_pose(t):
     slap = env(t, 0.00, 0.08, 0.11, 0.20)
     P.turn(TAIL[2], x=0.17 * slap)
     if t < 0.13:
-        return between(jump_air(1), P, smooth(t / 0.13))
+        return between(flight_pose("reach"), P, smooth(t / 0.13))
     return P
 
 
-def jump_land(t):
-    P = landing_pose(t)
-    if t <= 0 or t >= 0.44:
-        return P
+def clear_landing(P):
     # The longest digits are offset from the bone axes. Use actual cuboid
     # support points so the jaw, toes and tail barb also clear the impact plane.
     raise_by = 0.0
@@ -996,7 +977,7 @@ def swipe_up(t):
 
 
 # ------------------------------------------------------------------ pins, traversal and cover
-def ground_grip(P, n, s, arm, target, pole, heading=0.0, lift=0.0, hook=0.0):
+def ground_grip(P, n, s, arm, target, pole, heading=0.0, lift=0.0, hook=0.0, stabilize=steady_chain):
     """Solve the limb and fix the orientation of its contact patch during stance."""
     yaw = G.ry(heading)
 
@@ -1007,7 +988,7 @@ def ground_grip(P, n, s, arm, target, pole, heading=0.0, lift=0.0, hook=0.0):
 
     if arm:
         plant_hand(P, n, s, target, pole=pole)
-        steady_chain(P, n, "arm", "forearm", "hand")
+        stabilize(P, n, "arm", "forearm", "hand")
         contact_axis(I("hand_" + n), [0, -0.10, -1])
         for f in range(4):
             finger = I("finger_%s%d" % (n, f))
@@ -1017,7 +998,7 @@ def ground_grip(P, n, s, arm, target, pole, heading=0.0, lift=0.0, hook=0.0):
             contact_axis(tip, [spread * 0.35, 0.85 + 0.70 * hook, -0.85 + 0.4 * hook])
     else:
         plant_foot(P, n, s, target, pole=pole)
-        steady_chain(P, n, "leg", "shin", "foot")
+        stabilize(P, n, "leg", "shin", "foot")
         contact_axis(I("foot_" + n), [0, 0.08, -1])
         for f in range(3):
             contact_axis(I("toe_%s%d" % (n, f)), [s*(1-f)*0.20, 0.20 + lift*0.18, -1])
@@ -1195,7 +1176,9 @@ def drop_from_hang(t):
     if t >= 0.8:
         return idle(0)
     if t >= 0.44:
-        return jump_land((t-0.44)*0.5/0.36)
+        u = (t-0.44)*0.5/0.36
+        P = branch_landing_pose(u)
+        return clear_landing(P) if 0 < u < 0.44 else P
     released = flight_pose("reach")
     P = between(start,released,smooth((t-0.10)/0.34))
     for n,s in SIDES:
@@ -1217,6 +1200,237 @@ def drop_from_hang(t):
                 i = I(part+"_"+n)
                 P.rot[i] += off*wrap(free[i]-P.rot[i])
     return P
+
+
+# ------------------------------------------------------------------ the stare and the ledge pounce
+def stare(t):
+    P = Pose()
+    breath = (1 - math.cos(TAU*t/4)) * 0.5
+    P.pos[I("pelvis")][1] = 15.4
+    P.rot[I("pelvis")] = [0.02, 0, 0]
+    P.rot[I("belly")] = [-0.12, 0, 0]
+    P.rot[I("chest")] = [-0.20 - 0.014*breath, 0, 0]
+    P.aim_z(I("neck"), (0, -0.75, -1))
+    # Counter the skull's bind rotation one joint upstream. The game gets
+    # a level, forward-facing skull with its own rotation channel free.
+    P.set_world(I("neck2"), euler(REST_ROT[I("head")]).T)
+    P.rot[I("jaw")][0] -= 0.16
+    for n, s in SIDES:
+        ground_grip(P,n,s,True,(s*14,20.8,-39),(s,-0.75,0.12))
+        ground_grip(P,n,s,False,(s*11,22,32),(s,-0.64,-0.4))
+    for n, f, onset, duration in (("l",1,0.74,0.36),("r",2,2.38,0.52),("r",0,3.10,0.22)):
+        twitch = env(t,onset,onset+duration*0.36,onset+duration*0.52,onset+duration)
+        P.turn(I("finger_%s%d"%(n,f)), x=0.085*twitch)
+        P.turn(I("finger_%s%d_end"%(n,f)), x=0.14*twitch)
+    tail_pose(P, 0, sway=0.05, clearance=0.55)
+    P.turn(TAIL[-1], x=0.13, y=0.24*math.sin(TAU*t/4))
+    return P
+
+
+def stare_tilt(t):
+    P = Pose()
+    lean = env(t,0.04,0.72,1.04,1.54) - env(t,1.54,2.19,2.57,2.98)
+    click = env(t,0.75,0.79,0.80,0.85) - env(t,2.22,2.26,2.27,2.32)
+    P.turn(I("neck"), z=0.09*lean)
+    P.turn(I("neck2"), z=0.12*lean + 0.012*click)
+    P.turn(I("head"), z=0.50*lean+0.048*click)
+    P.rot[I("jaw")][0] += 0.11*lean**2
+    P.rot[I("upper_jaw")][0] -= 0.025*lean**2
+    return P
+
+
+def head_spin(t):
+    P = Pose()
+    # Pauses between releases leave the upside-down passage uninterrupted.
+    roll = sum(degrees*smooth((t-onset)/duration) for degrees,onset,duration in (
+        (13,0,0.24),(26,0.32,0.23),(38,0.62,0.24),(245,0.94,0.58),(43,1.52,0.24)))
+    roll -= 5*smooth((t-1.76)/0.22)
+    shiver = env(t,1.76,1.81,1.82,1.99)*math.sin((t-1.76)*56)
+    gape = (1-math.cos(math.radians(roll)))/2
+    P.turn(I("neck2"), z=0.018*shiver)
+    P.turn(I("head"), z=math.radians(roll)+0.018*shiver)
+    P.rot[I("jaw")][0] += 0.48*gape
+    P.rot[I("upper_jaw")][0] -= 0.10*gape
+    return P
+
+
+BACKUP_DISTANCE = 15.0
+
+
+def leap_back_up(t):
+    P = Pose()
+    wave = math.sin(TAU*t)
+    P.pos[I("pelvis")] = [0.35*wave,15.2+0.32*math.cos(2*TAU*t),12]
+    P.rot[I("pelvis")] = [0.10,0.06*wave,0.035*wave]
+    P.rot[I("belly")] = [-0.06,-0.075*wave,0]
+    P.rot[I("chest")] = [-0.20,0.02*wave,0]
+    P.aim_z(I("neck"),(-0.02*wave,-0.38,-1))
+    P.aim_z(I("neck2"),(0,-0.16,-1))
+    P.aim_z(I("head"),(0,-0.34,-1))
+    P.rot[I("jaw")][0] -= 0.35
+    stride_contacts(P,t,-BACKUP_DISTANCE,0.72,(0.20,0.70,0.56,0.06),
+                    ((14,20.8,-36),(11,22.0,33)),2.8,-0.78)
+    tail_pose(P,t,sway=0.11,clearance=0.65)
+    P.turn(TAIL[-1],x=0.13)
+    return P
+
+
+def pounce_body(hip, hip_pitch, ribs, head_pitch):
+    P = Pose()
+    P.pos[I("pelvis")] = hip
+    P.rot[I("pelvis")] = [hip_pitch,0,0]
+    P.rot[I("belly")] = [ribs,0,0]
+    P.rot[I("chest")] = [-0.85*ribs,0,0]
+    P.aim_z(I("neck"),(0,-0.34,-1))
+    P.aim_z(I("neck2"),(0,-0.16,-1))
+    P.aim_z(I("head"),(0,head_pitch,-1))
+    P.rot[I("jaw")][0] -= 0.40
+    return P
+
+
+def pounce_hinge(P, n, upper, lower, end):
+    """Align the two links on their common bend axis, including at full reach."""
+    i, j = I(upper+"_"+n), I(lower+"_"+n)
+    u, v = P.world_rot(i)[:,1], P.world_rot(j)[:,1]
+    normal = np.cross(u,v)
+    normal /= np.linalg.norm(normal)
+    for bone, along in ((i,u),(j,v)):
+        frame = np.column_stack((normal,along,np.cross(normal,along)))
+        if upper == "leg":
+            # Keep the foot and folded shin away from the rig's Euler singularity.
+            frame = frame @ G.ry(1.3 if n == "l" else -1.3)
+        P.set_world(bone,frame)
+
+
+def set_pounce_paws(P, hand, foot, spread=0):
+    for n,s in SIDES:
+        ground_grip(P,n,s,True,(s*hand[0],*hand[1:]),(s,-0.92,0.06),stabilize=pounce_hinge)
+        ground_grip(P,n,s,False,(s*foot[0],*foot[1:]),(s,-0.66,-0.75),stabilize=pounce_hinge)
+        for f in range(4):
+            P.turn(I("finger_%s%d"%(n,f)),z=s*(1.5-f)*0.15*spread)
+
+
+def leap_wiggle(t):
+    a = TAU*t/0.5
+    P = pounce_body((0,11.0,14),0.21,0.10,-0.33)
+    chest = I("chest")
+    anchor, frame = P.pivot_world(chest), P.world_rot(chest)
+    P.pos[I("pelvis")][0] = 1.5*math.sin(a)
+    P.rot[I("pelvis")][2] = 0.07*math.sin(a)
+    # Counter the pelvic motion through the ribs; the skull stays fixed.
+    P.pos[chest] = P.parent_rot(chest).T @ (anchor-P.pivot_world(PARENT[chest]))
+    P.set_world(chest, frame)
+    for n,s in SIDES:
+        tread = max(0, s*math.sin(a-0.42))**2
+        ground_grip(P,n,s,True,(s*13,20.8,-39),(s,-0.92,0.06),stabilize=pounce_hinge)
+        ground_grip(P,n,s,False,(s*9,22.0-1.8*tread,4.0+0.85*tread),(s,-0.66,-0.75),stabilize=pounce_hinge)
+    tail_pose(P,t/0.5,sway=0.15,clearance=0.70)
+    P.turn(TAIL[-1],x=0.18,y=0.29*math.sin(a-0.5))
+    return P
+
+
+def jump_start(t):
+    start = leap_wiggle(0)
+    if t <= 0:
+        return start
+    dip = env(t,0,0.10,0.11,0.26)
+    drive = smooth((t-0.11)/0.29)
+    fore = smooth((t-0.085)/0.27)
+    # The body advances over the loaded hind toes until almost straight.
+    P = pounce_body((0,11.0+1.6*dip-8.8*drive,14-59*drive),
+                    0.21-0.34*drive,0.10+0.045*dip-0.11*drive,-0.33)
+    shoulder = P.pivot_world(I("arm_l"))
+    hand = (13-3*fore,20.8+fore*(shoulder[1]-14-20.8),
+            -39+fore*(shoulder[2]-44+39))
+    set_pounce_paws(P,hand,(9,22,4),fore)
+    tail_pose(P, 0.12*drive, sway=0.15*(1-drive), droop=0.75*(1-drive)-0.07*drive, clearance=0.8)
+    P.turn(TAIL[-1], x=0.18*(1-drive))
+    # Ease away from the exact authored toe tread and tail contact.
+    return between(start,P,smooth(t/0.10)) if t < 0.10 else P
+
+
+def jump_air(t):
+    release = jump_start(0.4)
+    if t <= 0:
+        return release
+    draw = smooth((t-0.13)/0.64)
+    reach = smooth((t-0.30)/0.60)
+    # Recover the local forward thrust as the game takes over translation.
+    z = -45 + 53*smooth(t/0.92)
+    P = pounce_body((0,2.2+0.65*draw,z),-0.13+0.22*draw,-0.01+0.085*draw,-0.33+0.46*reach)
+    shoulder = P.pivot_world(I("arm_l"))
+    hand = (10+2*reach,(shoulder[1]-14)*(1-reach)+20.7*reach,(shoulder[2]-44)*(1-reach)+(z-56.5)*reach)
+    foot = (9,22-18*draw,z+49-64*draw)
+    set_pounce_paws(P,hand,foot,1)
+    for k,i in enumerate(TAIL):
+        P.aim_back(i,(0.64*draw*math.sin(k*0.44),
+                      -0.07-0.22*draw*math.sin(k*0.52),1))
+    return P
+
+
+def align_contact_frames(P, target, weight):
+    """Rotate each bone in world space so the loaded limbs keep their joint positions."""
+    rotations = [P.world_rot(i) for i in range(N)]
+    for i, start in enumerate(rotations):
+        diff = start.T @ target.world_rot(i)
+        axis = np.array([diff[2,1]-diff[1,2], diff[0,2]-diff[2,0], diff[1,0]-diff[0,1]])
+        sine = np.linalg.norm(axis)/2
+        if sine < 1e-8:
+            continue
+        angle = math.atan2(sine,(np.trace(diff)-1)/2)*weight
+        x,y,z = axis/(2*sine)
+        skew = np.array([[0,-z,y],[z,0,-x],[-y,x,0]])
+        P.set_world(i,start @ (np.eye(3)+math.sin(angle)*skew+(1-math.cos(angle))*skew@skew))
+    return P
+
+
+def recover_paws(impact, target, t):
+    w = smooth((t-0.18)/0.175)
+    P = Pose()
+    blended = between(impact,target,w)
+    P.pos, P.rot = blended.pos.copy(), blended.rot.copy()
+    for n,s in SIDES:
+        for arm in (True,False):
+            end, mid, root = (("hand","forearm","arm") if arm else ("foot","shin","leg"))
+            i,j,k = [I(part+"_"+n) for part in (end,mid,root)]
+            contact = (1-w)*impact.pivot_world(i)+w*target.pivot_world(i)
+            # Lift through recovery before placing the extremity in crawl stance.
+            contact[1] -= (2 if arm else 4)*math.sin(math.pi*w)**2
+            old_pole = np.array((s,-0.92,0.06) if arm else (s,-0.66,-0.75))
+            new_pole = target.pivot_world(j)-target.pivot_world(k)
+            pole = (1-w)*old_pole + w*new_pole/np.linalg.norm(new_pole)
+            ground_grip(P,n,s,arm,contact,pole,stabilize=pounce_hinge)
+            if arm:
+                for f in range(4):
+                    P.turn(I("finger_%s%d"%(n,f)),z=s*(1.5-f)*0.03*(1-w))
+    if t >= 0.355:
+        P = align_contact_frames(P,target,smooth((t-0.355)/0.085))
+    return P
+
+
+def jump_land(t):
+    if t >= 0.44:
+        return between(supported_idle(hand_margin=0.9),idle(0),smooth((t-0.44)/0.06))
+    if t > 0.18:
+        return clear_landing(recover_paws(jump_land(0.18),supported_idle(hand_margin=0.9),t))
+    air = jump_air(1)
+    if t <= 0:
+        return air
+    chest_dip = env(t,0,0.085,0.115,0.30)
+    hips_dip = env(t,0.075,0.155,0.19,0.37)
+    feet = smooth((t-0.035)/0.095)
+    P = pounce_body((0,2.85+9.0*hips_dip,8-11.0*hips_dip),
+                    0.09+0.13*chest_dip,0.075+0.09*chest_dip,0.13-0.19*chest_dip)
+    P.pos[I("chest")][1] += 1.4*chest_dip
+    hand = (12,20.7,-48.5)
+    foot = (9,4+18*feet,-7-27*feet)
+    set_pounce_paws(P,hand,foot,1-feet*0.8)
+    for k,i in enumerate(TAIL):
+        impulse = env(t,0.06+k*0.014,0.11+k*0.014,0.12+k*0.014,0.24+k*0.014)
+        P.aim_back(i,(0.30*math.sin(0.55*k),-0.06-0.31*impulse,1))
+    if t < 0.045:
+        P = between(air,P,smooth(t/0.045))
+    return clear_landing(P)
 
 
 # ------------------------------------------------------------------ export
@@ -1299,13 +1513,13 @@ ANIMS = [
     sample("stand_up", stand_up, 1.6, 64, False),
     sample("crawl_under", crawl_under, 1.2, 48, True,
            {"foglurker:cycle_distance": cycle_distance(UNDER_STRIDE, UNDER_DUTY)}),
-    sample("jump_start", jump_start, 0.4, 32, False),
+    sample("jump_start", jump_start, 0.4, 48, False),
 ]
 
 
 ANIMS += [
     sample("jump_air", jump_air, 1.0, 64, False, previous=ANIMS[-1][1]),
-    sample("jump_land", jump_land, 0.5, 40, False),
+    sample("jump_land", jump_land, 0.5, 60, False),
     sample("climb_up", climb_up, 1.0, 64, True, {"foglurker:cycle_distance": CLIMB_DISTANCE}),
     sample("swipe_up", swipe_up, 0.7, 56, False),
     sample("maul", maul, 1.0, 60, True),
@@ -1316,6 +1530,11 @@ ANIMS += [
     sample("turn_in_place", turn_in_place, 1.0, 60, True, {"foglurker:cycle_distance": 45}),
     sample("flee", flee, 0.6, 48, True, {"foglurker:cycle_distance": 22}),
     sample("drop_from_hang", drop_from_hang, 0.8, 64, False),
+    sample("stare", stare, 4.0, 144, True),
+    sample("stare_tilt", stare_tilt, 3.0, 144, True),
+    sample("head_spin", head_spin, 2.0, 120, False),
+    sample("leap_back_up", leap_back_up, 1.0, 60, True, {"foglurker:cycle_distance": BACKUP_DISTANCE}),
+    sample("leap_wiggle", leap_wiggle, 0.5, 36, True),
 ]
 
 
