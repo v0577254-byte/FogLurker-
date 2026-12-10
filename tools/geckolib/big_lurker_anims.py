@@ -739,12 +739,268 @@ def crawl_under(t):
     return P
 
 
+# ------------------------------------------------------------------ leap, climb and high swipe
+def between(a, b, weight):
+    if weight <= 0:
+        return a
+    if weight >= 1:
+        return b
+    P = Pose()
+    P.pos = a.pos + weight * (b.pos - a.pos)
+    P.rot = a.rot + weight * wrap(b.rot - a.rot)
+    return P
+
+
+def folded_crawl(depth, shock=0.0, rear_lift=0.0, coil=False):
+    """Absorb weight through planted claws. Fold the elbows above the shoulders."""
+    P = Pose()
+    P.pos[I("pelvis")][1] = 5.5 + (14.2 if coil else 12.0) * depth
+    P.rot[I("pelvis")][0] = 0.02 + 0.005 * shock
+    P.rot[I("belly")][0] = 0.055 * depth
+    P.rot[I("chest")][0] = (-0.25 if coil else -0.07) * depth
+    if coil:
+        P.pos[I("chest")][1] -= 0.75
+    P.aim_z(I("neck"), (0, -0.05, -1))
+    P.aim_z(I("neck2"), (0, 0.04, -1))
+    P.aim_z(I("head"), (0, -0.06, -1), roll=0.035)
+    P.rot[I("jaw")][0] -= 0.38
+    for n, s in SIDES:
+        plant_hand(P, n, s, (s * 14, 19.2, -48), pole=(s * 0.8, -1, 0.12))
+        level_limb(P, I("hand_" + n), (s * 0.10, -0.07, -1))
+        for f in range(4):
+            P.rot[I("finger_%s%d" % (n, f))][0] -= 0.12
+            P.rot[I("finger_%s%d_end" % (n, f))][0] += 0.12 * depth
+        plant_foot(P, n, s, (s * 9, 21.7 - rear_lift, 28), pole=(s * 0.75, -1, -0.72))
+        level_limb(P, I("foot_" + n), (0, 0.12, -1))
+        flat_toes(P, n, s, 0.12)
+    tail_pose(P, 0.12 * shock, sway=0.12, droop=0.55, clearance=0.65)
+    P.turn(TAIL[-1], x=0.14)
+    return P
+
+
+def swing_limb(P, i, direction):
+    """Swing the rest frame towards the target, retaining the rig's original twist."""
+    rest = REST.world_rot(i)
+    start = rest[:, 1]
+    end = np.array(direction, dtype=float)
+    end /= np.linalg.norm(end)
+    x, y, z = np.cross(start, end)
+    skew = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]])
+    P.set_world(i, (np.eye(3) + skew + skew @ skew / (1 + start @ end)) @ rest)
+
+
+def flight_pose(stage):
+    # Directions in world space keep the torso stretched while the limbs change silhouette.
+    P = Pose()
+    pitch, head, gape = {
+        "release": (-0.20, -0.08, 0.05), "stream": (-0.12, 0.04, 0.10),
+        "gather": (0.03, 0.49, 0.16), "reach": (0.04, 0.03, 0.38)
+    }[stage]
+    P.rot[I("pelvis")][0] = pitch
+    P.rot[I("belly")][0] = -0.04 if stage == "gather" else 0
+    P.rot[I("chest")][0] = 0.10 if stage == "gather" else -0.03
+    P.aim_z(I("neck"), (0, head * 0.50, -1))
+    P.aim_z(I("neck2"), (0, head * 0.65, -1))
+    P.aim_z(I("head"), (0.13 if stage == "gather" else 0, head, -1), roll=0.07)
+    P.rot[I("jaw")][0] += gape
+    P.rot[I("upper_jaw")][0] -= gape * 0.32
+    # Upper and lower limbs are shaped separately to make the spring, fold and reach legible.
+    arms, legs = {
+        "release": (((0.34,-0.45,-1),(0.10,-0.34,-1)), ((0.22,-0.15,1),(0.14,-0.12,1))),
+        "stream":  (((0.65,-0.18,0.82),(0.35,0.03,1)), ((0.22,-0.16,1),(0.12,-0.13,1))),
+        "gather":  (((0.57,-0.65,-0.65),(-0.15,0.45,0.9)), ((0.58,-0.46,-0.85),(-0.23,0.40,1))),
+        "reach":   (((0.38,0.20,-1),(0.08,0.47,-1)), ((0.48,-0.42,-1),(-0.20,0.53,1)))
+    }[stage]
+    for n, s in SIDES:
+        for part, direction in zip(("arm", "forearm", "leg", "shin"), arms + legs):
+            x, y, z = direction
+            swing_limb(P, I(part + "_" + n), (s*x, y, z))
+        trailing = stage in ("release","stream")
+        swing_limb(P, I("foot_" + n), (s * 0.05, -0.04, 1 if trailing else -1))
+        flat_toes(P, n, s, 0.12)
+        if trailing:
+            for f in range(3):
+                swing_limb(P, I("toe_%s%d" % (n, f)), (s*(f-1)*0.12, -0.03, 1))
+        swing_limb(P, I("hand_" + n), (s * 0.11, -0.10, 1 if stage == "stream" else -1))
+        for f in range(4):
+            P.rot[I("finger_%s%d" % (n, f))] += [
+                -0.18 if stage == "reach" else 0.17, 0, s*(f-1.5)*(0.20 if stage=="reach" else 0.05)]
+            P.rot[I("finger_%s%d_end" % (n,f))][0] += 0.30 if stage=="gather" else -0.32
+    for k,i in enumerate(TAIL):
+        gather = stage == "gather"
+        angle = k * 0.39 if gather else 0.06 * math.sin(k * 0.7)
+        P.aim_back(i, (math.sin(angle), 0.12 if gather else -0.05, math.cos(angle)))
+    return P
+
+
+def jump_start(t):
+    coil = folded_crawl(1, coil=True)
+    tail_pose(coil, 0, sway=0.18, droop=0.14, clearance=4.0)
+    if t <= 0.30:
+        return between(idle(0), coil, smooth(t / 0.30))
+    return between(coil, flight_pose("release"), smooth((t - 0.30) / 0.10))
+
+
+def jump_air(t):
+    if t <= 0.30:
+        return between(jump_start(0.4), flight_pose("stream"), smooth(t / 0.30))
+    if t <= 0.65:
+        return between(flight_pose("stream"), flight_pose("gather"), smooth((t - 0.30) / 0.35))
+    return between(flight_pose("gather"), flight_pose("reach"), smooth((t - 0.65) / 0.32))
+
+
+def supported_idle():
+    P = idle(0)
+    for n, s in SIDES:
+        for part, raise_by in (("hand", 6.4 if n == "r" else 2.2), ("foot", 3.6)):
+            i = I(part + "_" + n)
+            target = P.pivot_world(i) - [0, raise_by, 0]
+            orient = P.world_rot(i)
+            # Retain the authored finger/toe curls as the IK lifts the contact.
+            digits = [j for j,b in enumerate(BONES) if b.name.startswith(
+                ("finger_" if part == "hand" else "toe_") + n)]
+            rotations = P.rot[digits].copy()
+            if part == "hand":
+                plant_hand(P, n, s, target)
+            else:
+                plant_foot(P, n, s, target)
+            P.set_world(i, orient)
+            P.rot[digits] = rotations
+    tail_pose(P, 0, sway=0.10, clearance=0.75)
+    return P
+
+
+def landing_pose(t):
+    if t >= 0.44:
+        return between(supported_idle(), idle(0), smooth((t - 0.44) / 0.06))
+    if t >= 0.27:
+        # Keep the kit's exact idle contact pose at the gameplay handoff.
+        return between(folded_crawl(env(t, 0, 0.13, 0.16, 0.46)), supported_idle(), smooth((t - 0.27) / 0.17))
+    compression = env(t, 0.00, 0.13, 0.16, 0.46)
+    shock = env(t, 0.09, 0.145, 0.15, 0.37)
+    P = folded_crawl(compression, shock, 8 * (1 - smooth((t - 0.07) / 0.12)))
+    for b, delay, strength in (("head",0.07,0.09),("chest",0.12,0.035),("tail2",0.18,0.065)):
+        u = t - delay
+        P.rot[I(b)][0] += strength * math.sin(42*u) * env(u, 0, 0.04, 0.07, 0.23)
+    slap = env(t, 0.00, 0.08, 0.11, 0.20)
+    P.turn(TAIL[2], x=0.17 * slap)
+    if t < 0.13:
+        return between(jump_air(1), P, smooth(t / 0.13))
+    return P
+
+
+def jump_land(t):
+    P = landing_pose(t)
+    if t <= 0 or t >= 0.44:
+        return P
+    # The longest digits are offset from the bone axes. Use actual cuboid
+    # support points so the jaw, toes and tail barb also clear the impact plane.
+    raise_by = 0.0
+    for i, b in enumerate(BONES):
+        axis = P.world_rot(i)[1]
+        height = P.pivot_world(i)[1]
+        tolerance = 2 if b.name.startswith("toe_") or b.name.endswith("_end") else 0
+        for x, y, z, w, h, d, _ in b.boxes:
+            lowest = height + axis @ [x, y, z] + np.maximum(axis, 0) @ [w, h, d]
+            raise_by = max(raise_by, lowest - (GROUND + tolerance - 0.12))
+    P.pos[I("pelvis")][1] -= raise_by
+    return P
+
+
+CLIMB_DISTANCE = 28.0
+CLIMB_GRIP = 0.60
+WALL_Z = -7.0
+
+
+def climbing_contact(phase, start_y):
+    """In contact, +y motion cancels the game's upward travel exactly."""
+    p = phase % 1.0
+    if p <= CLIMB_GRIP:
+        return start_y + p * CLIMB_DISTANCE, 0.0
+    u = (p - CLIMB_GRIP) / (1 - CLIMB_GRIP)
+    # Retain the stance velocity at release and catch.
+    return start_y + CLIMB_DISTANCE * (p - smooth(u)), math.sin(math.pi*u) ** 2
+
+
+def climb_up(t):
+    P = stand_idle(0)
+    wave = math.sin(TAU*t)
+    P.pos[I("pelvis")] = [0.72*wave, -24, 4]
+    P.rot[I("pelvis")] = [-1.56, 0, 0.022*wave]
+    P.rot[I("belly")] = [0.02, 0.04*wave, 0]
+    P.rot[I("chest")] = [0.01, -0.06*wave, 0]
+    P.aim_z(I("neck"), (0,-1,-0.20))
+    P.aim_z(I("neck2"), (0,-1,-0.12))
+    P.aim_z(I("head"), (0.05*wave,-1,-0.12-0.09*math.cos(2*TAU*t)), roll=0.06*wave)
+    P.rot[I("jaw")][0] -= 0.5
+    for k,(n,s) in enumerate(SIDES):
+        y, lift = climbing_contact(t + 0.5*k, -90)
+        z = WALL_Z + 1.8 + 5.0*lift
+        plant_hand(P,n,s,(s*(5.6+2.6*lift),y,z),pole=(s,0.20,0.32))
+        steady_chain(P,n,"arm","forearm","hand")
+        level_limb(P,I("hand_"+n),(0,-1,-0.06))
+        for f in range(4):
+            finger, tip = I("finger_%s%d"%(n,f)), I("finger_%s%d_end"%(n,f))
+            level_limb(P,finger,(s*(f-1.5)*0.13,-1,0.09+0.20*lift))
+            # Finish each hook at the wall face for the whole loaded stroke.
+            length = 6 if f<3 else 5
+            dz = (WALL_Z + 4*lift - P.pivot_world(tip)[2]) / length
+            level_limb(P,tip,(0,-math.sqrt(1-dz*dz),dz))
+        y, lift = climbing_contact(t + 0.5*k + 0.55, 2.8)
+        plant_foot(P,n,s,(s*(4.4+1.6*lift), y, WALL_Z+2+4*lift),pole=(s,0.08,0.42))
+        steady_chain(P,n,"leg","shin","foot")
+        level_limb(P,I("foot_"+n),(0,1,-0.11))
+        for f in range(3):
+            toe = I("toe_%s%d"%(n,f))
+            dz = (WALL_Z+4*lift-P.pivot_world(toe)[2])/6
+            level_limb(P,toe,(0,-math.sqrt(1-dz*dz),dz))
+    for k,i in enumerate(TAIL):
+        P.aim_back(i,(0.14*math.sin(TAU*t-0.42*k),1,0.12-0.037*k))
+    return P
+
+
+def swipe_up(t):
+    start = stand_idle(0)
+    if t <= 0 or t >= 0.70:
+        return start
+    load = env(t,0,0.17,0.18,0.31)
+    cut = env(t,0.16,0.35,0.39,0.68)
+    carry = env(t,0.29,0.46,0.48,0.70)
+    P = stand_idle(0)
+    P.rot[I("pelvis")] += [-0.11*load, 0, -0.12*load+0.22*cut]
+    P.rot[I("belly")][2] += -0.16*load+0.24*carry
+    P.rot[I("chest")] += [-0.10*load, 0.13*cut, -0.25*load+0.32*cut]
+    P.rot[I("neck")][0] -= 0.46*cut
+    P.rot[I("head")][0] -= 0.52*cut
+    P.rot[I("jaw")][0] += 0.30*cut
+    P.rot[I("upper_jaw")][0] -= 0.11*cut
+    for n,s in SIDES:
+        plant_foot(P,n,s,start.pivot_world(I("foot_"+n)),pole=(s*0.2,0,-1))
+        P.set_world(I("foot_"+n),start.world_rot(I("foot_"+n)))
+    # Sweep around the shoulder on a tilted plane; the wrist lags, then overtakes the elbow.
+    for joint,lag,initial in (("arm_r",0,0.16),("forearm_r",0.026,0.05),("hand_r",0.038,0.02)):
+        u=t-lag
+        angle=initial+0.74*env(u,0,0.17,0.18,0.32)+3.35*env(u,0.17,0.34,0.38,0.68)+1.08*env(u,0.31,0.43,0.47,0.62)
+        # Work in the moving shoulder plane, with the original hanging hand as the baseline.
+        base=start.world_rot(I(joint))
+        delta=G.rz(angle-initial) @ G.rx(-0.27*cut) @ base
+        P.set_world(I(joint),delta)
+    for k in range(4):
+        P.rot[I("finger_r%d"%k)] += [-0.42*cut, 0, (k-1.5)*0.20*cut]
+        P.rot[I("finger_r%d_end"%k)][0] -= 0.52*cut
+        P.rot[I("finger_l%d"%k)][0] += 0.16*load
+    P.rot[I("arm_l")][0] += 0.26*load-0.45*carry
+    P.rot[I("forearm_l")][2] -= 0.32*carry
+    tail_pose(P,0,sway=0.06,droop=5,curl=-0.38*cut)
+    return P
+
+
 # ------------------------------------------------------------------ export
 def wrap(a):
     return (a + math.pi) % TAU - math.pi
 
 
-def sample(name, fn, length, frames, loop, extra=None):
+def sample(name, fn, length, frames, loop, extra=None, previous=None):
     times = [length * k / frames for k in range(frames + (0 if loop else 1))]
     rots = []
     poss = []
@@ -753,6 +1009,14 @@ def sample(name, fn, length, frames, loop, extra=None):
         rots.append(P.rot - REST_ROT)
         poss.append(P.pos - REST_POS)
     rots = np.unwrap(np.array([[[wrap(v) for v in b] for b in r] for r in rots]), axis=0)
+    if previous:
+        # Keep the same Euler branch across contiguous clips. The first clip
+        # can finish on the other side of a full turn after unwrapping.
+        for i, b in enumerate(BONES):
+            keys = previous["bones"].get(b.name, {}).get("rotation")
+            if keys:
+                last = np.radians(next(reversed(keys.values()))["vector"])
+                rots[:, i] += np.round((last - rots[0, i]) / TAU) * TAU
     poss = np.array(poss)
     if loop:   # close the loop with the first frame again
         times.append(length)
@@ -811,6 +1075,15 @@ ANIMS = [
     sample("stand_up", stand_up, 1.6, 64, False),
     sample("crawl_under", crawl_under, 1.2, 48, True,
            {"foglurker:cycle_distance": cycle_distance(UNDER_STRIDE, UNDER_DUTY)}),
+    sample("jump_start", jump_start, 0.4, 32, False),
+]
+
+
+ANIMS += [
+    sample("jump_air", jump_air, 1.0, 64, False, previous=ANIMS[-1][1]),
+    sample("jump_land", jump_land, 0.5, 40, False),
+    sample("climb_up", climb_up, 1.0, 64, True, {"foglurker:cycle_distance": CLIMB_DISTANCE}),
+    sample("swipe_up", swipe_up, 0.7, 56, False),
 ]
 
 

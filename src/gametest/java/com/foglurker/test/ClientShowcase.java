@@ -2017,7 +2017,54 @@ public final class ClientShowcase {
         if (t == 212) {
             shot(mc, "foglurker_leap_6_pounce.png");
         }
+        // the high swipe, risen (that knocks you off your tower)
         if (t == 250) {
+            server.execute(() -> {
+                animMob.setPos(ax, ay, az + 19);
+                animMob.setUpright(true);
+            });
+            eye(server, ax + 7, ay + 3, az + 19, ax, ay + 2.5, az + 19);
+        }
+        if (t == 280) {
+            server.execute(() -> animMob.startKnock());
+        }
+        if (t == 287) {
+            shot(mc, "foglurker_leap_7_swipe_up.png");
+        }
+        // climbing a wall upright (the client is told it clings to the wall; it is moved up it)
+        if (t == 300) {
+            server.execute(() -> {
+                ServerLevel level = sp(server).serverLevel();
+                for (int x = (int) Math.floor(ax) - 2; x <= (int) Math.floor(ax) + 2; x++) {
+                    for (int y = 0; y < 12; y++) {
+                        level.setBlockAndUpdate(new BlockPos(x, (int) ay + y, (int) Math.floor(az) - 8), Blocks.STONE.defaultBlockState());
+                    }
+                }
+                animMob.setUpright(false);
+                animMob.setNoGravity(true);
+                animMob.setPos(ax, ay + 1, Math.floor(az) - 8 + 1.46);
+                animMob.setYRot(180F);
+                animMob.setYBodyRot(180F);
+                animMob.setYHeadRot(180F);
+            });
+            eye(server, ax + 13, ay + 6, az - 4, ax, ay + 5.5, az - 6.5);
+        }
+        if (t == 305) {
+            setClientCling(mc, FogLurkerEntity.CLING_WALL);
+        }
+        if (t >= 305 && t <= 360) {
+            server.execute(() -> animMob.setPos(animMob.getX(), ay + 1 + (t - 305) * 0.08, animMob.getZ()));
+        }
+        if (t >= 306 && t <= 360 && t % 5 == 0) {
+            setClientCling(mc, FogLurkerEntity.CLING_WALL);
+        }
+        if (t == 340) {
+            shot(mc, "foglurker_leap_8_climb_up.png");
+        }
+        if (t == 350) {
+            shot(mc, "foglurker_leap_9_climb_up_2.png");
+        }
+        if (t == 370) {
             mc.stop();
         }
     }

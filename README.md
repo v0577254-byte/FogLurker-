@@ -64,6 +64,8 @@ It moves with **GeckoLib animations**: idle, a slow stalk (one paw held in the a
 
 **It leaps (2.7.0).** In its true form it can leap about five blocks up: when it is hunting you and you are on a ledge, a pillar or a roof within about seven blocks and it can see you, it crouches low for a moment (your only warning), then springs straight up past the edge and comes down just short of you. Now and then it crosses open ground the same way, in one high pounce. It needs room for the whole arc (it will not leap with a roof over it), leaps at most every 8 seconds, and takes no damage from its own landing. It never breaks blocks to do it.
 
+**Its leap, its climb and its high swipe are animated (2.8.0).** It coils down low over its claws before it leaps, flies with its limbs streaming behind it, folds them in at the top of the arc and reaches for the landing with its long arms, then takes the impact on its buckling elbows with a shudder down to its tail. It climbs walls and pillars upright, hand over hand, its knees splayed and its tail hanging below it, looking up at you. And the swipe that knocks you off your tower is one long arm thrown up over its head and across.
+
 GeckoLib comes packed inside the mod's jar, so there is nothing extra to install; if you already have GeckoLib, the game uses the newer of the two. **If GeckoLib is missing or cannot be used** (or a resource pack removes its files), the creature is drawn with the built-in models from before, moving as before, and the log says so once. The old crawler's GeckoLib body is its old shape.
 
 ## The guide book
@@ -525,7 +527,7 @@ What it learns about play style (movement habits, recent chat lines, your dog's 
 (For Fabric 1.21.1 or 1.21.11, see the README in that version's folder.)
 
 1. Install **Minecraft Forge 1.20.1** (47.x).
-2. Put `FogLurker-2.7.0.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
+2. Put `FogLurker-2.8.0.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
 3. Optional, for voices: install **Simple Voice Chat** for Forge 1.20.1 on the server and every client.
 
 GeckoLib (which draws the creature) is inside the jar: you do not need to download it.
@@ -638,7 +640,7 @@ The number lives in `mod_version` in `gradle.properties`.
 Requires Java 17.
 
 ```bash
-./gradlew build               # -> build/libs/FogLurker-2.7.0.jar
+./gradlew build               # -> build/libs/FogLurker-2.8.0.jar
 ./gradlew runGameTestServer   # boots a real server and runs the in-game tests
 ```
 

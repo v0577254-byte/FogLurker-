@@ -4938,6 +4938,16 @@ public final class FogLurkerGameTests {
             check(Math.abs(dig - FogLurkerEntity.FLOP_TICKS / 20F) < 1e-3F, "digging in lasts " + FogLurkerEntity.FLOP_TICKS + " ticks, its animation " + dig + " s");
             float scream = anims.getAsJsonObject("animation.big_lurker.scream").get("animation_length").getAsFloat();
             check(Math.abs(scream - FogLurkerEntity.SCREAM_TICKS / 20F) < 1e-3F, "a scream lasts " + FogLurkerEntity.SCREAM_TICKS + " ticks, its animation " + scream + " s");
+            check(Math.abs(anims.getAsJsonObject("animation.big_lurker.jump_start").get("animation_length").getAsFloat()
+                    - FogLurkerEntity.LEAP_WINDUP / 20F) < 1e-3F, "jump_start should last as long as its crouch before a leap");
+            check(Math.abs(anims.getAsJsonObject("animation.big_lurker.jump_land").get("animation_length").getAsFloat()
+                    - FogLurkerEntity.LAND_TICKS / 20F) < 1e-3F, "jump_land should last as long as it takes a landing");
+            check(Math.abs(anims.getAsJsonObject("animation.big_lurker.swipe_up").get("animation_length").getAsFloat()
+                    - FogLurkerEntity.KNOCK_TICKS / 20F) < 1e-3F, "swipe_up should last as long as its high swipe");
+            check(anims.has("animation.big_lurker.jump_air"), "the big one should have jump_air");
+            var climb = anims.getAsJsonObject("animation.big_lurker.climb_up");
+            check(climb != null && climb.has("foglurker:cycle_distance") && climb.get("foglurker:cycle_distance").getAsFloat() > 1F,
+                    "climb_up is played by how far it climbs, so it needs its cycle distance");
             var under = anims.getAsJsonObject("animation.big_lurker.crawl_under");
             check(under.has("foglurker:cycle_distance") && under.get("foglurker:cycle_distance").getAsFloat() > 1F,
                     "crawling under is played by how far it moves, so it needs its cycle distance");
