@@ -196,6 +196,10 @@ public final class ClientShowcase {
             smallCrawlerScene(mc, server);
             return;
         }
+        if (scene.equals("cave")) {
+            caveScene(mc, server);
+            return;
+        }
         if (scene.startsWith("fogattack")) {
             // "fogattack2" ... "fogattack32": the render distance to test at (default 32).
             String digits = scene.substring("fogattack".length()).replace("-nofog", "").replace("-dh", "").replace("-night", "");
@@ -2095,6 +2099,106 @@ public final class ClientShowcase {
             animMob.setYBodyRot(yaw);
             animMob.setYHeadRot(yaw);
         });
+    }
+
+    /**
+     * A still (foglurker_cave_*.png): a long, dark cave tunnel underground, lit only by a couple of torches where you
+     * stand; far down it, at the edge of the light, the big one clings upside down to the ceiling, facing you.
+     */
+    private static void caveScene(Minecraft mc, MinecraftServer server) {
+        int t = ticks - 100;
+        if (t < 0) {
+            return;
+        }
+        if (t == 0) {
+            mc.options.hideGui = true;
+            mc.options.fov().set(70);
+            mc.options.gamma().set(0.0); // ("Moody": what most people play with)
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                ServerLevel level = p.serverLevel();
+                com.foglurker.world.FogLurkerSavedData.get(server).setNaturalSpawning(false);
+                p.setGameMode(GameType.CREATIVE);
+                p.getAbilities().flying = true;
+                p.onUpdateAbilities();
+                int x0 = p.getBlockX();
+                int z0 = p.getBlockZ();
+                int cy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x0, z0) - 34;
+                var shell = Blocks.DEEPSLATE.defaultBlockState();
+                var rock = Blocks.STONE.defaultBlockState();
+                var tuff = Blocks.TUFF.defaultBlockState();
+                var gravel = Blocks.GRAVEL.defaultBlockState();
+                var air = Blocks.AIR.defaultBlockState();
+                // A sealed block of rock, then the tunnel carved out of it: about 7 wide, its roof rising and falling.
+                for (int x = x0 - 7; x <= x0 + 7; x++) {
+                    for (int z = z0 - 6; z <= z0 + 40; z++) {
+                        for (int y = cy - 1; y <= cy + 11; y++) {
+                            int ax2 = Math.abs(x - x0);
+                            double wob = 1.2 * Math.sin(z * 0.45) + 0.8 * Math.cos(z * 0.23 + 1.0);
+                            int half = 3 + (int) Math.round(0.8 * Math.sin(z * 0.31 + 0.5));
+                            int roof = cy + 6 + (int) Math.round(wob) - (ax2 >= half ? 1 : 0);
+                            boolean inside = ax2 <= half && y >= cy + 1 && y <= roof && z >= z0 - 4 && z <= z0 + 38;
+                            int n = Math.floorMod(x * 31 + y * 17 + z * 13, 11);
+                            level.setBlockAndUpdate(new BlockPos(x, y, z), inside ? air
+                                    : y == cy ? (n < 4 ? gravel : rock) : n < 2 ? tuff : n < 7 ? rock : shell);
+                        }
+                    }
+                }
+                // Where it clings: a flat stretch of roof, 6 above the floor.
+                for (int x = x0 - 3; x <= x0 + 3; x++) {
+                    for (int z = z0 + 22; z <= z0 + 28; z++) {
+                        level.setBlockAndUpdate(new BlockPos(x, cy + 7, z), rock);
+                        for (int y = cy + 1; y <= cy + 6; y++) {
+                            level.setBlockAndUpdate(new BlockPos(x, y, z), air);
+                        }
+                    }
+                }
+                // The only light: two torches where you stand, and one guttering far behind you.
+                level.setBlockAndUpdate(new BlockPos(x0 - 2, cy + 1, z0 + 6), Blocks.TORCH.defaultBlockState());
+                level.setBlockAndUpdate(new BlockPos(x0 + 2, cy + 1, z0 + 4), Blocks.TORCH.defaultBlockState());
+                level.setBlockAndUpdate(new BlockPos(x0 - 2, cy + 1, z0 + 13), Blocks.REDSTONE_TORCH.defaultBlockState());
+                level.setBlockAndUpdate(new BlockPos(x0 + 1, cy + 5, z0 + 14), Blocks.COBWEB.defaultBlockState());
+                level.setBlockAndUpdate(new BlockPos(x0 - 2, cy + 4, z0 + 19), Blocks.COBWEB.defaultBlockState());
+                // A faint glow where it clings (an invisible light, as if from somewhere further on), just enough to
+                // make out its pale body against the dark.
+                var faint = Blocks.LIGHT.defaultBlockState().setValue(net.minecraft.world.level.block.LightBlock.LEVEL, 9);
+                level.setBlockAndUpdate(new BlockPos(x0, cy + 2, z0 + 27), faint);
+                level.setBlockAndUpdate(new BlockPos(x0 + 2, cy + 1, z0 + 30), faint);
+                tx = x0;
+                tz = z0;
+                ax = x0 + 0.5;
+                ay = cy + 1;
+                az = z0 + 25.5;
+                animMob = nmSpawn(level, ax, cy + 7 - 1.3, az, 180F); // facing back down the tunnel, at you
+                animMob.setForm(FogLurkerEntity.FORM_BIG);
+                animMob.setAggressive(false);
+                animMob.setNoGravity(true);
+            });
+        }
+        if (t == 20) {
+            eye(server, tx + 0.8, ay + 1.62, tz + 5.5, ax, ay + 4.3, az);
+        }
+        if (t >= 25 && t % 5 == 0) {
+            setClientCling(mc, FogLurkerEntity.CLING_CEILING);
+        }
+        if (t == 90) {
+            shot(mc, "foglurker_cave_1_far.png");
+        }
+        if (t == 95) {
+            eye(server, tx - 0.6, ay + 1.62, tz + 12.5, ax, ay + 4.6, az);
+        }
+        if (t == 130) {
+            shot(mc, "foglurker_cave_2_middle.png");
+        }
+        if (t == 135) {
+            eye(server, tx + 2.5, ay + 1.62, tz + 17, ax, ay + 4.8, az);
+        }
+        if (t == 165) {
+            shot(mc, "foglurker_cave_3_near.png");
+        }
+        if (t == 175) {
+            mc.stop();
+        }
     }
 
     /** Dev check (foglurker_small_*.png): the small crawler's light animations: scream, flinch, leap, swim, dying. */
