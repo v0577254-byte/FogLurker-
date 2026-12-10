@@ -4850,7 +4850,7 @@ public final class FogLurkerGameTests {
         });
     }
 
-    @GameTest(environment = "foglurker:bite", maxTicks = 100)
+    @GameTest(environment = "foglurker:boat", maxTicks = 100)
     public void itsTrueFormWillNotSitInABoat(GameTestHelper h) {
         logged(h, () -> {
             flatten(h, 8);
@@ -4882,7 +4882,7 @@ public final class FogLurkerGameTests {
         });
     }
 
-    @GameTest(environment = "foglurker:bite", maxTicks = 40)
+    @GameTest(environment = "foglurker:nightsplit", maxTicks = 40)
     public void atNightItComesAsItselfAPlayerOrAHostileMob(GameTestHelper h) {
         logged(h, () -> {
             // 45% its true form, 20% a player (here a copy of you: nobody else is online), 35% a hostile mob.
