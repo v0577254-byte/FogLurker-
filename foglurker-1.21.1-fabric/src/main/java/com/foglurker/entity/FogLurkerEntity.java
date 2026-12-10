@@ -469,6 +469,10 @@ public class FogLurkerEntity extends PathfinderMob {
     @Nullable
     private Vec3 leapTo;
 
+    /** Why the last {@link #leapAt} did not leap (for the tests), or null. */
+    @Nullable
+    public String lastLeapRefusal;
+
     /** In its true form, on the ground, doing nothing else: it could leap now. */
     public boolean canLeap() {
         return getDisguise() == Disguise.CRAWLER && !isLeaping() && standsOnSomething() && !this.isInWater() && !this.isPassenger()
@@ -499,7 +503,10 @@ public class FogLurkerEntity extends PathfinderMob {
      * and climbs on from there (the gap you broke out of your tower is no use: it leaps it).
      */
     public boolean leapAt(Vec3 to, boolean grab) {
+        lastLeapRefusal = null;
         if (!canLeap()) {
+            lastLeapRefusal = "cannot leap now (disguise " + getDisguise() + ", leaping " + isLeaping() + ", on ground "
+                    + standsOnSomething() + ", in water " + isInWater() + ", transforming " + isTransforming() + ")";
             return false;
         }
         if (grab) {
@@ -527,6 +534,7 @@ public class FogLurkerEntity extends PathfinderMob {
         double rise = to.y - this.getY();
         Vec3 flat = new Vec3(to.x - this.getX(), 0, to.z - this.getZ());
         if (rise > LEAP_HEIGHT - 0.5 || rise < -6 || flat.length() > 12) {
+            lastLeapRefusal = "too far: up " + rise + ", across " + flat.length();
             return false;
         }
         // Room for the whole arc: straight up from here to the top, across at the top, and down onto the spot.
@@ -536,6 +544,7 @@ public class FogLurkerEntity extends PathfinderMob {
         if (!this.level().noCollision(this, box.expandTowards(0, apex, 0))
                 || !this.level().noCollision(this, top.expandTowards(flat.x, 0, flat.z))
                 || !this.level().noCollision(this, box.move(flat.x, rise + 0.05, flat.z).expandTowards(0, apex - rise, 0))) {
+            lastLeapRefusal = "something in the way of the arc (top " + apex + ")";
             return false;
         }
         leapTo = to;

@@ -4986,7 +4986,7 @@ public final class FogLurkerGameTests {
             }
             java.util.function.BiFunction<Double, Double, FogLurkerEntity> at = (rx, rz) -> {
                 FogLurkerEntity l = com.foglurker.registry.ModEntities.FOG_LURKER.get().create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
-                Vec3 p = h.absoluteVec(new Vec3(rx, 0, rz));
+                Vec3 p = Vec3.atBottomCenterOf(h.absolutePos(new net.minecraft.core.BlockPos((int) Math.floor(rx), 0, (int) Math.floor(rz))));
                 l.snapTo(p.x, p.y, p.z, 0F, 0F);
                 l.setNoAi(true);
                 l.setDisguise(Disguise.CRAWLER);
@@ -4995,29 +4995,30 @@ public final class FogLurkerGameTests {
             };
             FogLurkerEntity jumper = at.apply(3.5, 1.5);
             FogLurkerEntity roofed = at.apply(-4.5, 1.5);
-            Vec3 ledge = h.absoluteVec(new Vec3(3.5, 5, 6.0));
+            Vec3 ledge = Vec3.atBottomCenterOf(h.absolutePos(new net.minecraft.core.BlockPos(3, 5, 6)));
             double ground = jumper.getY();
+            // (every timer set here, up front: one set from inside another can be run twice by the test runner)
+            double[] top = {ground};
             h.runAfterDelay(5, () -> logged(h, () -> {
-                check(!roofed.leapAt(h.absoluteVec(new Vec3(-4.5, 0, 8.0))), "with a roof two blocks over it, it should not leap");
-                check(jumper.leapAt(ledge), "it should leap up onto a ledge five blocks up");
+                check(!roofed.leapAt(Vec3.atBottomCenterOf(h.absolutePos(new net.minecraft.core.BlockPos(-5, 0, 8)))), "with a roof two blocks over it, it should not leap");
+                check(jumper.leapAt(ledge), "it should leap up onto a ledge five blocks up: " + jumper.lastLeapRefusal + ", from " + jumper.position() + " to " + ledge);
                 check(!jumper.leapAt(ledge), "it should not start a second leap while crouching for the first");
-                double[] top = {ground};
-                for (int i = 1; i <= 70; i++) {
-                    h.runAfterDelay(i, () -> top[0] = Math.max(top[0], jumper.getY()));
-                }
-                h.runAfterDelay(75, () -> logged(h, () -> {
-                    check(top[0] - ground >= 5.0, "it should get at least five blocks up, got " + (top[0] - ground));
-                    check(!jumper.isLeaping(), "it should have landed");
-                    check(Math.abs(jumper.getY() - ledge.y) < 0.1 && jumper.position().distanceTo(ledge) < 1.5,
-                            "it should land on the ledge, is at " + jumper.position() + " for " + ledge);
-                    check(jumper.getHealth() == jumper.getMaxHealth(), "it should take no damage from its own leap");
-                    h.succeed();
-                }));
+            }));
+            for (int i = 6; i <= 76; i++) {
+                h.runAfterDelay(i, () -> top[0] = Math.max(top[0], jumper.getY()));
+            }
+            h.runAfterDelay(80, () -> logged(h, () -> {
+                check(top[0] - ground >= 5.0, "it should get at least five blocks up, got " + (top[0] - ground));
+                check(!jumper.isLeaping(), "it should have landed");
+                check(Math.abs(jumper.getY() - ledge.y) < 0.1 && jumper.position().distanceTo(ledge) < 1.5,
+                        "it should land on the ledge, is at " + jumper.position() + " for " + ledge);
+                check(jumper.getHealth() == jumper.getMaxHealth(), "it should take no damage from its own leap");
+                h.succeed();
             }));
         });
     }
 
-    @GameTest(environment = "foglurker:towerknock", maxTicks = 40)
+    @GameTest(environment = "foglurker:towerknock", maxTicks = 120)
     public void offATowerItLeapsASmallGapAndKnocksYouDownFromABigOne(GameTestHelper h) {
         logged(h, () -> {
             flatten(h, 8);
@@ -5054,17 +5055,20 @@ public final class FogLurkerGameTests {
                         modes[i] + ": the blow should be " + want[i] + " hearts");
             }
             // Knocked off: that fall does not hurt; the next one does.
+            // (a player who has just joined cannot be hurt for 3 seconds: past that first)
             ServerPlayer p = player(h, 10.5, 10.5);
-            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
-            p.setHealth(20F);
-            com.foglurker.world.KnockedOff.mark(p, 200);
-            p.invulnerableTime = 0;
-            p.hurtServer(level, level.damageSources().fall(), 8F);
-            check(p.getHealth() == 20F, "the fall after it knocks you off should not hurt, health " + p.getHealth());
-            p.invulnerableTime = 0;
-            p.hurtServer(level, level.damageSources().fall(), 4F);
-            check(p.getHealth() == 16F, "a later fall should hurt as usual, health " + p.getHealth());
-            h.succeed();
+            h.runAfterDelay(70, () -> logged(h, () -> {
+                p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                p.setHealth(20F);
+                com.foglurker.world.KnockedOff.mark(p, 200);
+                p.invulnerableTime = 0;
+                p.hurtServer(level, level.damageSources().fall(), 8F);
+                check(p.getHealth() == 20F, "the fall after it knocks you off should not hurt, health " + p.getHealth());
+                p.invulnerableTime = 0;
+                p.hurtServer(level, level.damageSources().fall(), 4F);
+                check(p.getHealth() == 16F, "a later fall should hurt as usual, health " + p.getHealth());
+                h.succeed();
+            }));
         });
     }
 }
