@@ -1603,7 +1603,7 @@ def climb_down(t):
     wall to look back; hands grip below, feet above, in turn; the tail up and over its back."""
     P = Pose()
     wave = math.sin(TAU * t)
-    P.pos[I("pelvis")] = [0.72 * wave, -78, 4]
+    P.pos[I("pelvis")] = [0.72 * wave, -48, 4]
     P.rot[I("pelvis")] = [1.56, 0, -0.022 * wave]
     P.rot[I("belly")] = [-0.02, 0.04 * wave, 0]
     P.rot[I("chest")] = [-0.01, -0.06 * wave, 0]

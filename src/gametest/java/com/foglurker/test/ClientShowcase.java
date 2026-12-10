@@ -188,6 +188,10 @@ public final class ClientShowcase {
             stareScene(mc, server);
             return;
         }
+        if (scene.equals("anims5")) {
+            anims5Scene(mc, server);
+            return;
+        }
         if (scene.startsWith("fogattack")) {
             // "fogattack2" ... "fogattack32": the render distance to test at (default 32).
             String digits = scene.substring("fogattack".length()).replace("-nofog", "").replace("-dh", "").replace("-night", "");
@@ -2087,6 +2091,126 @@ public final class ClientShowcase {
             animMob.setYBodyRot(yaw);
             animMob.setYHeadRot(yaw);
         });
+    }
+
+    /** Dev check (foglurker_anims5_*.png): feeding on a kill, the standing stare, swimming, and climbing down head first. */
+    private static void anims5Scene(Minecraft mc, MinecraftServer server) {
+        int t = ticks - 100; // let the world finish loading first
+        if (t < 0) {
+            return;
+        }
+        if (t == 0) {
+            mc.options.hideGui = true;
+            mc.options.fov().set(70);
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                ServerLevel level = p.serverLevel();
+                level.setDayTime(6000);
+                level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(false, server);
+                com.foglurker.world.FogLurkerSavedData.get(server).setNaturalSpawning(false);
+                p.setGameMode(GameType.CREATIVE);
+                p.getAbilities().flying = true;
+                p.onUpdateAbilities();
+                int x0 = p.getBlockX();
+                int z0 = p.getBlockZ();
+                int gy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x0, z0);
+                for (int x = x0 - 16; x <= x0 + 36; x++) {
+                    for (int z = z0 - 16; z <= z0 + 26; z++) {
+                        level.setBlockAndUpdate(new BlockPos(x, gy - 1, z), Blocks.GRASS_BLOCK.defaultBlockState());
+                        for (int dy = 0; dy < 16; dy++) {
+                            level.setBlockAndUpdate(new BlockPos(x, gy + dy, z), Blocks.AIR.defaultBlockState());
+                        }
+                    }
+                }
+                for (int x = x0 + 18; x <= x0 + 34; x++) { // a pool to swim in
+                    for (int z = z0 - 4; z <= z0 + 8; z++) {
+                        level.setBlockAndUpdate(new BlockPos(x, gy - 5, z), Blocks.STONE.defaultBlockState());
+                        for (int y = gy - 4; y <= gy - 1; y++) {
+                            level.setBlockAndUpdate(new BlockPos(x, y, z), Blocks.WATER.defaultBlockState());
+                        }
+                    }
+                }
+                for (int x = x0 - 3; x <= x0 + 3; x++) { // a wall to climb down
+                    for (int y = 0; y < 14; y++) {
+                        level.setBlockAndUpdate(new BlockPos(x, gy + y, z0 + 16), Blocks.STONE.defaultBlockState());
+                    }
+                }
+                tx = x0;
+                tz = z0;
+                ax = x0 + 0.5;
+                ay = gy;
+                az = z0 + 0.5;
+                animMob = nmSpawn(level, ax, ay, az, 0F);
+                animMob.setForm(FogLurkerEntity.FORM_BIG);
+                animMob.setAggressive(false);
+                animMob.setAct(FogLurkerEntity.ACT_FEED);
+                animMob.setXRot(35F);
+            });
+        }
+        if (t == 5) {
+            eye(server, ax + 6, ay + 2.2, az + 5, ax, ay + 0.6, az + 1.5);
+        }
+        if (t == 50) {
+            shot(mc, "foglurker_anims5_1_feed.png");
+        }
+        if (t == 64) {
+            shot(mc, "foglurker_anims5_2_feed_tear.png");
+        }
+        // standing tall, staring down at you
+        if (t == 70) {
+            server.execute(() -> {
+                animMob.setAct(FogLurkerEntity.ACT_STARE);
+                animMob.setStanding(true);
+                animMob.setXRot(25F);
+            });
+            eye(server, ax + 1.5, ay + 1.6, az + 9, ax, ay + 3.5, az);
+        }
+        if (t == 125) {
+            shot(mc, "foglurker_anims5_3_stand_stare.png");
+        }
+        if (t == 140) {
+            shot(mc, "foglurker_anims5_4_stand_stare_2.png");
+        }
+        // swimming across the pool
+        if (t == 145) {
+            server.execute(() -> {
+                animMob.setStanding(false);
+                animMob.setAct(FogLurkerEntity.ACT_NONE);
+                animMob.setXRot(0F);
+                animMob.setNoGravity(true);
+            });
+            eye(server, tx + 24, ay + 3, tz - 6, tx + 24, ay - 1, tz + 2);
+        }
+        if (t >= 145 && t <= 200) {
+            put(server, tx + 19 + (t - 145) * 0.18, ay - 1.3, tz + 2.5, -90F);
+        }
+        if (t == 185) {
+            shot(mc, "foglurker_anims5_5_swim.png");
+        }
+        if (t == 195) {
+            shot(mc, "foglurker_anims5_6_swim_2.png");
+        }
+        // coming down a wall head first
+        if (t == 205) {
+            put(server, ax, ay + 11, tz + 16 - 0.46, 0F);
+            eye(server, ax + 12, ay + 6, tz + 11, ax, ay + 6, tz + 15);
+        }
+        if (t >= 210 && t <= 270) {
+            int k = t;
+            server.execute(() -> animMob.setPos(ax, ay + 11 - (k - 210) * 0.08, tz + 16 - 0.46));
+            if (t % 5 == 0) {
+                setClientCling(mc, FogLurkerEntity.CLING_WALL);
+            }
+        }
+        if (t == 245) {
+            shot(mc, "foglurker_anims5_7_climb_down.png");
+        }
+        if (t == 258) {
+            shot(mc, "foglurker_anims5_8_climb_down_2.png");
+        }
+        if (t == 275) {
+            mc.stop();
+        }
     }
 
     /**
