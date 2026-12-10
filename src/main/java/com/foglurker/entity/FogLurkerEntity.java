@@ -837,8 +837,8 @@ public class FogLurkerEntity extends PathfinderMob {
     /** Client: how far over it has turned (degrees), tumbling through the air after the kick; 0 once it has landed. */
     public float tumbleAngle(float partialTick) {
         float t = this.tickCount - clientTumbleStart + partialTick;
-        if (t < 0F) {
-            return 0F;
+        if (t < 0F || clientTumbleStart == -1000) {
+            return 0F; // (never kicked: it must not tumble, however long ago "never" looks)
         }
         if (clientTumbleLand < 0) {
             return t * 32F;

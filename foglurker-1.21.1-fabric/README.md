@@ -19,6 +19,8 @@ modpacks are. Use the jar that matches your Minecraft version.
   over it, tearing at it. Get close or watch too long and it lifts its head and stares at you, then attacks or leaves.
 - **More of it moves.** It swims like an eel, comes down walls head first, and standing tall it lifts its head and
   stares down at you.
+- **The small crawler moves more too.** It sniffs, tilts its head, flinches, screams, leaps, swims, flails as it falls
+  and curls up as it dies. (Fixed: one you had never kicked could look as if it was tumbling over and over.)
 
 ## New in 2.8.0 (same as Forge 2.8.0)
 

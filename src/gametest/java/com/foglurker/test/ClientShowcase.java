@@ -192,6 +192,10 @@ public final class ClientShowcase {
             anims5Scene(mc, server);
             return;
         }
+        if (scene.equals("smallcrawler")) {
+            smallCrawlerScene(mc, server);
+            return;
+        }
         if (scene.startsWith("fogattack")) {
             // "fogattack2" ... "fogattack32": the render distance to test at (default 32).
             String digits = scene.substring("fogattack".length()).replace("-nofog", "").replace("-dh", "").replace("-night", "");
@@ -2091,6 +2095,121 @@ public final class ClientShowcase {
             animMob.setYBodyRot(yaw);
             animMob.setYHeadRot(yaw);
         });
+    }
+
+    /** Dev check (foglurker_small_*.png): the small crawler's light animations: scream, flinch, leap, swim, dying. */
+    private static void smallCrawlerScene(Minecraft mc, MinecraftServer server) {
+        int t = ticks - 100;
+        if (t < 0) {
+            return;
+        }
+        if (t == 0) {
+            mc.options.hideGui = true;
+            mc.options.fov().set(70);
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                ServerLevel level = p.serverLevel();
+                level.setDayTime(6000);
+                level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(false, server);
+                com.foglurker.world.FogLurkerSavedData.get(server).setNaturalSpawning(false);
+                p.setGameMode(GameType.CREATIVE);
+                p.getAbilities().flying = true;
+                p.onUpdateAbilities();
+                int x0 = p.getBlockX();
+                int z0 = p.getBlockZ();
+                int gy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x0, z0);
+                for (int x = x0 - 12; x <= x0 + 24; x++) {
+                    for (int z = z0 - 12; z <= z0 + 16; z++) {
+                        level.setBlockAndUpdate(new BlockPos(x, gy - 1, z), Blocks.GRASS_BLOCK.defaultBlockState());
+                        for (int dy = 0; dy < 12; dy++) {
+                            level.setBlockAndUpdate(new BlockPos(x, gy + dy, z), Blocks.AIR.defaultBlockState());
+                        }
+                    }
+                }
+                for (int x = x0 + 12; x <= x0 + 22; x++) { // a pool
+                    for (int z = z0 - 3; z <= z0 + 5; z++) {
+                        level.setBlockAndUpdate(new BlockPos(x, gy - 4, z), Blocks.STONE.defaultBlockState());
+                        for (int y = gy - 3; y <= gy - 1; y++) {
+                            level.setBlockAndUpdate(new BlockPos(x, y, z), Blocks.WATER.defaultBlockState());
+                        }
+                    }
+                }
+                for (int x = x0 - 1; x <= x0 + 1; x++) { // a ledge to leap onto
+                    for (int y = 0; y < 3; y++) {
+                        level.setBlockAndUpdate(new BlockPos(x, gy + y, z0 + 7), Blocks.STONE.defaultBlockState());
+                    }
+                }
+                tx = x0;
+                tz = z0;
+                ax = x0 + 0.5;
+                ay = gy;
+                az = z0 + 0.5;
+                animMob = nmSpawn(level, ax, ay, az, 0F);
+                animMob.setForm(FogLurkerEntity.FORM_OLD);
+                animMob.setAggressive(false);
+            });
+        }
+        if (t == 20) { // (after the server has built the scene: ax and ay are set there)
+            eye(server, ax + 3.5, ay + 1.4, az + 3.5, ax, ay + 0.5, az);
+        }
+        if (t == 60) {
+            shot(mc, "foglurker_small_1_idle.png");
+        }
+        if (t == 70) {
+            server.execute(() -> animMob.scream(1F, 1F));
+        }
+        if (t == 79) {
+            shot(mc, "foglurker_small_2_scream.png");
+        }
+        if (t == 100) {
+            server.execute(() -> animMob.hurt(animMob.damageSources().generic(), 1F));
+        }
+        if (t == 102) {
+            shot(mc, "foglurker_small_3_flinch.png");
+        }
+        // the leap onto the ledge, from the side
+        if (t == 115) {
+            eye(server, ax + 7, ay + 2, az + 3.5, ax, ay + 1.5, az + 3.5);
+        }
+        if (t == 120) {
+            server.execute(() -> animMob.leapAt(new net.minecraft.world.phys.Vec3(ax, ay + 3, tz + 7.5)));
+        }
+        if (t == 120 + FogLurkerEntity.LEAP_BACK_TICKS + FogLurkerEntity.LEAP_WIGGLE_TICKS + 4) {
+            shot(mc, "foglurker_small_4_leap_coil.png");
+        }
+        if (t == 120 + FogLurkerEntity.LEAP_BACK_TICKS + FogLurkerEntity.LEAP_WIGGLE_TICKS + FogLurkerEntity.LEAP_WINDUP + 5) {
+            shot(mc, "foglurker_small_5_leap_air.png");
+        }
+        // swimming
+        if (t == 215) {
+            server.execute(() -> animMob.setNoGravity(true));
+            eye(server, tx + 17, ay + 2.5, tz - 4, tx + 17, ay - 1, tz + 1);
+        }
+        if (t >= 215 && t <= 260) {
+            put(server, tx + 13 + (t - 215) * 0.15, ay - 1.0, tz + 1.5, -90F);
+        }
+        if (t == 250) {
+            shot(mc, "foglurker_small_6_swim.png");
+        }
+        // dying
+        if (t == 265) {
+            server.execute(() -> animMob.setNoGravity(false));
+            put(server, ax, ay, az, 0F);
+            eye(server, ax + 3.5, ay + 1.4, az + 3.5, ax, ay + 0.5, az);
+        }
+        if (t == 275) {
+            server.execute(() -> animMob.hurt(animMob.damageSources().generic(), 1000F));
+        }
+        if (t >= 276 && t <= 292 && t % 4 == 0) {
+            server.execute(() -> FogLurkerMod.LOGGER.info("Showcase: small dying t={} alive={} removed={} deathTime={} pos={}",
+                    ticks - 100, animMob.isAlive(), animMob.isRemoved(), animMob.deathTime, animMob.position()));
+        }
+        if (t == 288) {
+            shot(mc, "foglurker_small_7_dying.png");
+        }
+        if (t == 310) {
+            mc.stop();
+        }
     }
 
     /** Dev check (foglurker_anims5_*.png): feeding on a kill, the standing stare, swimming, and climbing down head first. */

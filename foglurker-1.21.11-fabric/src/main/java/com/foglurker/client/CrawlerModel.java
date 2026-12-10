@@ -309,5 +309,162 @@ public class CrawlerModel extends EntityModel<CrawlerRenderState> {
                 jaw.xRot = Mth.lerp(s.attackTime / 0.35F, 1.2F, jaw.xRot); // gape wide right before it snaps
             }
         }
+        Moves m = s.moves;
+        m.age = s.ageInTicks;
+        m.seed = seed;
+        m.calm = !aggressive && amount < 0.05F && !m.swim;
+        moves(m);
+    }
+
+    /** What the small crawler is doing besides walking and biting (filled each frame from the creature). */
+    public static final class Moves {
+        public float age;
+        public float seed;
+        public boolean calm;
+        public float hurt = -1F;       // 0 to 1 through flinching from a hit, or -1
+        public float death = -1F;      // 0 to 1 through dying, or -1
+        public float scream = -1F;     // 0 to 1 through a scream, or -1
+        public float leapCrouch = -1F; // 0 to 1 through coiling to leap, or -1
+        public float leapAir = -1F;    // seconds in the air mid-leap, or -1
+        public float leapLand = -1F;   // 0 to 1 through taking the landing, or -1
+        public boolean swim;
+        public boolean falling;
+    }
+
+    private static float ease(float t) {
+        t = Mth.clamp(t, 0F, 1F);
+        return t * t * (3F - 2F * t);
+    }
+
+    /** Rises over {@code in}, holds, falls over {@code out} (t from 0 to 1). */
+    private static float hump(float t, float in, float out) {
+        return Math.min(ease(t / in), ease((1F - t) / out));
+    }
+
+    /** Light movements on top of the walk: sniffing, a head tilt, flinching, screaming, leaping, swimming, falling, dying. */
+    public void moves(Moves m) {
+        float age = m.age;
+        if (m.calm) {
+            // Now and then it puts its head down and sniffs along the ground, short quick breaths...
+            float sniffAt = ((age + m.seed * 1.7F) % 300F) / 70F;
+            if (sniffAt < 1F) {
+                float w = hump(sniffAt, 0.2F, 0.25F);
+                neck.xRot += 0.35F * w;
+                head.xRot += 0.25F * w + 0.05F * Mth.sin(age * 1.1F) * w;
+                head.yRot += 0.25F * Mth.sin(age * 0.09F) * w;
+                jaw.xRot -= 0.3F * w;
+            }
+            // ...or tips its head right over to one side, holds it too long, and brings it back.
+            float tiltAt = ((age + m.seed * 2.9F) % 260F) / 55F;
+            if (tiltAt < 1F) {
+                head.zRot += 0.55F * hump(tiltAt, 0.25F, 0.2F) * ((int) (m.seed) % 2 == 0 ? 1F : -1F);
+            }
+        }
+        if (m.scream >= 0F) {
+            // It rears its head back, the jaw wide, the long arms flung out.
+            float k = hump(m.scream, 0.1F, 0.25F);
+            neck.xRot -= 0.9F * k;
+            head.xRot -= 0.5F * k;
+            jaw.xRot = Mth.lerp(k, jaw.xRot, 1.4F + 0.05F * Mth.sin(age * 3F));
+            body.xRot -= 0.15F * k;
+            rightArm.zRot += 0.35F * k;
+            leftArm.zRot -= 0.35F * k;
+            rightForearm.xRot -= 0.3F * k;
+            leftForearm.xRot -= 0.3F * k;
+        }
+        if (m.hurt >= 0F) {
+            // A flinch: it recoils, head jerking back, jaw snapping open, arms out.
+            float k = hump(m.hurt, 0.12F, 0.6F);
+            body.xRot -= 0.2F * k;
+            neck.xRot -= 0.45F * k;
+            head.xRot -= 0.3F * k;
+            head.zRot -= 0.3F * k;
+            jaw.xRot = Mth.lerp(k, jaw.xRot, 1.1F);
+            rightArm.zRot += 0.3F * k;
+            leftArm.zRot -= 0.3F * k;
+        }
+        if (m.leapCrouch >= 0F) {
+            // Coiling to leap: folding down low over its claws, head down and forward, eyes on the spot.
+            float k = ease(m.leapCrouch / 0.6F);
+            sink(2.2F * k);
+            neck.xRot += 0.2F * k;
+            head.xRot -= 0.15F * k;
+            rightForearm.xRot += 0.45F * k;
+            leftForearm.xRot += 0.45F * k;
+            rightLeg.xRot -= 0.25F * k;
+            leftLeg.xRot -= 0.25F * k;
+            rightShin.xRot += 0.35F * k;
+            leftShin.xRot += 0.35F * k;
+        }
+        if (m.leapAir >= 0F) {
+            // In the air: stretched out long, arms reaching forward, legs trailing, then the legs tuck for the landing.
+            float k = ease(m.leapAir / 0.12F);
+            float tuck = ease((m.leapAir - 0.35F) / 0.3F);
+            rightArm.xRot -= 0.8F * k;
+            leftArm.xRot -= 0.8F * k;
+            rightForearm.xRot += 0.1F * k;
+            leftForearm.xRot += 0.1F * k;
+            rightLeg.xRot += (1.1F - 0.9F * tuck) * k;
+            leftLeg.xRot += (1.1F - 0.9F * tuck) * k;
+            rightShin.xRot -= (1.2F - 0.8F * tuck) * k;
+            leftShin.xRot -= (1.2F - 0.8F * tuck) * k;
+            neck.xRot -= 0.25F * k;
+            jaw.xRot = Mth.lerp(k, jaw.xRot, 1.0F);
+        }
+        if (m.leapLand >= 0F) {
+            // The landing: it takes it on its arms, sinks, and comes back up.
+            float k = 1F - ease(m.leapLand);
+            sink(2.5F * k * ease(m.leapLand / 0.15F));
+            rightForearm.xRot += 0.5F * k;
+            leftForearm.xRot += 0.5F * k;
+            neck.xRot += 0.2F * k;
+        }
+        if (m.swim) {
+            // Swimming: the long arms paddling in turn, the legs kicking, head held up out of the water.
+            float p = age * 0.35F;
+            rightArm.xRot += 0.9F * Mth.sin(p);
+            leftArm.xRot += 0.9F * Mth.sin(p + Mth.PI);
+            rightForearm.xRot += 0.4F * Math.max(0F, Mth.cos(p));
+            leftForearm.xRot += 0.4F * Math.max(0F, Mth.cos(p + Mth.PI));
+            rightLeg.xRot += 0.5F * Mth.sin(p * 1.4F + 1F);
+            leftLeg.xRot += 0.5F * Mth.sin(p * 1.4F + 1F + Mth.PI);
+            body.zRot += 0.08F * Mth.sin(p);
+            neck.xRot -= 0.35F;
+            jaw.xRot = 0.35F;
+        }
+        if (m.falling) {
+            // Falling: clawing at the air, legs kicking, jaw wide, looking down for the ground.
+            rightArm.xRot += 0.8F * Mth.sin(age * 0.9F);
+            leftArm.xRot += 0.8F * Mth.sin(age * 0.9F + 2F);
+            rightArm.zRot += 0.45F;
+            leftArm.zRot -= 0.45F;
+            rightLeg.xRot += 0.5F * Mth.sin(age * 1.1F + 1F);
+            leftLeg.xRot += 0.5F * Mth.sin(age * 1.1F + 3F);
+            neck.xRot += 0.3F;
+            jaw.xRot = 1.15F;
+        }
+        if (m.death >= 0F) {
+            // Dying (the renderer tips it onto its side): the limbs curl in, the jaw falls open, a last twitch.
+            float k = ease(m.death);
+            float twitch = Mth.sin(age * 2.2F) * 0.12F * (1F - k);
+            rightArm.xRot += 0.6F * k + twitch;
+            leftArm.xRot += 0.6F * k - twitch;
+            rightForearm.xRot += 1.0F * k;
+            leftForearm.xRot += 1.0F * k;
+            rightShin.xRot += 0.5F * k;
+            leftShin.xRot += 0.5F * k;
+            jaw.xRot = Mth.lerp(k, jaw.xRot, 1.25F);
+            head.zRot += 0.4F * k;
+        }
+    }
+
+    /** Lowers the whole body (the parts all hang from the root) by {@code d} pixels. */
+    private void sink(float d) {
+        body.y += d;
+        neck.y += d;
+        rightArm.y += d;
+        leftArm.y += d;
+        rightLeg.y += d;
+        leftLeg.y += d;
     }
 }

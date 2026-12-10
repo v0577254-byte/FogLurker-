@@ -76,6 +76,8 @@ It moves with **GeckoLib animations**: idle, a slow stalk (one paw held in the a
 
 **More of it moves (2.9.0).** It swims long and low, its body and tail undulating like an eel's, raking through the water with its long arms; it comes down walls head first, like a lizard down a tree; and standing at its full height it lifts its head and stares down into your eyes instead of letting it hang.
 
+**The small crawler moves more too (2.9.0).** The pale crawler now sniffs along the ground and tips its head over when it is calm, flinches when you hit it, rears its head back to scream, coils, stretches out and lands like the big one when it leaps, paddles with its long arms in water, claws at the air when it falls, and curls up as it dies. (Fixed: one you had never kicked could look as if it was tumbling over and over.)
+
 **It mauls, flees, falls and crawls along ceilings, animated (2.8.0).** Pinning you down it tears at you over and over with its head and both arms; it scuttles away low and fast when it flees; it turns on the spot by stepping its feet round instead of sliding; it flails when it falls from high up; it crawls along a ceiling upside down, tail hanging; and when it lets go of a branch it drops, twists and lands on all fours.
 
 GeckoLib comes packed inside the mod's jar, so there is nothing extra to install; if you already have GeckoLib, the game uses the newer of the two. **If GeckoLib is missing or cannot be used** (or a resource pack removes its files), the creature is drawn with the built-in models from before, moving as before, and the log says so once. The old crawler's GeckoLib body is its old shape.

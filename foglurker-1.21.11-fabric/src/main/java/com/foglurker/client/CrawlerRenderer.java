@@ -62,6 +62,15 @@ public class CrawlerRenderer extends LivingEntityRenderer<FogLurkerEntity, Crawl
         state.cling = lurker.clingAngle(partialTick);
         state.form = lurker.getForm();
         state.tumble = lurker.tumbleAngle(partialTick);
+        CrawlerModel.Moves m = state.moves;
+        m.hurt = lurker.hurtTime > 0 && lurker.deathTime <= 0 ? 1F - (lurker.hurtTime - partialTick) / 10F : -1F;
+        m.death = lurker.deathTime > 0 ? Math.min(1F, (lurker.deathTime + partialTick) / 20F) : -1F;
+        m.scream = lurker.screamProgress(partialTick);
+        m.leapCrouch = lurker.leapCrouchProgress(partialTick);
+        m.leapAir = lurker.leapAirSeconds(partialTick);
+        m.leapLand = lurker.leapLandProgress(partialTick);
+        m.swim = lurker.isInWater() && state.cling < 5F;
+        m.falling = !lurker.onGround() && lurker.getY() - lurker.yo < -0.3 && m.leapAir < 0F && state.cling < 5F && !m.swim;
     }
 
     @Override

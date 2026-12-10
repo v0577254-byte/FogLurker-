@@ -35,6 +35,8 @@ public class CrawlerRenderState extends LivingEntityRenderState {
     public boolean geo;
     public final BigLurkerRig.In rigIn = new BigLurkerRig.In();
     public Object rigState;
+    /** The small crawler's flinch, scream, leap, swim, fall and death (see CrawlerModel.Moves). */
+    public final CrawlerModel.Moves moves = new CrawlerModel.Moves();
     /** How much the big one is stretched as it rises. */
     public float stretch = 1F;
 }
