@@ -39,6 +39,9 @@ public final class ModEvents {
         // Everything the mod keeps in memory for a running world is cleared in one place (each class registers its own).
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> com.foglurker.world.ServerStateReset.resetAll());
         // A puppet pillager killed: no body, no loot, no experience. It just comes apart.
+        // Knocked off your tower by it: the blow hurt, the fall does not.
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
+                !(source.is(net.minecraft.tags.DamageTypeTags.IS_FALL) && com.foglurker.world.KnockedOff.spareFall(entity)));
         net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DEATH.register(
                 (entity, source, amount) -> com.foglurker.brain.Puppets.allowDeath(entity));
         ServerTickEvents.END_SERVER_TICK.register(server -> {

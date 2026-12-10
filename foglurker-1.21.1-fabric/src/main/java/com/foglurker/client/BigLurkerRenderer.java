@@ -73,6 +73,9 @@ public class BigLurkerRenderer extends LivingEntityRenderer<FogLurkerEntity, Big
             entity.deathTime = deathTime;
         }
         float cling = entity.clingAngle(partialTick);
+        if (cling <= 90F && this.model.climbsUpright()) {
+            cling = 0F; // (its upright climb, hand over hand, is in the animation itself)
+        }
         if (cling > 0.01F) {
             float pivot = entity.getBbHeight() * 0.5F;
             pose.translate(0, pivot, 0);

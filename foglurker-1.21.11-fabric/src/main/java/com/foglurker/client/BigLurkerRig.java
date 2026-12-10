@@ -20,7 +20,8 @@ import java.util.List;
  * tools/geckolib/big_lurker_anims.py): idle, stalk, walk, sprint, crouch, alert, bite, hurt, death, swipe, and for its
  * risen shapes stand_idle, stand_walk, kick, hang and lie; and over those: look_up, head_tilt and sniff (only the neck and
  * head), tail_drag, tail_wag and tail_whip (only the tail), the whole-body dig, scream, stand_up and crawl_under, and its
- * leap: jump_start, jump_air and jump_land (when the file has them; until then the crouch and a sprint stride). Every frame this blends them by what the creature is doing
+ * leap: jump_start, jump_air and jump_land, its climb up a wall upright (climb_up) and its high swipe (swipe_up), when
+ * the file has them (until then the crouch, a sprint stride, the climb on all fours and the kick). Every frame this blends them by what the creature is doing
  * and how fast it really moves, and adds what keyframes cannot know: where it is looking, how it leans into a turn, and
  * the small wrong movements (a head that twitches, a jaw that shifts, fingers that tremble, a dead stillness and then a
  * sudden start).
@@ -133,6 +134,9 @@ public final class BigLurkerRig {
         public float leapCrouch = -1F; // 0 to 1 through crouching to leap, or -1
         public float leapAir = -1F;    // seconds in the air mid-leap, or -1
         public float leapLand = -1F;   // 0 to 1 through taking a leap's landing, or -1
+        public float knock = -1F;      // 0 to 1 through its high swipe (knocking you off your tower), or -1
+        public double y;
+        public float cling;            // turned onto a wall (90) or a ceiling (180), degrees
         public float danceTime;
         public boolean aggressive;
         public boolean hanging;
@@ -175,6 +179,8 @@ public final class BigLurkerRig {
         float tilt;           // the head tilt's weight, eased
         float tiltAt;         // how far through the head tilt
         float sniff;          // sniffing the ground, eased
+        double lastY;
+        float climbPhase;     // the upright climb's cycle
     }
 
     public final ModelPart root;
@@ -271,6 +277,7 @@ public final class BigLurkerRig {
             sm.lastX = in.x;
             sm.lastZ = in.z;
             sm.lastYaw = in.bodyYaw;
+            sm.lastY = in.y;
             sm.lookYaw = in.headYaw;
             sm.lookPitch = in.headPitch;
             sm.hang = in.hanging ? 1F : 0F;
@@ -454,6 +461,24 @@ public final class BigLurkerRig {
                 sm.whip = -1F;
             }
         }
+        if (in.knock >= 0F) {
+            float w = Math.min(1F, Math.min(in.knock / 0.1F, (1F - in.knock) / 0.2F));
+            String swing = stand > 0.5F ? (hasAnim("swipe_up") ? "swipe_up" : "kick") : "swipe";
+            over(swing, in.knock * length(swing), w);
+        }
+        // Climbing a wall upright, hand over hand (when the file has it: the renderer then keeps it upright).
+        double dy = in.y - sm.lastY;
+        sm.lastY = in.y;
+        GeoAnimations.Anim climb = lib.get("climb_up");
+        if (climb != null && in.cling > 1F && in.cling <= 95F) {
+            if (Math.abs(dy) < 3.0 && sm.freeze <= 0F) {
+                sm.climbPhase = (sm.climbPhase + (float) (dy * 16.0 / scale) / Math.max(1F, climb.cycleDistance)) % 1F;
+                if (sm.climbPhase < 0F) {
+                    sm.climbPhase += 1F;
+                }
+            }
+            over("climb_up", sm.climbPhase * climb.length, smoothstep(Math.min(in.cling, 90F) / 60F));
+        }
         float deathW = 0F;
         if (in.death >= 0F) {
             deathW = Math.min(1F, in.death / 0.06F);
@@ -592,6 +617,11 @@ public final class BigLurkerRig {
                 over("crouch", seconds, (1F - in.leapLand) * w);
             }
         }
+    }
+
+    /** Whether the animation file has this animation (an older resource pack's may not). */
+    public boolean hasAnim(String name) {
+        return lib != null && lib.get(name) != null;
     }
 
     /** An animation's length in seconds (0 when the file has no such animation: an older resource pack's). */

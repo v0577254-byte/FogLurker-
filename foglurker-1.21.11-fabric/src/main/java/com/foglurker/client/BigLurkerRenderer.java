@@ -113,6 +113,9 @@ public class BigLurkerRenderer extends LivingEntityRenderer<FogLurkerEntity, Cra
             in.leapCrouch = lurker.leapCrouchProgress(partialTick);
             in.leapAir = lurker.leapAirSeconds(partialTick);
             in.leapLand = lurker.leapLandProgress(partialTick);
+            in.knock = lurker.knockProgress(partialTick);
+            in.y = net.minecraft.util.Mth.lerp(partialTick, lurker.yo, lurker.getY());
+            in.cling = state.cling;
             in.dancing = state.dancing;
             in.danceTime = state.danceTime;
             in.aggressive = state.aggressive;
@@ -145,15 +148,19 @@ public class BigLurkerRenderer extends LivingEntityRenderer<FogLurkerEntity, Cra
     @Override
     protected void setupRotations(CrawlerRenderState state, PoseStack pose, float bodyRot, float scale) {
         super.setupRotations(state, pose, bodyRot, scale);
-        if (state.cling > 0.01F) {
+        float cling = state.cling;
+        if (cling <= 90F && state.geo && rig.hasAnim("climb_up")) {
+            cling = 0F; // (its upright climb, hand over hand, is in the animation itself)
+        }
+        if (cling > 0.01F) {
             float pivot = state.boundingBoxHeight * 0.5F / scale;
             pose.translate(0, pivot, 0);
             // Up a wall it tips back 90 degrees; past that it rolls over onto the ceiling (or under a branch) face first,
             // so upside down it still looks and walks forward.
-            if (state.cling <= 90F) {
-                pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(state.cling));
+            if (cling <= 90F) {
+                pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(cling));
             } else {
-                float k = (state.cling - 90F) / 90F;
+                float k = (cling - 90F) / 90F;
                 pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(90F * (1F - k))); // (the roll comes after the tip back,
                 pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(180F * k));      //  so the head stays in line mid-roll)
             }

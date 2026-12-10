@@ -7,6 +7,11 @@ opt-in voice snippets. Every command and config option works the same; see the m
 
 ## New in 2.7.0 (same as Forge 2.7.0)
 
+- **Breaking your tower out from under you does not save you.** A gap of up to 3 blocks under the part you stand on:
+  it leaps the gap and climbs on up toward you. A bigger gap: it backs off and knocks you off (the big one rises to
+  its full height and swipes, reaching about 11 blocks up; otherwise it leaps up at you, about 7 blocks). The blow does
+  1 / 2 / 3.5 / 4.5 / 6 hearts from Very Easy to Deathwish (armour does not soften it) and the fall does no damage; on
+  Deathwish it then pins you and mauls you for 10 seconds (no running or jumping, a 1-heart bite every 2 s).
 - **It leaps.** In its true form it can leap about five blocks up onto the ledge, pillar or roof you are on (within
   about seven blocks, when it can see you), crouching low for a moment first as a warning, and now and then it
   pounces across open ground in one high arc. It needs room for the whole arc, leaps at most every 8 seconds and

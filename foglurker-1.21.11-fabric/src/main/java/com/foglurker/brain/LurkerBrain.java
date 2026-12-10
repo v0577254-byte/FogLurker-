@@ -1385,7 +1385,7 @@ public final class LurkerBrain {
             }
         } else {
             targetWaterTicks = 0;
-            if (!mob.isLeaping() && !leap(t)) {
+            if (!towerKnock.tick(t) && !mob.isLeaping() && !leap(t)) {
                 chase(t, chase);
                 dig(t);
             }
@@ -1415,7 +1415,7 @@ public final class LurkerBrain {
         // Claws still reach you from the shore if you only waded in.
         double reach = mob.isBig() ? 2.7 : 2.3; // (the big one's jaw is longer)
         double reachSqr = reach * reach;
-        if (!warded && !windingUp && mob.distanceToSqr(t) <= reachSqr && attackCooldown == 0 && mob.canAttackNow() && mob.hasLineOfSight(t)
+        if (!warded && !windingUp && !towerKnock.isMauling() && mob.distanceToSqr(t) <= reachSqr && attackCooldown == 0 && mob.canAttackNow() && mob.hasLineOfSight(t)
                 && !Wards.isWarded(t)) { // (checked fresh: it never bites anyone who has just stepped into a ward)
             // Raised and facing it. (Vanilla checks the shield before damage immunity, so a raised, facing shield
             // is what stopped the bite.)
@@ -1736,6 +1736,8 @@ public final class LurkerBrain {
 
     /** The big one outside the lookout tower: it stares in, stands up when it is seen, and leaves. */
     final LurkerTowerScene tower = new LurkerTowerScene(this);
+    /** You broke your tower out from under you: it leaps the gap, or knocks you off. */
+    final LurkerTowerKnock towerKnock = new LurkerTowerKnock(this);
 
 
     public boolean isStompingAway() {

@@ -35,6 +35,11 @@ public class BigLurkerBody extends EntityModel<FogLurkerEntity> {
         return usingGeo() ? rig.stretch(stand) : 1F + stand * 2.0F;
     }
 
+    /** Its upright climb is in the animation file: on a wall the renderer keeps it upright instead of tipping it back. */
+    public boolean climbsUpright() {
+        return usingGeo() && rig.hasAnim("climb_up");
+    }
+
     /** Far away its fingers and toes are left out. */
     public void setDetail(boolean detail) {
         this.detail = detail;
@@ -74,6 +79,9 @@ public class BigLurkerBody extends EntityModel<FogLurkerEntity> {
         in.leapCrouch = e.leapCrouchProgress(partial);
         in.leapAir = e.leapAirSeconds(partial);
         in.leapLand = e.leapLandProgress(partial);
+        in.knock = e.knockProgress(partial);
+        in.y = Mth.lerp(partial, e.yo, e.getY());
+        in.cling = e.clingAngle(partial);
         in.dancing = e.isDancing();
         in.danceTime = in.dancing ? e.danceTime(partial) : 0F;
         in.aggressive = e.isAggressive();

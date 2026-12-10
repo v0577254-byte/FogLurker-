@@ -24,6 +24,14 @@ public final class PlayerEvents {
         MixinHealth.logAtStart(); // (an optional mixin another mod kept out: said once, plainly)
     }
 
+    /** Knocked off your tower by it: the blow hurt, the fall does not. */
+    @SubscribeEvent
+    public static void onAttacked(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
+        if (event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_FALL) && KnockedOff.spareFall(event.getEntity())) {
+            event.setCanceled(true);
+        }
+    }
+
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         com.foglurker.voice.VoiceConsent.touch(event.getEntity().getUUID(), System.currentTimeMillis());

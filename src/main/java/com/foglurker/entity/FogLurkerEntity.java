@@ -86,6 +86,9 @@ public class FogLurkerEntity extends PathfinderMob {
     public static final byte EVENT_SCREAM = 115;
     public static final byte EVENT_LEAP = 116;
     public static final byte EVENT_LAND = 117;
+    public static final byte EVENT_KNOCK = 118;
+    /** How long its high swipe takes (the one that knocks you off your tower). */
+    public static final int KNOCK_TICKS = 14;
     /** How long it crouches before it springs (it never leaps without warning), and how long it takes a landing. */
     public static final int LEAP_WINDUP = 8;
     public static final int LAND_TICKS = 10;
@@ -417,6 +420,7 @@ public class FogLurkerEntity extends PathfinderMob {
     private int clientScreamStart = -1000;
     private int clientLeapStart = -1000;
     private int clientLandStart = -1000;
+    private int clientKnockStart = -1000;
 
     @Override
     public void handleEntityEvent(byte id) {
@@ -428,6 +432,8 @@ public class FogLurkerEntity extends PathfinderMob {
             clientLeapStart = this.tickCount;
         } else if (id == EVENT_LAND) {
             clientLandStart = this.tickCount;
+        } else if (id == EVENT_KNOCK) {
+            clientKnockStart = this.tickCount;
         } else if (id == EVENT_TUMBLE) {
             clientTumbleStart = this.tickCount;
             clientTumbleLand = -1;
@@ -458,13 +464,20 @@ public class FogLurkerEntity extends PathfinderMob {
     private int leapWindup;
     private int leapAir;
     private boolean leaping;
+    /** This leap goes at a wall (a pillar) to grab it and climb on, not to land on the ground. */
+    private boolean leapGrab;
     @Nullable
     private Vec3 leapTo;
 
     /** In its true form, on the ground, doing nothing else: it could leap now. */
     public boolean canLeap() {
-        return getDisguise() == Disguise.CRAWLER && !isLeaping() && this.onGround() && !this.isInWater() && !this.isPassenger()
+        return getDisguise() == Disguise.CRAWLER && !isLeaping() && standsOnSomething() && !this.isInWater() && !this.isPassenger()
                 && !isStanding() && !isUpright() && !isHanging() && !isLying() && !isFlopped() && !isDancing() && !isTransforming();
+    }
+
+    /** On the ground (asked of the blocks too: a mob without AI never updates its on-ground flag). */
+    private boolean standsOnSomething() {
+        return this.onGround() || !this.level().noCollision(this, this.getBoundingBox().move(0, -0.05, 0));
     }
 
     /** Crouching to spring, or in the air. */
@@ -478,9 +491,39 @@ public class FogLurkerEntity extends PathfinderMob {
      * False, and nothing happens, when it cannot leap now or something is in the way of the arc.
      */
     public boolean leapAt(Vec3 to) {
+        return leapAt(to, false);
+    }
+
+    /**
+     * Server: as {@link #leapAt(Vec3)}, or with {@code grab} at the side of a pillar: it springs up beside it, onto it,
+     * and climbs on from there (the gap you broke out of your tower is no use: it leaps it).
+     */
+    public boolean leapAt(Vec3 to, boolean grab) {
         if (!canLeap()) {
             return false;
         }
+        if (grab) {
+            double up = to.y - this.getY();
+            Vec3 side = new Vec3(to.x - this.getX(), 0, to.z - this.getZ());
+            if (up < 0.5 || up > LEAP_HEIGHT || side.length() > 4) {
+                return false;
+            }
+            net.minecraft.world.phys.AABB start = this.getBoundingBox();
+            // Room to hop up off where it stands, and room in the air where it reaches the pillar.
+            if (!this.level().noCollision(this, start.expandTowards(0, 1.0, 0))
+                    || !this.level().noCollision(this, start.move(side.x, up, side.z).deflate(0.1))) {
+                return false;
+            }
+            leapGrab = true;
+            leapTo = to;
+            leapWindup = LEAP_WINDUP;
+            this.getNavigation().stop();
+            this.setDeltaMovement(Vec3.ZERO);
+            this.level().broadcastEntityEvent(this, EVENT_LEAP);
+            this.playSound(ModSounds.BONE_CRACK.get(), 1.2F, 0.7F);
+            return true;
+        }
+        leapGrab = false;
         double rise = to.y - this.getY();
         Vec3 flat = new Vec3(to.x - this.getX(), 0, to.z - this.getZ());
         if (rise > LEAP_HEIGHT - 0.5 || rise < -6 || flat.length() > 12) {
@@ -534,8 +577,10 @@ public class FogLurkerEntity extends PathfinderMob {
             this.move(net.minecraft.world.entity.MoverType.SELF, v);
             this.setDeltaMovement(v.x * 0.91, (v.y - 0.08) * 0.98, v.z * 0.91);
         }
-        if ((this.onGround() && leapAir > 2) || this.isInWater() || leapAir > 100 || !this.isAlive()) {
+        boolean grabbed = leapGrab && leapAir > 1 && this.horizontalCollision;
+        if (grabbed || (this.onGround() && leapAir > 2) || this.isInWater() || leapAir > 100 || !this.isAlive()) {
             leaping = false;
+            leapGrab = false;
             this.level().broadcastEntityEvent(this, EVENT_LAND);
             this.playSound(ModSounds.STEP_SPRINT.get(), 2.0F, 0.6F);
             this.playSound(ModSounds.BONE_CRACK.get(), 1.0F, 0.9F);
@@ -546,7 +591,7 @@ public class FogLurkerEntity extends PathfinderMob {
     private void spring(Vec3 to) {
         double rise = to.y - this.getY();
         Vec3 flat = new Vec3(to.x - this.getX(), 0, to.z - this.getZ());
-        double apex = Math.max(rise + 1.2, Math.min(LEAP_HEIGHT, 2.5 + flat.length() * 0.3));
+        double apex = leapGrab ? rise + 1.0 : Math.max(rise + 1.2, Math.min(LEAP_HEIGHT, 2.5 + flat.length() * 0.3));
         // The speed up that reaches the top of the arc, and the ticks until it is back down at the spot's height
         // (a mob in the air: each tick it moves, loses 0.08 of its speed up and 2% of it, and 9% of its speed across).
         double lo = 0.3;
@@ -581,7 +626,9 @@ public class FogLurkerEntity extends PathfinderMob {
         double dz = to.z - this.getZ();
         double left = Math.sqrt(dx * dx + dz * dz);
         double speed;
-        if (v.y > 0 && this.getY() < to.y + 0.6) {
+        if (leapGrab) {
+            speed = Math.min(left, 0.45); // (straight over to the pillar: it climbs from there)
+        } else if (v.y > 0 && this.getY() < to.y + 0.6) {
             speed = Math.min(left, 0.12);
         } else {
             int ticks = 0;
@@ -609,6 +656,18 @@ public class FogLurkerEntity extends PathfinderMob {
             vy = (vy - 0.08) * 0.98;
         }
         return y;
+    }
+
+    /** Server: its high swipe (everyone close by sees it). */
+    public void startKnock() {
+        this.swing(InteractionHand.MAIN_HAND);
+        this.level().broadcastEntityEvent(this, EVENT_KNOCK);
+    }
+
+    /** Client: 0 to 1 through its high swipe, or -1. */
+    public float knockProgress(float partialTick) {
+        float t = (this.tickCount - clientKnockStart + partialTick) / KNOCK_TICKS;
+        return t >= 0F && t < 1F ? t : -1F;
     }
 
     /** Client: 0 to 1 through its crouch before a leap, or -1. */

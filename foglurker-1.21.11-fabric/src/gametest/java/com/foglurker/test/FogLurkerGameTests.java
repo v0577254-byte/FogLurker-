@@ -5016,4 +5016,55 @@ public final class FogLurkerGameTests {
             }));
         });
     }
+
+    @GameTest(environment = "foglurker:towerknock", maxTicks = 40)
+    public void offATowerItLeapsASmallGapAndKnocksYouDownFromABigOne(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 8);
+            ServerLevel level = h.getLevel();
+            var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+            java.util.function.BiConsumer<Integer, int[]> column = (x, ys) -> {
+                for (int y : ys) {
+                    level.setBlock(h.absolutePos(new net.minecraft.core.BlockPos(x, y, 2)), stone, 2);
+                }
+            };
+            // A whole tower; one with a 3-block gap broken out of it (you kept towering above it); one with a
+            // 5-block gap; and a block on its own, 8 up.
+            column.accept(1, new int[] {0, 1, 2, 3, 4, 5});
+            column.accept(3, new int[] {0, 1, 5, 6, 7});
+            column.accept(5, new int[] {0, 6, 7});
+            column.accept(7, new int[] {8});
+            java.util.function.Function<int[], com.foglurker.brain.LurkerTowerKnock.Perch> on =
+                    xy -> com.foglurker.brain.LurkerTowerKnock.perch(level, h.absolutePos(new net.minecraft.core.BlockPos(xy[0], xy[1], 2)));
+            var whole = on.apply(new int[] {1, 5});
+            var small = on.apply(new int[] {3, 7});
+            var big = on.apply(new int[] {5, 7});
+            var alone = on.apply(new int[] {7, 8});
+            check(whole.kind() == com.foglurker.brain.LurkerTowerKnock.Kind.NONE, "a whole tower: it climbs it, " + whole);
+            check(small.kind() == com.foglurker.brain.LurkerTowerKnock.Kind.GAP && small.gap() == 3
+                    && small.upperBottom() == h.absolutePos(new net.minecraft.core.BlockPos(3, 5, 2)).getY(),
+                    "a 3-block gap under the part you stand on: it leaps it, " + small);
+            check(big.kind() == com.foglurker.brain.LurkerTowerKnock.Kind.CUT_OFF && big.gap() == 5, "a 5-block gap: it knocks you down, " + big);
+            check(alone.kind() == com.foglurker.brain.LurkerTowerKnock.Kind.CUT_OFF, "a block on its own: it knocks you down, " + alone);
+            float[] want = {1F, 2F, 3.5F, 4.5F, 6F};
+            LurkerDifficulty[] modes = {LurkerDifficulty.VERY_EASY, LurkerDifficulty.EASY, LurkerDifficulty.MEDIUM,
+                    LurkerDifficulty.HARD, LurkerDifficulty.DEATHWISH};
+            for (int i = 0; i < modes.length; i++) {
+                check(com.foglurker.brain.LurkerTowerKnock.knockHearts(modes[i]) == want[i],
+                        modes[i] + ": the blow should be " + want[i] + " hearts");
+            }
+            // Knocked off: that fall does not hurt; the next one does.
+            ServerPlayer p = player(h, 10.5, 10.5);
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.setHealth(20F);
+            com.foglurker.world.KnockedOff.mark(p, 200);
+            p.invulnerableTime = 0;
+            p.hurtServer(level, level.damageSources().fall(), 8F);
+            check(p.getHealth() == 20F, "the fall after it knocks you off should not hurt, health " + p.getHealth());
+            p.invulnerableTime = 0;
+            p.hurtServer(level, level.damageSources().fall(), 4F);
+            check(p.getHealth() == 16F, "a later fall should hurt as usual, health " + p.getHealth());
+            h.succeed();
+        });
+    }
 }
