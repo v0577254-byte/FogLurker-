@@ -4930,7 +4930,7 @@ public final class FogLurkerGameTests implements FabricGameTest {
             // The head and tail animations are played on top of everything else, so each may only move its own bones;
             // the digging and the scream last exactly as long as the creature digs and screams.
             com.google.gson.JsonObject anims;
-            try (var in = FogLurkerGameTests.class.getResourceAsStream("/assets/foglurker/animations/big_lurker.animation.json")) {
+            try (var in = FogLurkerGameTests.class.getResourceAsStream("/assets/foglurker/rig/big_lurker.animation.json")) {
                 check(in != null, "the big one's animation file should be in the mod");
                 anims = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8))
                         .getAsJsonObject().getAsJsonObject("animations");

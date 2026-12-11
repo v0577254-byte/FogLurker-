@@ -1,4 +1,4 @@
-# Fog Lurker for Minecraft 1.21.1 (Fabric) — 2.9.1
+# Fog Lurker for Minecraft 1.21.1 (Fabric) — 2.9.2
 
 The whole Fog Lurker mod (the same one as the Forge 1.20.1 version in the folder above, public line), ported to
 **Fabric** and **Minecraft 1.21.1**: the creature and its disguises, the fog and mist, hauntings, sleep paralysis,
@@ -7,6 +7,13 @@ opt-in voice snippets. Every command and config option works the same; see the m
 
 The same mod as the 1.21.11 Fabric beta (`../foglurker-1.21.11-fabric`), for Minecraft 1.21.1, where many
 modpacks are. Use the jar that matches your Minecraft version.
+
+## New in 2.9.2 (same as Forge 2.9.2)
+
+- **Faster structure placement:** the flat, dry ground check stops early and never reads the same spot twice;
+  structures land in exactly the same places.
+- **Faster start-up, no first-sight stutter:** the animation file is out of GeckoLib's folders (GeckoLib no longer
+  reads it for nothing at every start), and the mod reads it in the background while the game loads.
 
 ## New in 2.9.1 (same as Forge 2.9.1)
 
@@ -87,7 +94,7 @@ modpacks are. Use the jar that matches your Minecraft version.
   bone cracks with its twitches and head snaps, a hiss when it notices you, the creak of rising, the thud of falling dead
   and the creaking branch it hangs from. Every scare now has sounds of the mod's own as well.
 - **GeckoLib 4.9.6 is packed inside the jar**: nothing extra to install. If GeckoLib is missing or cannot be used, the
-  creature is drawn with the built-in models from before. This version reads its files from `assets/foglurker/geo/` and `animations/`.
+  creature is drawn with the built-in models from before. This version reads its models from `assets/foglurker/geo/`; the big one's animations are in `assets/foglurker/rig/`, out of GeckoLib's folders (the mod plays them itself, so GeckoLib need not read them at every start).
 - See the main README ("What it really looks like", "Editing the model in Blender", "Known limits").
 
 ## New in 2.4.4 (same as Forge 2.4.4)
@@ -334,7 +341,7 @@ modpacks are. Use the jar that matches your Minecraft version.
 ## Installing
 
 1. Install **Fabric Loader 0.20.1 or newer** for Minecraft **1.21.1** (in Prism Launcher: a 1.21.1 instance with Fabric).
-2. Put **Fabric API** (0.116 or newer for 1.21.1) and `FogLurker-2.9.1-Fabric-1.21.1.jar` in `mods/`, on the server
+2. Put **Fabric API** (0.116 or newer for 1.21.1) and `FogLurker-2.9.2-Fabric-1.21.1.jar` in `mods/`, on the server
    and every client.
 3. Optional, for voices: **Simple Voice Chat** (Fabric, 1.21.1) on the server and every client.
 
@@ -357,7 +364,7 @@ The config files are the same as on Forge: `config/foglurker-common.toml` and `c
 Gradle runs on **Java 25** (Fabric Loom needs it); the mod is built for Java 21.
 
 ```bash
-./gradlew build               # -> build/libs/FogLurker-2.9.1-Fabric-1.21.1.jar
+./gradlew build               # -> build/libs/FogLurker-2.9.2-Fabric-1.21.1.jar
 ./gradlew runGametest         # all 88 in-game tests on a game-test server (build/gametest/junit.xml)
 ./gradlew runClient -Pshowcase   # dev check: makes a world, runs the commands, saves screenshots
 ```

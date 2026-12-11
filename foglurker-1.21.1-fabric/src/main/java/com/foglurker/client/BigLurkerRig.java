@@ -16,7 +16,7 @@ import java.util.List;
 /**
  * The big one's skeleton for its GeckoLib body, and what moves it.
  *
- * <p>The poses are GeckoLib animations (assets/foglurker/animations/big_lurker.animation.json, made by
+ * <p>The poses are GeckoLib animations (assets/foglurker/rig/big_lurker.animation.json, made by
  * tools/geckolib/big_lurker_anims.py): idle, stalk, walk, sprint, crouch, alert, bite, hurt, death, swipe, and for its
  * risen shapes stand_idle, stand_walk, kick, hang and lie; and over those: look_up, head_tilt and sniff (only the neck and
  * head), tail_drag, tail_wag and tail_whip (only the tail), the whole-body dig, scream, stand_up and crawl_under, and its
@@ -217,6 +217,14 @@ public final class BigLurkerRig {
     private final float[] layer2 = new float[N * 6];
     private GeoAnimations.Library lib;
     private int libFor = -1;
+    /**
+     * The animation file, read on a worker thread as soon as the renderer is made (at game start and after F3+T), so
+     * the first sight of it never stalls a frame. (It is kept out of GeckoLib's own folders: GeckoLib would read the
+     * whole file at every start for nothing, as only this rig plays it.)
+     */
+    private static final List<net.minecraft.resources.ResourceLocation> ANIM_FILES =
+            List.of(FogLurkerMod.id("rig/big_lurker.animation.json"));
+    private java.util.concurrent.CompletableFuture<GeoAnimations.Library> pending;
     private float stretch = 1.9F;
 
     public BigLurkerRig() {
@@ -224,6 +232,10 @@ public final class BigLurkerRig {
         for (int i = 0; i < N; i++) {
             parts[i] = (PARENT[i] < 0 ? root : parts[PARENT[i]]).getChild(BONES[i]);
             rest[i] = parts[i].getInitialPose();
+        }
+        if (GeckoGeo.INSTALLED) { // (without GeckoLib the built-in model is drawn and never plays the file)
+            pending = java.util.concurrent.CompletableFuture.supplyAsync(() -> GeoAnimations.load(ANIM_FILES, BONES),
+                    net.minecraft.Util.backgroundExecutor());
         }
     }
 
@@ -278,8 +290,17 @@ public final class BigLurkerRig {
     public boolean load(int generation) {
         if (generation != libFor) {
             libFor = generation;
-            lib = GeoAnimations.load(List.of(FogLurkerMod.id("animations/big_lurker.animation.json"),
-                    FogLurkerMod.id("geckolib/animations/big_lurker.animation.json")), BONES);
+            java.util.concurrent.CompletableFuture<GeoAnimations.Library> read = pending;
+            pending = null;
+            GeoAnimations.Library got = null;
+            if (read != null) {
+                try {
+                    got = read.join(); // (long done by now, as a rule)
+                } catch (RuntimeException e) {
+                    got = null;
+                }
+            }
+            lib = got != null ? got : GeoAnimations.load(ANIM_FILES, BONES);
             if (lib != null && lib.standHeight() > 1F) {
                 stretch = 9.5F * 16F / (1.05F * lib.standHeight());
             }

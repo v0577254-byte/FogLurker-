@@ -595,7 +595,7 @@ public final class DebugCommand {
                     com.foglurker.world.FogStructures.FOG_WELLS)) {
                 BlockPos found = level.findNearestMapStructure(tag, player.blockPosition(), 16, false);
                 sb.append(tag.location().getPath().replace('_', ' ')).append(": ")
-                        .append(found == null ? "none within 256 blocks" : Math.round(Math.sqrt(found.distSqr(player.blockPosition())))
+                        .append(found == null ? "none found (searched 16 placement cells out, thousands of blocks)" : Math.round(Math.sqrt(found.distSqr(player.blockPosition())))
                                 + " blocks (" + found.getX() + " " + found.getZ() + ")").append("; ");
             }
             rep.pass(what, sb.toString());
