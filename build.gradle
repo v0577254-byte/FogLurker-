@@ -46,6 +46,16 @@ minecraft {
             property 'forge.enabledGameTestNamespaces', mod_id
             // Dev only: ./gradlew runClient -PfoglurkerShowcase  (needs a world called "FogShowcase")
             // lines up every disguise in front of the camera and saves screenshots.
+            // Dev only: ./gradlew runClient -PfoglurkerLoadTest=NAME  times start-up and a new world NAME, then quits.
+            if (project.hasProperty('foglurkerLoadTest')) {
+                property 'foglurker.loadtest', project.property('foglurkerLoadTest').toString()
+                args '--width', '1280', '--height', '720'
+                mods {
+                    "${mod_id}" {
+                        source sourceSets.gametest
+                    }
+                }
+            }
             if (project.hasProperty('foglurkerShowcase')) {
                 property 'foglurker.showcase', 'true'
                 if (project.hasProperty('foglurkerScene')) {
