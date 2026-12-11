@@ -140,7 +140,10 @@ def main():
                 geo = json.loads(text(geo_dir + model + ".geo.json"))
                 if not geo.get("minecraft:geometry", [{}])[0].get("bones"):
                     problems.append(f"{geo_dir}{model}.geo.json has no bones")
-        anim_dir = base + ("geckolib/animations/" if geo_dir.endswith("geckolib/models/") else "animations/")
+        anim_dir = base + "rig/"  # (kept out of GeckoLib's own folders, which it reads in full at every start)
+        for unused in (base + "animations/big_lurker.animation.json", base + "geckolib/animations/big_lurker.animation.json"):
+            if unused in names:
+                problems.append(f"{unused} would be read by GeckoLib for nothing (it belongs in {anim_dir})")
         if anim_dir + "big_lurker.animation.json" not in names:
             problems.append(f"missing {anim_dir}big_lurker.animation.json")
         else:

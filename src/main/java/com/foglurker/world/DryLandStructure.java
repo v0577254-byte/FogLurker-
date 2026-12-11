@@ -112,6 +112,7 @@ public final class DryLandStructure extends Structure {
         // Stood on the ground as a whole, not by the one spot under its middle: at the middle height of the ground
         // under all of it, somewhere (here, or a little way off) the ground is flat enough and dry.
         java.util.Map<Long, Integer> heights = new java.util.HashMap<>();
+        java.util.Map<Long, Boolean> wet = new java.util.HashMap<>(); // (positions overlap: each column is read once)
         int movedX = 0;
         int movedZ = 0;
         for (int[] nudge : NUDGES) {
@@ -124,12 +125,13 @@ public final class DryLandStructure extends Structure {
                 movedX = nudge[0];
                 movedZ = nudge[1];
             }
-            int[] lowHigh = new int[2];
-            int level = groundLevel(context, list, heights, lowHigh, slopeMargin);
-            if (lowHigh[1] - lowHigh[0] > maxSlope
-                    || !onDryLand(context.chunkGenerator(), context.heightAccessor(), context.randomState(), list)) {
+            // Too steep is decided first, by the corners (where it is steepest, mostly): a spot that fails then costs a
+            // few columns, not the whole grid. The answer is the same, as every corner is a spot of the grid too.
+            if (!flatEnough(context, list, heights, slopeMargin, maxSlope)
+                    || !onDryLand(context.chunkGenerator(), context.heightAccessor(), context.randomState(), list, wet)) {
                 continue;
             }
+            int level = groundLevel(context, list, heights, new int[2], slopeMargin);
             int want = list.get(0).getBoundingBox().minY() + ground.get();
             for (StructurePiece piece : list) {
                 shift(piece, 0, level - want, 0);
@@ -168,6 +170,51 @@ public final class DryLandStructure extends Structure {
         }
     }
 
+    /** The ground height of one column, kept in {@code heights}. */
+    private static int heightAt(GenerationContext context, java.util.Map<Long, Integer> heights, int x, int z) {
+        long key = ((long) x << 32) ^ (z & 0xFFFFFFFFL);
+        Integer h = heights.get(key);
+        if (h == null) {
+            h = context.chunkGenerator().getFirstFreeHeight(x, z, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG,
+                    context.heightAccessor(), context.randomState());
+            heights.put(key, h);
+        }
+        return h;
+    }
+
+    /**
+     * Whether the ground under these pieces and up to {@code margin} round them rises and falls by no more than
+     * {@code maxSlope} (the same spots as {@link #groundLevel}): the corners first, then the rest, stopping as soon as
+     * it is too steep.
+     */
+    private static boolean flatEnough(GenerationContext context, List<StructurePiece> pieces, java.util.Map<Long, Integer> heights,
+                                      int margin, int maxSlope) {
+        int low = Integer.MAX_VALUE;
+        int high = Integer.MIN_VALUE;
+        for (int pass = 0; pass < 2; pass++) {
+            for (StructurePiece piece : pieces) {
+                BoundingBox b = piece.getBoundingBox();
+                int[] xs = across(b.minX() - margin, b.maxX() + margin);
+                int[] zs = across(b.minZ() - margin, b.maxZ() + margin);
+                for (int i = 0; i < xs.length; i++) {
+                    for (int k = 0; k < zs.length; k++) {
+                        boolean corner = (i == 0 || i == xs.length - 1) && (k == 0 || k == zs.length - 1);
+                        if (corner != (pass == 0)) {
+                            continue;
+                        }
+                        int h = heightAt(context, heights, xs[i], zs[k]);
+                        low = Math.min(low, h);
+                        high = Math.max(high, h);
+                        if (high - low > maxSlope) {
+                            return false;
+                        }
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
     /**
      * The middle height of the ground (first air above the terrain, before anything is built) under these pieces;
      * {@code lowHigh} gets the lowest and highest, under them and up to {@code margin} blocks round them. Heights are
@@ -185,9 +232,7 @@ public final class DryLandStructure extends Structure {
                 for (int z : across(b.minZ() - margin, b.maxZ() + margin)) {
                     long key = ((long) x << 32) ^ (z & 0xFFFFFFFFL);
                     if (seen.add(key)) {
-                        int h = heights.computeIfAbsent(key, k -> context.chunkGenerator().getFirstFreeHeight(x, z,
-                                net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, context.heightAccessor(),
-                                context.randomState()));
+                        int h = heightAt(context, heights, x, z);
                         lowHigh[0] = Math.min(lowHigh[0], h);
                         lowHigh[1] = Math.max(lowHigh[1], h);
                         if (x >= b.minX() && x <= b.maxX() && z >= b.minZ() && z <= b.maxZ()) {
@@ -203,15 +248,41 @@ public final class DryLandStructure extends Structure {
 
     /** No water under any of these pieces, or within {@link #MARGIN} blocks of them. */
     public static boolean onDryLand(ChunkGenerator generator, LevelHeightAccessor height, RandomState random, List<StructurePiece> pieces) {
+        return onDryLand(generator, height, random, pieces, new java.util.HashMap<>());
+    }
+
+    /**
+     * As {@link #onDryLand(ChunkGenerator, LevelHeightAccessor, RandomState, List)}, with the columns already looked at
+     * kept in {@code wet}. The corners and middle of each piece are looked at first (a shore runs through those as often
+     * as not), then the rest: the answer is the same, but wet ground is found sooner.
+     */
+    public static boolean onDryLand(ChunkGenerator generator, LevelHeightAccessor height, RandomState random, List<StructurePiece> pieces,
+                                    java.util.Map<Long, Boolean> wet) {
         // Each column is worked out from the terrain noise all the way down, so each spot is looked at only once (the
         // pieces and their margins overlap, and the grid is lined up with the world so they share spots).
-        Set<Long> seen = new HashSet<>();
-        for (StructurePiece piece : pieces) {
-            BoundingBox b = piece.getBoundingBox();
-            for (int x : across(b.minX() - MARGIN, b.maxX() + MARGIN)) {
-                for (int z : across(b.minZ() - MARGIN, b.maxZ() + MARGIN)) {
-                    if (seen.add(((long) x << 32) ^ (z & 0xFFFFFFFFL)) && wetAt(generator, height, random, x, z)) {
-                        return false;
+        for (int pass = 0; pass < 2; pass++) {
+            for (StructurePiece piece : pieces) {
+                BoundingBox b = piece.getBoundingBox();
+                int[] xs = across(b.minX() - MARGIN, b.maxX() + MARGIN);
+                int[] zs = across(b.minZ() - MARGIN, b.maxZ() + MARGIN);
+                for (int i = 0; i < xs.length; i++) {
+                    for (int k = 0; k < zs.length; k++) {
+                        boolean first = (i == 0 || i == xs.length - 1 || i == xs.length / 2)
+                                && (k == 0 || k == zs.length - 1 || k == zs.length / 2);
+                        if (first != (pass == 0)) {
+                            continue;
+                        }
+                        int x = xs[i];
+                        int z = zs[k];
+                        long key = ((long) x << 32) ^ (z & 0xFFFFFFFFL);
+                        Boolean w = wet.get(key);
+                        if (w == null) {
+                            w = wetAt(generator, height, random, x, z);
+                            wet.put(key, w);
+                        }
+                        if (w) {
+                            return false;
+                        }
                     }
                 }
             }
