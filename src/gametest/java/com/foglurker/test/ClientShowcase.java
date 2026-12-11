@@ -2154,33 +2154,33 @@ public final class ClientShowcase {
             });
         }
         int w = shipW;
-        if (t == 20) {
-            eye(server, tx + 22, w + 6, tz - 30, tx + 23, w + 4, tz);
+        if (t == 160) { // (the client needs a while to get the rebuilt chunks)
+            eye(server, tx + 22, w + 6, tz - 25, tx + 23, w + 4, tz);
         }
-        if (t == 70) {
+        if (t == 240) {
             shot(mc, "foglurker_ship_1_moored.png");
-            eye(server, tx + 47, w + 2, tz + 7, tx + 37, w + 2, tz);
+            eye(server, tx + 49, w + 4, tz + 9, tx + 37, w + 2, tz);
         }
-        if (t == 110) {
+        if (t == 280) {
             shot(mc, "foglurker_ship_2_moored_bow.png");
             eye(server, tx + 73, w + 7, tz - 27, tx + 73, w + 3, tz);
         }
-        if (t == 150) {
+        if (t == 320) {
             shot(mc, "foglurker_ship_3_wreck_side.png");
             eye(server, tx + 100, w + 11, tz + 19, tx + 72, w + 3, tz);
         }
-        if (t == 190) {
+        if (t == 360) {
             shot(mc, "foglurker_ship_4_wreck_front.png");
             eye(server, tx + 62, w + 26, tz - 12, tx + 73, w + 3, tz);
         }
-        if (t == 230) {
+        if (t == 400) {
             shot(mc, "foglurker_ship_5_wreck_above.png");
             eye(server, tx + 52, w + 8, tz + 14, tx + 70, w + 4, tz);
         }
-        if (t == 270) {
+        if (t == 440) {
             shot(mc, "foglurker_ship_6_wreck_stern.png");
         }
-        if (t == 280) {
+        if (t == 450) {
             mc.stop();
         }
     }
