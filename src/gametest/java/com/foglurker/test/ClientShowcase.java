@@ -200,6 +200,10 @@ public final class ClientShowcase {
             caveScene(mc, server);
             return;
         }
+        if (scene.startsWith("ship")) {
+            shipScene(mc, server);
+            return;
+        }
         if (scene.startsWith("fogattack")) {
             // "fogattack2" ... "fogattack32": the render distance to test at (default 32).
             String digits = scene.substring("fogattack".length()).replace("-nofog", "").replace("-dh", "").replace("-night", "");
@@ -2105,6 +2109,82 @@ public final class ClientShowcase {
      * A still (foglurker_cave_*.png): a long, dark cave tunnel underground, lit only by a couple of torches where you
      * stand; far down it, at the edge of the light, the big one clings upside down to the ceiling, facing you.
      */
+    private static int shipW;
+
+    /** The ship at anchor (the water just under its bow signs) and its wreck run aground on the beach next to it. */
+    private static void shipScene(Minecraft mc, MinecraftServer server) {
+        int t = ticks - 100;
+        if (t < 0) {
+            return;
+        }
+        if (t == 0) {
+            mc.options.hideGui = true;
+            mc.options.fov().set(70);
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                ServerLevel level = p.serverLevel();
+                com.foglurker.world.FogLurkerSavedData.get(server).setNaturalSpawning(false);
+                p.setGameMode(GameType.SPECTATOR);
+                level.setDayTime(5000);
+                int x0 = p.getBlockX();
+                int z0 = p.getBlockZ();
+                int w = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x0, z0) + 2;
+                var sand = Blocks.SAND.defaultBlockState();
+                var water = Blocks.WATER.defaultBlockState();
+                var air = Blocks.AIR.defaultBlockState();
+                var stone = Blocks.STONE.defaultBlockState();
+                for (int x = x0 - 8; x <= x0 + 104; x++) {
+                    int top = x <= x0 + 52 ? w - 9 : w - 3 + Math.min(4, (x - (x0 + 53)) / 3);
+                    for (int z = z0 - 30; z <= z0 + 30; z++) {
+                        for (int y = w - 14; y <= w + 30; y++) {
+                            var st = y < top - 2 ? stone : y <= top ? sand : y <= w ? water : air;
+                            level.setBlock(new BlockPos(x, y, z), st, 2);
+                        }
+                    }
+                }
+                var mgr = level.getStructureManager();
+                var settings = new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings();
+                BlockPos moored = new BlockPos(x0 + 8, w - 6, z0 - 5); // (its y 6 is the water's top: just under the bow signs)
+                mgr.getOrCreate(FogLurkerMod.id("ship/ship_moored")).placeInWorld(level, moored, moored, settings, level.random, 2);
+                BlockPos wreck = new BlockPos(x0 + 58, w - 3, z0 - 5);
+                mgr.getOrCreate(FogLurkerMod.id("ship/ship_wreck")).placeInWorld(level, wreck, wreck, settings, level.random, 2);
+                tx = x0;
+                tz = z0;
+                shipW = w;
+            });
+        }
+        int w = shipW;
+        if (t == 20) {
+            eye(server, tx + 22, w + 6, tz - 30, tx + 23, w + 4, tz);
+        }
+        if (t == 70) {
+            shot(mc, "foglurker_ship_1_moored.png");
+            eye(server, tx + 47, w + 2, tz + 7, tx + 37, w + 2, tz);
+        }
+        if (t == 110) {
+            shot(mc, "foglurker_ship_2_moored_bow.png");
+            eye(server, tx + 73, w + 7, tz - 27, tx + 73, w + 3, tz);
+        }
+        if (t == 150) {
+            shot(mc, "foglurker_ship_3_wreck_side.png");
+            eye(server, tx + 100, w + 11, tz + 19, tx + 72, w + 3, tz);
+        }
+        if (t == 190) {
+            shot(mc, "foglurker_ship_4_wreck_front.png");
+            eye(server, tx + 62, w + 26, tz - 12, tx + 73, w + 3, tz);
+        }
+        if (t == 230) {
+            shot(mc, "foglurker_ship_5_wreck_above.png");
+            eye(server, tx + 52, w + 8, tz + 14, tx + 70, w + 4, tz);
+        }
+        if (t == 270) {
+            shot(mc, "foglurker_ship_6_wreck_stern.png");
+        }
+        if (t == 280) {
+            mc.stop();
+        }
+    }
+
     private static void caveScene(Minecraft mc, MinecraftServer server) {
         int t = ticks - 100;
         if (t < 0) {
