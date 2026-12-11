@@ -35,7 +35,8 @@ public final class PlayerEvents {
                 net.minecraft.core.BlockPos pos = hit.getBlockPos().immutable();
                 ServerPlayer ringer = player instanceof ServerPlayer sp ? sp : null;
                 checkRungAfter(level, pos, ringer);
-            } else if (state.getBlock() instanceof net.minecraft.world.level.block.ChestBlock) {
+            } else if (state.getBlock() instanceof net.minecraft.world.level.block.ChestBlock && !player.isSpectator()) {
+                // (not for a spectator: like vanilla, looking in must not roll the loot)
                 ServerPlayer sp = player instanceof ServerPlayer p ? p : null;
                 pinLookoutIngot(level, hit.getBlockPos(), sp);
                 if (state.getValue(net.minecraft.world.level.block.ChestBlock.TYPE) != net.minecraft.world.level.block.state.properties.ChestType.SINGLE) {

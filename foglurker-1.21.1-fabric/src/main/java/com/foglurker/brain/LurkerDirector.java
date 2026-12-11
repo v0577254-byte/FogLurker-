@@ -684,25 +684,11 @@ public final class LurkerDirector {
         if (pos == null || !SpotFinder.isDry(level, BlockPos.containing(pos))) {
             return null; // never on, in or next to water
         }
-        FogLurkerEntity lurker = ModEntities.FOG_LURKER.get().create(level);
-        if (lurker == null) {
-            return null;
+        FogLurkerEntity lurker = place(level, target, pos, enc);
+        if (lurker != null) {
+            FogLurkerMod.LOGGER.debug("Fog Lurker appeared near {} as {} ({}, attack={})",
+                    target.getGameProfile().getName(), enc.disguise().id(), enc.mode(), enc.willAttack());
         }
-        float yaw = (float) Math.toDegrees(Math.atan2(target.getZ() - pos.z, target.getX() - pos.x)) - 90F;
-        lurker.moveTo(pos.x, pos.y, pos.z, yaw, 0F);
-        lurker.setYHeadRot(yaw);
-        lurker.setYBodyRot(yaw);
-        lurker.begin(enc);
-        if (!level.addFreshEntity(lurker)) {
-            return null; // another mod stopped it joining the world: nothing to keep track of
-        }
-        ACTIVE.add(lurker);
-        if (enc.mode() == LurkerBrain.Mode.PATROL) {
-            Puppets.spawnPatrol(level, lurker, target, r);
-        }
-        data.countEncounter();
-        FogLurkerMod.LOGGER.debug("Fog Lurker appeared near {} as {} ({}, attack={})",
-                target.getGameProfile().getName(), enc.disguise().id(), enc.mode(), enc.willAttack());
         return lurker;
     }
 
@@ -806,8 +792,7 @@ public final class LurkerDirector {
         Vec3 pos = LurkerPlacement.pickSpot(level, target, enc, r);
         for (int i = 0; pos == null && i < 8; i++) { // (asked for by name: anywhere near with room to stand)
             Vec3 p = SpotFinder.findSpawn(level, target, 8, 24, null, false, false, r);
-            if (p != null && level.noCollision(net.minecraft.world.phys.AABB.ofSize(p.add(0, FogLurkerEntity.UPRIGHT_HEIGHT / 2 + 0.05, 0),
-                    0.9, FogLurkerEntity.UPRIGHT_HEIGHT, 0.9))) {
+            if (p != null && roomUpright(level, p)) {
                 pos = p;
             }
         }

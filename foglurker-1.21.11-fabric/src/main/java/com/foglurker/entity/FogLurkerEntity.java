@@ -259,12 +259,8 @@ public class FogLurkerEntity extends PathfinderMob {
             this.getNavigation().stop();
             return;
         }
-        if (this.isNoAi()) {
-            if (brain != null && !brain.isEnded()) {
-                brain.dismiss(); // a hunting creature frozen with /data: it leaves instead of holding a hunt forever
-            }
-            return; // {NoAI:1b}: a harmless statue, e.g. for map makers
-        }
+        // ({NoAI:1b} never gets here: Minecraft skips this step for it. It is a harmless statue, e.g. for map makers;
+        // a hunting creature frozen like that leaves, see tick.)
         if (brain == null) {
             // Summoned by hand (/summon): plan an encounter against the nearest player.
             if (this.level() instanceof ServerLevel && this.tickCount > 1 && !LurkerDirector.adopt(this)) {
@@ -343,6 +339,25 @@ public class FogLurkerEntity extends PathfinderMob {
         };
     }
 
+    @Nullable
+    private net.minecraft.world.phys.AABB waterBodyBox;
+    private int waterBodyTick = -1;
+    private boolean waterBody;
+
+    /**
+     * {@link com.foglurker.brain.SpotFinder#isInWaterBody} where it is now, worked out once: Minecraft asks for every
+     * block of water it touches, each tick (its box is a new one whenever it moves or changes size).
+     */
+    private boolean inWaterBody() {
+        net.minecraft.world.phys.AABB box = this.getBoundingBox();
+        if (this.waterBodyTick != this.tickCount || this.waterBodyBox != box) {
+            this.waterBodyTick = this.tickCount;
+            this.waterBodyBox = box;
+            this.waterBody = com.foglurker.brain.SpotFinder.isInWaterBody(this);
+        }
+        return this.waterBody;
+    }
+
     @Override
     public boolean isAffectedByFluids() {
         return !this.inSpillTravel && super.isAffectedByFluids();
@@ -351,7 +366,7 @@ public class FogLurkerEntity extends PathfinderMob {
     @Override
     protected void jumpInLiquid(net.minecraft.tags.TagKey<net.minecraft.world.level.material.Fluid> fluid) {
         if (fluid == net.minecraft.tags.FluidTags.WATER && isAttackForm() && this.onGround()
-                && !com.foglurker.brain.SpotFinder.isInWaterBody(this)) {
+                && !inWaterBody()) {
             // In a spill it hops over the lip of the water like any step, but no faster than twice a second.
             if (this.tickCount - this.lastSpillJumpTick >= 10) {
                 this.lastSpillJumpTick = this.tickCount;
@@ -364,7 +379,7 @@ public class FogLurkerEntity extends PathfinderMob {
 
     @Override
     public boolean isPushedByFluid() {
-        return !(isAttackForm() && this.isInWater() && !com.foglurker.brain.SpotFinder.isInWaterBody(this)) && super.isPushedByFluid();
+        return !(isAttackForm() && this.isInWater() && !inWaterBody()) && super.isPushedByFluid();
     }
 
     private void updateClimbingState() {
@@ -377,7 +392,7 @@ public class FogLurkerEntity extends PathfinderMob {
             }
             return;
         }
-        boolean inWaterBody = isAttackForm() && com.foglurker.brain.SpotFinder.isInWaterBody(this);
+        boolean inWaterBody = isAttackForm() && this.isInWater() && inWaterBody();
         net.minecraft.core.BlockPos pos = this.blockPosition();
         boolean inVerticalSpill = this.level().getFluidState(pos.above()).is(net.minecraft.tags.FluidTags.WATER)
                 || !this.onGround() && this.level().getFluidState(pos).is(net.minecraft.tags.FluidTags.WATER)
@@ -891,8 +906,13 @@ public class FogLurkerEntity extends PathfinderMob {
             clientUpright += net.minecraft.util.Mth.clamp((isUpright() ? 1F : 0F) - clientUpright, -0.1F, 0.1F);
             clientTicker.accept(this);
         } else {
+            if (this.isNoAi() && brain != null && !brain.isEnded()) {
+                brain.dismiss(); // a hunting creature frozen with /data: it leaves instead of holding a hunt forever
+            }
             tickLeap();
-            updateClimbingState();
+            if (this.isNoAi()) {
+                updateClimbingState(); // (otherwise it is worked out in travel, once a tick, right before it moves: travel is not called without AI)
+            }
             if (isAttackForm() && this.getVehicle() instanceof net.minecraft.world.entity.vehicle.boat.AbstractBoat) {
                 this.stopRiding(); // seated in a boat while disguised, then it showed what it is: it climbs out
             }
@@ -924,7 +944,7 @@ public class FogLurkerEntity extends PathfinderMob {
             updateClimbingState();
         }
         // Through a poured bucket it walks as on dry ground (not slowed, not floated).
-        this.inSpillTravel = isAttackForm() && !this.isInLava() && this.isInWater() && !com.foglurker.brain.SpotFinder.isInWaterBody(this);
+        this.inSpillTravel = isAttackForm() && !this.isInLava() && this.isInWater() && !inWaterBody();
         try {
             super.travel(input);
         } finally {

@@ -117,8 +117,7 @@ public final class ChatMemory {
         String best = null;
         double bestScore = 0;
         for (String[] pair : prof.replyPairs) {
-            Set<String> got = new HashSet<>(words(pair[0]));
-            got.remove("{t}");
+            Set<String> got = new HashSet<>(words(pair[0])); // (words() already drops {t})
             if (got.isEmpty()) {
                 continue;
             }

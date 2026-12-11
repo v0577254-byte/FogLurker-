@@ -43,8 +43,6 @@ public final class AfkTracker {
         long afkSince;
         /** When "went afk" was last told to everyone (so /afk spam cannot flood the chat). */
         long announcedAt = Long.MIN_VALUE / 2;
-        float yaw;
-        float pitch;
         double x;
         double y;
         double z;
@@ -95,8 +93,6 @@ public final class AfkTracker {
         return STATES.computeIfAbsent(p.getUUID(), id -> {
             State s = new State();
             s.lastActive = now;
-            s.yaw = p.getYRot();
-            s.pitch = p.getXRot();
             s.x = p.getX();
             s.y = p.getY();
             s.z = p.getZ();
@@ -110,8 +106,6 @@ public final class AfkTracker {
     public static void rebase(ServerPlayer p) {
         State s = STATES.get(p.getUUID());
         if (s != null) {
-            s.yaw = p.getYRot();
-            s.pitch = p.getXRot();
             s.x = p.getX();
             s.y = p.getY();
             s.z = p.getZ();
@@ -240,8 +234,6 @@ public final class AfkTracker {
         double fromAnchor = Math.sqrt(p.distanceToSqr(s.anchorX, s.anchorY, s.anchorZ));
         boolean movedEnough = ownMove && fromAnchor >= MOVE_BLOCKS;
         boolean sneaked = p.isShiftKeyDown() != s.sneaking;
-        s.yaw = p.getYRot();
-        s.pitch = p.getXRot();
         s.x = p.getX();
         s.y = p.getY();
         s.z = p.getZ();

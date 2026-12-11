@@ -30,6 +30,9 @@ import java.util.Set;
 public final class GeoBody {
     private static final Set<String> LIMBS = Set.of("right_arm", "left_arm", "right_leg", "left_leg");
     private static boolean broken;
+    /** Scratch vectors for {@link #render} (render thread only), so drawing allocates nothing per bone. */
+    private static final Vector3f POS = new Vector3f();
+    private static final Vector3f NORMAL = new Vector3f();
 
     /** What is drawn: everything, or only the bones that have eyes on them (the glowing eyes layer). */
     public enum Pass { ALL, EYES }
@@ -168,8 +171,8 @@ public final class GeoBody {
             Matrix3f normal = stack.last().normal();
             float[] c = raw.corners();
             float[] ns = raw.normals();
-            Vector3f pos = new Vector3f();
-            Vector3f nn = new Vector3f();
+            Vector3f pos = POS;
+            Vector3f nn = NORMAL;
             for (int q = 0; q < ns.length / 3; q++) {
                 normal.transform(ns[q * 3], ns[q * 3 + 1], ns[q * 3 + 2], nn);
                 for (int k = 0; k < 4; k++) {

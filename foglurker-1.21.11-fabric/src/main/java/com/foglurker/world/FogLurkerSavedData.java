@@ -227,10 +227,6 @@ public final class FogLurkerSavedData extends SavedData {
         setDirty();
     }
 
-    public int encounters() {
-        return encounters;
-    }
-
     public void countEncounter() {
         encounters++;
         setDirty();

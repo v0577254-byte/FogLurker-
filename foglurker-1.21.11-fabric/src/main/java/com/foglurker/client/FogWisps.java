@@ -235,14 +235,14 @@ final class FogWisps {
         WISPS.sort(FAR_FIRST); // far ones first, for blending
         // They thin out into the fog with distance like everything else does.
         float vanillaFar = Math.max(mc.gameRenderer.getRenderDistance(), 32F);
-        float vanillaNear = vanillaFar - Mth.clamp(vanillaFar / 10F, 4F, 64F);
         float far = FogCurve.far(Math.max(fog, 0.05F), vanillaFar);
-        float near = FogCurve.near(Math.max(fog, 0.05F), far, vanillaNear);
         net.minecraft.client.player.LocalPlayer me = net.minecraft.client.Minecraft.getInstance().player;
         if (me != null && com.foglurker.armor.FogArmor.hasFullSet(me)) { // a full set of Armour of the Fog sees further
             far = FogCurve.clearFar(far, vanillaFar);
-            near = FogCurve.clearNear(near, far, vanillaNear);
         }
+        // Mist is something around you: it thins out well before the fog's far edge (no row of puffs on the horizon).
+        float fadeFrom = Math.min(6F, far * 0.25F);
+        float fadeTo = Math.max(fadeFrom + 2F, far * 0.6F);
         org.joml.Vector3fc left = camera.leftVector();
         org.joml.Vector3fc up = camera.upVector();
 
@@ -251,9 +251,6 @@ final class FogWisps {
             float d = (float) Math.sqrt(w.distSq);
             float fade = Math.min(1F, w.age / 25F) * Math.min(1F, (w.life - w.age) / 30F);
             float close = Mth.clamp((d - 1.0F) / 2.5F, 0F, 1F); // never a wall of mist pressed against your eyes
-            // Mist is something around you: it thins out well before the fog's far edge (no row of puffs on the horizon).
-            float fadeFrom = Math.min(6F, far * 0.25F);
-            float fadeTo = Math.max(fadeFrom + 2F, far * 0.6F);
             float faded = 1F - Mth.clamp((d - fadeFrom) / (fadeTo - fadeFrom), 0F, 1F);
             float a = w.peak * fade * close * faded;
             if (a < 0.004F) {

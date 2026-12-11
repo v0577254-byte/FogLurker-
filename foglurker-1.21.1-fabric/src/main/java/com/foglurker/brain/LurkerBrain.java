@@ -7,7 +7,6 @@ import com.foglurker.entity.Disguise;
 import com.foglurker.entity.FogLurkerEntity;
 import com.foglurker.learning.EntityBehaviorStats;
 import com.foglurker.learning.PlayerBehaviorProfile;
-import com.foglurker.network.FogPacket;
 import com.foglurker.network.ModNetwork;
 import com.foglurker.network.ScarePacket;
 import com.foglurker.registry.ModSounds;
@@ -24,7 +23,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -42,7 +40,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 import org.jetbrains.annotations.Nullable;
-import java.util.List;
 import java.util.UUID;
 
 /**
@@ -190,8 +187,6 @@ public final class LurkerBrain {
     private int lureStuck;
 
     // doppelganger mirroring
-    private double lastTargetY;
-    private boolean lastTargetOnGround;
     private boolean lastTargetSwinging;
 
     // attack
@@ -323,13 +318,12 @@ public final class LurkerBrain {
         int maxTicks = FogLurkerConfig.COMMON.encounterMaxMinutes.get() * 60 * 20;
         lifetime = enc.mode() == Mode.WATCHER ? Math.min(maxTicks, 20 * 120) : maxTicks;
         phase = switch (enc.mode()) {
-            case MIMIC, DOG, ZOMBIE -> Phase.STALK;
+            case MIMIC, DOG, ZOMBIE, PATROL -> Phase.STALK; // (a patrol walks up with its puppets, like the mob it is)
             case NIGHT_MEETING -> Phase.GREET;
             default -> Phase.LURK;
         };
         switch (enc.mode()) {
             case STRAY -> mob.setForm(FogLurkerEntity.FORM_BRUISED);
-            case FOLLOWER, KICKER, TOWER_GAZER, UPRIGHT -> mob.setForm(FogLurkerEntity.FORM_BIG);
             default -> mob.setForm(FogLurkerEntity.FORM_BIG); // its real shape, attacking, watching or meeting you
         }
         if (enc.mode() == Mode.STRAY) {
@@ -348,7 +342,6 @@ public final class LurkerBrain {
         }
         nextVoiceAt = 60;
         if (t != null) {
-            lastTargetY = t.getY();
             watchFleeDistance = Math.min(22, mob.distanceTo(t) * 0.6);
         }
     }
@@ -623,8 +616,7 @@ public final class LurkerBrain {
             if (phaseAge == 1) {
                 mob.playSound(com.foglurker.entity.WolfSounds.whine(), 1.0F, 1.0F);
             }
-            float sitChance = copiedProfileOfOwnerDogSit();
-            if (phaseAge == 15 && random.nextFloat() < sitChance) {
+            if (phaseAge == 15 && random.nextFloat() < copiedProfileOfOwnerDogSit()) {
                 mob.setFlag(FogLurkerEntity.FLAG_SITTING, true);
             }
             if (phaseAge == 55) {
@@ -1215,8 +1207,6 @@ public final class LurkerBrain {
         if (t.swinging && !lastTargetSwinging) {
             mob.swing(InteractionHand.MAIN_HAND);
         }
-        lastTargetY = t.getY();
-        lastTargetOnGround = t.onGround();
         lastTargetSwinging = t.swinging;
 
         if (dist > 40) {
@@ -1860,9 +1850,6 @@ public final class LurkerBrain {
     /** How far behind you the big one may fall before it stops following and comes for you. */
     public static final double FOLLOW_LEASH = 5.0;
 
-    /** How long the big one follows you before it loses interest (if you never ran). */
-    public static final int FOLLOW_TICKS = 20 * 45;
-
     /** Ticks the stray waits to be fed before the big one comes anyway. */
     public static final int STRAY_WAIT = 20 * 60;
 
@@ -2120,10 +2107,7 @@ public final class LurkerBrain {
             // Spotted in its real shape: it does not run. It flops flat on the ground like a pancake.
             VoiceBridge.stop(mob);
             digging.removeCracks();
-            if (fakeMine != null) {
-                level.destroyBlockProgress(mob.getId() + 1_000_000, fakeMine, -1); // no cracks left behind
-                fakeMine = null;
-            }
+            clearFakeMine(); // no cracks left behind
             clearFog();
             mob.playSound(ModSounds.WHISPER.get(), 0.8F, 0.6F);
             mob.beginFlop();
@@ -2141,9 +2125,7 @@ public final class LurkerBrain {
         }
         VoiceBridge.stop(mob);
         digging.removeCracks();
-        if (fakeMine != null) {
-            level.destroyBlockProgress(mob.getId() + 1_000_000, fakeMine, -1);
-        }
+        clearFakeMine();
         clearFog(); // (its victims' fog lifts, unless another creature is fogging them)
         mob.discard();
     }
@@ -2560,11 +2542,8 @@ public final class LurkerBrain {
      * @return true while it is busy mining and should not be turned to face you
      */
     private boolean pretendMine(int cycle) {
-        if (cycle < 0 || cycle < 150 || cycle > 215) {
-            if (fakeMine != null) {
-                level().destroyBlockProgress(mob.getId() + 1_000_000, fakeMine, -1);
-                fakeMine = null;
-            }
+        if (cycle < 150 || cycle > 215) { // (negative: never)
+            clearFakeMine();
             return false;
         }
         if (fakeMine == null) {

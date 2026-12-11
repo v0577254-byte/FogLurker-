@@ -91,7 +91,8 @@ public final class VoiceRetention {
         Path f = SecureStorage.root().resolve(STAMP);
         String text;
         try {
-            text = Files.readString(f, StandardCharsets.UTF_8);
+            // (Decoded leniently: bytes that are not text are garbage below, not "cannot be read right now".)
+            text = new String(Files.readAllBytes(f), StandardCharsets.UTF_8);
         } catch (java.nio.file.NoSuchFileException missing) {
             return null;
         }

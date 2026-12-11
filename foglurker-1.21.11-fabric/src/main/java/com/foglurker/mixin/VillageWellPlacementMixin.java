@@ -60,22 +60,17 @@ public abstract class VillageWellPlacementMixin {
 
       for (int i = 0; i < pieces.size(); i++) {
          StructurePiece piece = pieces.get(i);
-         if (piece instanceof PoolElementStructurePiece poolPiece && poolPiece.getElement() instanceof FogWellTemplateAccessor accessor) {
-            Object template = accessor.foglurker$getTemplate().left().orElse(null);
-            if (template != null
-               && "foglurker:fog_well_village".equals(template.toString())
-               && !DryLandStructure.onDryLand(generator, height, random, List.of(piece))) {
-               if (filtered == null) {
-                  filtered = new ArrayList<>(pieces.subList(0, i));
-               }
-               continue;
+         boolean villageWell = piece instanceof PoolElementStructurePiece poolPiece && isVillageWell(poolPiece);
+         if (villageWell && !DryLandStructure.onDryLand(generator, height, random, List.of(piece))) {
+            if (filtered == null) {
+               filtered = new ArrayList<>(pieces.subList(0, i));
             }
+            continue;
          }
 
          // The well reaches 13 blocks down: the village's terrain is shaped to its stone ring, not its bottom. (Only if
          // the optional ground accessor went in: without it the well just sits as vanilla places it.)
-         if (piece instanceof PoolElementStructurePiece wellPiece && isVillageWell(wellPiece)
-               && (Object) wellPiece instanceof PoolPieceGroundAccessor ground) {
+         if (villageWell && (Object) piece instanceof PoolPieceGroundAccessor ground) {
             ground.foglurker$setGroundLevelDelta(VILLAGE_WELL_GROUND);
          }
 

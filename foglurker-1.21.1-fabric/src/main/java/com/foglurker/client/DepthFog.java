@@ -52,6 +52,8 @@ public final class DepthFog {
     @org.jetbrains.annotations.Nullable
     private static com.mojang.blaze3d.pipeline.TextureTarget depthCopy;
     private static boolean broken;
+    /** Scratch matrix for {@link #draw} (render thread only: no new matrix every frame). */
+    private static final org.joml.Matrix4f INV_VIEW_ROT = new org.joml.Matrix4f();
     /** Dev only (-Dfoglurker.forceDepthFog=true): always draw the fog here too, to check this path without such mods. */
     private static final boolean FORCE_OWN_FOG = Boolean.getBoolean("foglurker.forceDepthFog");
     /** Dev only, with the switch above: Minecraft's fog step carries none of the creature's fog (like such mods). */
@@ -125,7 +127,7 @@ public final class DepthFog {
         s.safeGetUniform("Planes").set(zNear, zFar);
         s.safeGetUniform("FogRange").set(near, far);
         s.safeGetUniform("Alphas").set(1F, 1F);
-        org.joml.Matrix4f invViewRot = new org.joml.Matrix4f(view);
+        org.joml.Matrix4f invViewRot = INV_VIEW_ROT.set(view);
         invViewRot.setTranslation(0F, 0F, 0F);
         s.safeGetUniform("InvViewRot").set(invViewRot.invert());
 

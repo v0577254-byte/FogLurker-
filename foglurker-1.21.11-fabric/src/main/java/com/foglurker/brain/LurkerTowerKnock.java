@@ -58,6 +58,9 @@ public final class LurkerTowerKnock {
     private Vec3 backTo;
     @Nullable
     private Vec3 column;
+    /** Whom the knock (and the maul after it) is for: it never lands on a victim it switched to meanwhile. */
+    @Nullable
+    private UUID victim;
     @Nullable
     private UUID knocked;
     private int knockedAt;
@@ -164,6 +167,7 @@ public final class LurkerTowerKnock {
         away = away.lengthSqr() < 0.04 ? new Vec3(1, 0, 0) : away.normalize();
         backTo = column.add(away.scale(stand ? 4.5 : 3.0));
         standing = stand;
+        victim = t.getUUID();
         setStep(0);
         mob.playSound(ModSounds.ALERT.get(), 2.0F, 0.5F);
         return true;
@@ -179,7 +183,7 @@ public final class LurkerTowerKnock {
         stepAge++;
         brain.stare(t);
         Vec3 col = column;
-        if (col == null || !t.isAlive() || stepAge > 160) {
+        if (col == null || !t.isAlive() || stepAge > 160 || !t.getUUID().equals(victim)) {
             stop();
             return false;
         }
@@ -222,11 +226,11 @@ public final class LurkerTowerKnock {
                 }
             }
             case 2 -> { // the swipe
-                if (standing) {
-                    mob.startKnock();
-                    knock(t);
-                    setStep(3);
-                } else if (mob.distanceToSqr(t) < 3.0 * 3.0) {
+                if (standing || mob.distanceToSqr(t) < 3.0 * 3.0) {
+                    if (Wards.isWarded(t)) {
+                        stop(); // (they lit a ward up there meanwhile: it cannot touch anyone standing in one)
+                        return false;
+                    }
                     mob.startKnock();
                     knock(t);
                     setStep(3);
@@ -287,7 +291,7 @@ public final class LurkerTowerKnock {
     /** Deathwish: it pins you where you landed and mauls you for 10 seconds. */
     private boolean maul(ServerPlayer t) {
         FogLurkerEntity mob = brain.mob;
-        if (!t.isAlive() || t.isCreative() || t.isSpectator()) {
+        if (!t.isAlive() || t.isCreative() || t.isSpectator() || !t.getUUID().equals(victim)) {
             maulLeft = 0;
             mob.setAct(FogLurkerEntity.ACT_NONE);
             return false;
@@ -313,7 +317,7 @@ public final class LurkerTowerKnock {
                 30, 4, false, false, true), mob);
         t.addEffect(new net.minecraft.world.effect.MobEffectInstance(com.foglurker.registry.ModEffects.MAULED,
                 30, 0, false, false, true), mob);
-        if (maulLeft % MAUL_BITE_EVERY == 0) {
+        if (maulLeft % MAUL_BITE_EVERY == 0 && !Wards.isWarded(t)) { // (checked fresh, as for its ordinary bite)
             mob.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
             t.invulnerableTime = 0;
             t.hurtServer((net.minecraft.server.level.ServerLevel) t.level(), ModDamageTypes.source(mob, ModDamageTypes.LURKER), MAUL_BITE_DAMAGE);

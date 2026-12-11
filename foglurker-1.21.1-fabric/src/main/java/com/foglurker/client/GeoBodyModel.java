@@ -20,10 +20,6 @@ public class GeoBodyModel<M extends EntityModel<FogLurkerEntity>> extends Entity
         this.geo = new GeoBody(FogLurkerMod.id("geo/" + geoName + ".geo.json"), root);
     }
 
-    public M pose() {
-        return pose;
-    }
-
     @Override
     public void prepareMobModel(FogLurkerEntity entity, float limbSwing, float limbSwingAmount, float partialTick) {
         copyState();

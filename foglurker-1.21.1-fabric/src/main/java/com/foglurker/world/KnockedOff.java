@@ -35,9 +35,4 @@ public final class KnockedOff {
         Long until = UNTIL.remove(e.getUUID());
         return until != null && e.level().getGameTime() <= until;
     }
-
-    /** (For the tests.) */
-    public static boolean isMarked(LivingEntity e) {
-        return UNTIL.containsKey(e.getUUID());
-    }
 }

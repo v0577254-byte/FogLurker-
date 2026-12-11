@@ -52,8 +52,6 @@ public final class DryLandStructure extends Structure {
     /** Checked every this many blocks across each piece (and always at its edges). */
     private static final int STEP = 4;
 
-    /** The most the ground under it may rise and fall (blocks) before a flatter spot is looked for. */
-    public static final int DEFAULT_MAX_SLOPE = 8;
     /** Where else it may stand if the ground is too steep where it was laid out (blocks, in steps of the grid). */
     private static final int[][] NUDGES = {{0, 0}, {16, 0}, {-16, 0}, {0, 16}, {0, -16}, {16, 16}, {-16, -16}, {16, -16},
             {-16, 16}, {32, 0}, {-32, 0}, {0, 32}, {0, -32}};
@@ -81,10 +79,6 @@ public final class DryLandStructure extends Structure {
         this.ground = ground;
         this.maxSlope = maxSlope;
         this.slopeMargin = slopeMargin;
-    }
-
-    public DryLandStructure(Structure inner) {
-        this(inner, Optional.empty(), DEFAULT_MAX_SLOPE, 0);
     }
 
     public Structure inner() {

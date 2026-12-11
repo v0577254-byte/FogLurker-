@@ -15,9 +15,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 /**
  * Where the encounters stand: picking the spot, the tower gazer, the stray and the big one, and the night meeting. Part of {@link LurkerDirector} (moved out of it as it was).
