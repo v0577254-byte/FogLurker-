@@ -35,7 +35,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -704,10 +703,13 @@ public final class VoiceClone {
      * nothing happens if it cannot be made. @return whether it is on its way
      */
     public static boolean say(Entity source, UUID owner, String text, AudioFx.Style style) {
-        String id = VOICES.get(owner);
         String key = ApiKeyStore.get();
         String line = text == null ? "" : text.strip();
-        if (!has(owner) || key == null || line.isEmpty() || line.length() > 300 || !SPEAKING.add(owner)) {
+        if (!has(owner) || key == null || line.isEmpty() || line.length() > 300) {
+            return false;
+        }
+        String id = VOICES.get(owner); // (read after has(), which loads the list)
+        if (id == null || !SPEAKING.add(owner)) {
             return false;
         }
         String cacheKey = owner + "|" + line;
@@ -830,12 +832,17 @@ public final class VoiceClone {
         body.add("input", input);
         body.add("response_format", format);
         body.add("generation_config", gen);
-        HttpRequest req = HttpRequest.newBuilder(URI.create(apiRoot() + "interactions"))
-                .timeout(Duration.ofSeconds(30))
-                .header("Content-Type", "application/json")
-                .header("x-goog-api-key", key)
-                .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
-                .build();
+        HttpRequest req;
+        try {
+            req = HttpRequest.newBuilder(URI.create(apiRoot() + "interactions"))
+                    .timeout(Duration.ofSeconds(30))
+                    .header("Content-Type", "application/json")
+                    .header("x-goog-api-key", key)
+                    .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
+                    .build();
+        } catch (IllegalArgumentException e) {
+            return CompletableFuture.completedFuture(null); // never rethrown: its message can quote the header value (the key)
+        }
         return HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).handle((r, err) -> {
             if (err != null || r.statusCode() / 100 != 2) {
                 if (err == null) {
@@ -1005,9 +1012,5 @@ public final class VoiceClone {
     public static String phaseForTests(UUID player) {
         Capture c = CAPTURES.get(player);
         return c == null ? null : c.phase.name();
-    }
-
-    static Set<String> idsForTests() {
-        return new LinkedHashSet<>(VOICES.values());
     }
 }

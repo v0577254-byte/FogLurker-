@@ -78,6 +78,8 @@ It moves with **GeckoLib animations**: idle, a slow stalk (one paw held in the a
 
 **The small crawler moves more too (2.9.0).** The pale crawler now sniffs along the ground and tips its head over when it is calm, flinches when you hit it, rears its head back to scream, coils, stretches out and lands like the big one when it leaps, paddles with its long arms in water, claws at the air when it falls, and curls up as it dies. (Fixed: one you had never kicked could look as if it was tumbling over and over.)
 
+**Fixes and clean-up (2.9.1).** The pillager patrol now acts like a patrol: the creature walks up with its puppet pillagers instead of wandering off like a farm animal. The tower knock-off and the maul after it land only on the player they were meant for, and a soul-fire ward lit meanwhile now stops the swipe and the bites. A creature frozen with `{NoAI:1b}` now leaves instead of holding its hunt forever, and a spectator looking into a lookout-tower chest no longer rolls its loot. Your voice copy no longer sends a paid request with no voice in it, a damaged API key can no longer end up in the log, and a damaged voice timestamp no longer stops the 30-day clean-up. Unused code was removed and the render and per-tick code does less work.
+
 **It mauls, flees, falls and crawls along ceilings, animated (2.8.0).** Pinning you down it tears at you over and over with its head and both arms; it scuttles away low and fast when it flees; it turns on the spot by stepping its feet round instead of sliding; it flails when it falls from high up; it crawls along a ceiling upside down, tail hanging; and when it lets go of a branch it drops, twists and lands on all fours.
 
 GeckoLib comes packed inside the mod's jar, so there is nothing extra to install; if you already have GeckoLib, the game uses the newer of the two. **If GeckoLib is missing or cannot be used** (or a resource pack removes its files), the creature is drawn with the built-in models from before, moving as before, and the log says so once. The old crawler's GeckoLib body is its old shape.
@@ -541,7 +543,7 @@ What it learns about play style (movement habits, recent chat lines, your dog's 
 (For Fabric 1.21.1 or 1.21.11, see the README in that version's folder.)
 
 1. Install **Minecraft Forge 1.20.1** (47.x).
-2. Put `FogLurker-2.9.0.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
+2. Put `FogLurker-2.9.1.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
 3. Optional, for voices: install **Simple Voice Chat** for Forge 1.20.1 on the server and every client.
 
 GeckoLib (which draws the creature) is inside the jar: you do not need to download it.
@@ -654,7 +656,7 @@ The number lives in `mod_version` in `gradle.properties`.
 Requires Java 17.
 
 ```bash
-./gradlew build               # -> build/libs/FogLurker-2.9.0.jar
+./gradlew build               # -> build/libs/FogLurker-2.9.1.jar
 ./gradlew runGameTestServer   # boots a real server and runs the in-game tests
 ```
 

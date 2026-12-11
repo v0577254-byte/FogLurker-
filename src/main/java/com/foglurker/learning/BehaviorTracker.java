@@ -54,13 +54,12 @@ public final class BehaviorTracker {
     }
 
     private static final class Window {
-        int ticks, moving, sprint, sneak, idle, jumps, sneakToggles, nearTicks, nearSneakToggles, swings, chats;
+        int ticks, moving, sprint, jumps, nearTicks, nearSneakToggles, swings;
         int yawSamples, friendSamples;
         float yawSum, friendDistSum;
         double lastX, lastY, lastZ;
         float lastYaw;
         boolean init, lastOnGround, lastSneak, lastSwinging, nearFriend;
-        float nearestFriend = Float.MAX_VALUE;
     }
 
     private static final class Watch {
@@ -95,7 +94,6 @@ public final class BehaviorTracker {
                 w.sprint++;
             }
         } else {
-            w.idle++;
             float dyaw = Math.abs(Mth.wrapDegrees(p.getYHeadRot() - w.lastYaw));
             if (dyaw < 60) {
                 w.yawSum += dyaw;
@@ -103,14 +101,8 @@ public final class BehaviorTracker {
             }
         }
         boolean sneaking = p.isShiftKeyDown();
-        if (sneaking) {
-            w.sneak++;
-        }
-        if (sneaking != w.lastSneak) {
-            w.sneakToggles++;
-            if (w.nearFriend) {
-                w.nearSneakToggles++;
-            }
+        if (sneaking != w.lastSneak && w.nearFriend) {
+            w.nearSneakToggles++;
         }
         if (w.lastOnGround && !p.onGround() && dy > 0.2 && moving) {
             w.jumps++;
@@ -127,7 +119,6 @@ public final class BehaviorTracker {
                 }
             }
             w.nearFriend = nearest < 10F;
-            w.nearestFriend = nearest;
             if (w.nearFriend) {
                 w.friendDistSum += nearest;
                 w.friendSamples++;
@@ -192,8 +183,6 @@ public final class BehaviorTracker {
             prof.sprintRatio = ema(prof.sprintRatio, w.sprint / (float) w.moving, a);
             prof.jumpRate = ema(prof.jumpRate, w.jumps / (w.moving / 20F), a);
         }
-        prof.sneakRatio = ema(prof.sneakRatio, w.sneak / (float) w.ticks, a);
-        prof.idleRatio = ema(prof.idleRatio, w.idle / (float) w.ticks, a);
         if (w.nearTicks > 100) {
             prof.crouchSpamRate = ema(prof.crouchSpamRate, w.nearSneakToggles / (w.nearTicks / 20F), a);
         }
@@ -204,7 +193,6 @@ public final class BehaviorTracker {
             prof.lookJitter = ema(prof.lookJitter, w.yawSum / w.yawSamples, a);
         }
         prof.idleSwingRate = ema(prof.idleSwingRate, Math.min(2F, w.swings / seconds), a);
-        prof.chatRate = ema(prof.chatRate, w.chats / (seconds / 60F), a);
         prof.windows++;
         prof.lastSeenMillis = System.currentTimeMillis();
         data.setDirty();
@@ -316,10 +304,6 @@ public final class BehaviorTracker {
             boolean optedOut = known != null && known.chatLearningOff;
             if (!optedOut && FogLurkerConfig.COMMON.learnChat.get()) {
                 RecentChat.add(p.getGameProfile().getName(), text); // what it shows Gemini as "recent chat"
-            }
-            Window w = WINDOWS.get(p.getUUID());
-            if (w != null) {
-                w.chats++;
             }
             boolean learnable = FogLurkerConfig.COMMON.learnChat.get() && !optedOut;
             if (learnable) {

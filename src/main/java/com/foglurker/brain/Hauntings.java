@@ -399,7 +399,6 @@ public final class Hauntings {
 
     // =================================================================== sounds only you can hear
 
-    /** A jumpscare's sound: like {@link #play}, and not once jumpscares have been switched off meanwhile. */
     /**
      * A scare sound: the mod's own sound event (so a resource pack can replace it), or the vanilla sound it defaults to
      * for a player without the mod on their game (who would hear nothing for an event their game does not know).
@@ -408,6 +407,7 @@ public final class Hauntings {
         playScare(p, where, com.foglurker.util.Ver.hasMod(p) ? scare.own() : scare.vanilla(), source, at, volume, pitch);
     }
 
+    /** A jumpscare's sound: like {@link #play}, and not once jumpscares have been switched off meanwhile. */
     private static void playScare(ServerPlayer p, ServerLevel where, SoundEvent sound, SoundSource source, Vec3 at, float volume, float pitch) {
         if (FogLurkerConfig.COMMON.jumpscares.get()) {
             play(p, where, sound, source, at, volume, pitch);
@@ -437,8 +437,7 @@ public final class Hauntings {
     public static boolean sound(ServerPlayer p, FogLurkerSavedData data, RandomSource r) {
         ServerLevel level = p.serverLevel();
         MinecraftServer server = p.server;
-        Vec3 look = p.getViewVector(1F).multiply(1, 0, 1);
-        look = look.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : look.normalize();
+        Vec3 look = flatLook(p);
         Vec3 behind = look.scale(-1);
         Vec3 side = new Vec3(-look.z, 0, look.x).scale(r.nextBoolean() ? 1 : -1);
         switch (SpotFinder.placeOf(level, p, home(p, data))) {
@@ -642,17 +641,16 @@ public final class Hauntings {
             BlockEntity be = level.getBlockEntity(pos);
             boolean storage = be instanceof net.minecraft.world.level.block.entity.ChestBlockEntity
                     || be instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity;
-            if (!storage || !(be instanceof Container c) || be.saveWithoutMetadata().contains("LootTable")) {
-                continue;
-            }
-            if (needFreeSlot && freeSlot(c) < 0) {
+            if (!storage || !(be instanceof Container c)) {
                 continue;
             }
             double d = pos.distSqr(center);
-            if (d < bestD) {
-                bestD = d;
-                best = pos.immutable();
+            // (Nearer than the best so far first: writing out a whole chest to look for a loot table is the slow part.)
+            if (d >= bestD || needFreeSlot && freeSlot(c) < 0 || be.saveWithoutMetadata().contains("LootTable")) {
+                continue;
             }
+            bestD = d;
+            best = pos.immutable();
         }
         return best;
     }
@@ -1105,8 +1103,7 @@ public final class Hauntings {
         boolean home = prof != null && prof.isNearHome(level.dimension().location().toString(), p.blockPosition(), 32);
         SoundEvent line = home && r.nextBoolean() ? com.foglurker.registry.ModSounds.WHISPER_HOUSE.get()
                 : r.nextBoolean() ? com.foglurker.registry.ModSounds.WHISPER_SEE.get() : com.foglurker.registry.ModSounds.WHISPER_SCARED.get();
-        Vec3 look = p.getViewVector(1F).multiply(1, 0, 1);
-        look = look.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : look.normalize();
+        Vec3 look = flatLook(p);
         Vec3 ear = new Vec3(-look.z, 0, look.x).scale(r.nextBoolean() ? 0.6 : -0.6);
         play(p, level, line, SoundSource.HOSTILE, p.position().add(ear).add(0, 1.6, 0), 0.9F, 0.95F + r.nextFloat() * 0.1F);
         return true;

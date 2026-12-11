@@ -38,9 +38,14 @@ public class CrawlerModel extends HierarchicalModel<FogLurkerEntity> {
     private final ModelPart leftHand;
     private final ModelPart rightFoot;
     private final ModelPart leftFoot;
+    /** Every part, listed once (reset each frame without building a stream of them every time). */
+    private final java.util.List<ModelPart> allParts;
+    /** Filled anew every frame by setupAnim. */
+    private final Moves frameMoves = new Moves();
 
     public CrawlerModel(ModelPart root) {
         this.root = root;
+        this.allParts = root.getAllParts().toList();
         this.body = root.getChild("body");
         this.neck = root.getChild("neck");
         this.head = neck.getChild("head");
@@ -242,7 +247,7 @@ public class CrawlerModel extends HierarchicalModel<FogLurkerEntity> {
     @Override
     public void setupAnim(FogLurkerEntity e, float limbSwing, float limbSwingAmount, float ageInTicks,
                           float netHeadYaw, float headPitch) {
-        this.root().getAllParts().forEach(ModelPart::resetPose);
+        allParts.forEach(ModelPart::resetPose);
         if (e.isDancing()) {
             dance(e.danceTime(ageInTicks - (int) ageInTicks));
             return;
@@ -318,7 +323,7 @@ public class CrawlerModel extends HierarchicalModel<FogLurkerEntity> {
             }
         }
         float partial = ageInTicks - e.tickCount;
-        Moves m = new Moves();
+        Moves m = frameMoves; // (every field is set below)
         m.age = ageInTicks;
         m.seed = seed;
         m.calm = !aggressive && amount < 0.05F && !e.isInWater();

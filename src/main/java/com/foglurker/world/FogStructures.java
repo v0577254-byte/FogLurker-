@@ -207,8 +207,11 @@ public final class FogStructures {
     }
 
     private static boolean pieceIs(StructurePiece piece, String template) {
-        return piece instanceof PoolElementStructurePiece p && p.getElement().toString().contains("foglurker:")
-                && p.getElement().toString().contains(template);
+        if (!(piece instanceof PoolElementStructurePiece p)) {
+            return false;
+        }
+        String element = p.getElement().toString(); // (built once: a village has dozens of pieces)
+        return element.contains("foglurker:") && element.contains(template);
     }
 
     /** Structure starts touching the loaded chunks within {@code radius} (each only once). */

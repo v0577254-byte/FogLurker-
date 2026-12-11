@@ -41,6 +41,8 @@ public final class DepthFog {
     @Nullable
     private static TextureTarget depthCopy;
     private static boolean broken;
+    /** Scratch matrix for {@link #draw} (render thread only: no new matrix every frame). */
+    private static final Matrix4f INV_VIEW_ROT = new Matrix4f();
     private static int frames;
     private static int framesLastSecond;
 
@@ -141,7 +143,7 @@ public final class DepthFog {
         s.safeGetUniform("Planes").set(zNear, zFar);
         s.safeGetUniform("FogRange").set(near, far);
         s.safeGetUniform("Alphas").set(1F, 1F);
-        Matrix4f invViewRot = new Matrix4f(view);
+        Matrix4f invViewRot = INV_VIEW_ROT.set(view);
         invViewRot.setTranslation(0F, 0F, 0F);
         s.safeGetUniform("InvViewRot").set(invViewRot.invert());
 

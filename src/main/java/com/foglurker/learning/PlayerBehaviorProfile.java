@@ -25,8 +25,6 @@ public final class PlayerBehaviorProfile {
 
     /** Fraction of moving time spent sprinting. */
     public float sprintRatio = 0.45F;
-    /** Fraction of all time spent crouching. */
-    public float sneakRatio = 0.04F;
     /** Jumps per second while moving (bunny hoppers score high). */
     public float jumpRate = 0.15F;
     /** Crouch toggles per second while standing near another player ("crouch spam" greeting). */
@@ -37,10 +35,6 @@ public final class PlayerBehaviorProfile {
     public float idleSwingRate = 0.05F;
     /** Distance this player usually keeps from friends when hanging out. */
     public float friendDistance = 3.5F;
-    /** Chat messages per minute while online. */
-    public float chatRate = 0.6F;
-    /** Fraction of time the player stands still (AFK-ish / looking around). */
-    public float idleRatio = 0.35F;
     /** Total samples folded in, used to judge how much we really know. */
     public int windows;
 
@@ -235,14 +229,11 @@ public final class PlayerBehaviorProfile {
         CompoundTag t = new CompoundTag();
         t.putString("name", lastKnownName);
         t.putFloat("sprint", sprintRatio);
-        t.putFloat("sneak", sneakRatio);
         t.putFloat("jump", jumpRate);
         t.putFloat("crouchSpam", crouchSpamRate);
         t.putFloat("look", lookJitter);
         t.putFloat("swing", idleSwingRate);
         t.putFloat("friendDist", friendDistance);
-        t.putFloat("chatRate", chatRate);
-        t.putFloat("idle", idleRatio);
         t.putInt("windows", windows);
         CompoundTag items = new CompoundTag();
         heldItems.forEach(items::putFloat);
@@ -295,14 +286,11 @@ public final class PlayerBehaviorProfile {
     private void sanitize() {
         PlayerBehaviorProfile d = new PlayerBehaviorProfile();
         sprintRatio = Float.isFinite(sprintRatio) ? sprintRatio : d.sprintRatio;
-        sneakRatio = Float.isFinite(sneakRatio) ? sneakRatio : d.sneakRatio;
         jumpRate = Float.isFinite(jumpRate) ? jumpRate : d.jumpRate;
         crouchSpamRate = Float.isFinite(crouchSpamRate) ? crouchSpamRate : d.crouchSpamRate;
         lookJitter = Float.isFinite(lookJitter) ? lookJitter : d.lookJitter;
         idleSwingRate = Float.isFinite(idleSwingRate) ? idleSwingRate : d.idleSwingRate;
         friendDistance = Float.isFinite(friendDistance) ? friendDistance : d.friendDistance;
-        chatRate = Float.isFinite(chatRate) ? chatRate : d.chatRate;
-        idleRatio = Float.isFinite(idleRatio) ? idleRatio : d.idleRatio;
         dogSitRatio = Float.isFinite(dogSitRatio) ? dogSitRatio : d.dogSitRatio;
     }
 
@@ -310,14 +298,11 @@ public final class PlayerBehaviorProfile {
         PlayerBehaviorProfile p = new PlayerBehaviorProfile();
         p.lastKnownName = t.getString("name");
         p.sprintRatio = t.contains("sprint") ? t.getFloat("sprint") : p.sprintRatio;
-        p.sneakRatio = t.contains("sneak") ? t.getFloat("sneak") : p.sneakRatio;
         p.jumpRate = t.contains("jump") ? t.getFloat("jump") : p.jumpRate;
         p.crouchSpamRate = t.contains("crouchSpam") ? t.getFloat("crouchSpam") : p.crouchSpamRate;
         p.lookJitter = t.contains("look") ? t.getFloat("look") : p.lookJitter;
         p.idleSwingRate = t.contains("swing") ? t.getFloat("swing") : p.idleSwingRate;
         p.friendDistance = t.contains("friendDist") ? t.getFloat("friendDist") : 3.5F;
-        p.chatRate = t.contains("chatRate") ? t.getFloat("chatRate") : p.chatRate;
-        p.idleRatio = t.contains("idle") ? t.getFloat("idle") : p.idleRatio;
         p.windows = t.getInt("windows");
         CompoundTag items = t.getCompound("items");
         for (String k : items.getAllKeys()) {

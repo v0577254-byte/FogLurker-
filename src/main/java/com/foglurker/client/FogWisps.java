@@ -58,6 +58,8 @@ final class FogWisps {
     }
 
     private static final List<Wisp> WISPS = new ArrayList<>();
+    /** Far ones first (made once, not every frame). */
+    private static final Comparator<Wisp> FAR_FIRST = Comparator.comparingDouble((Wisp w) -> w.distSq).reversed();
     @Nullable
     private static ShaderInstance shader;
     private static boolean broken;
@@ -214,12 +216,13 @@ final class FogWisps {
             double z = Mth.lerp(partialTick, w.oz, w.z) - cam.z;
             w.distSq = x * x + y * y + z * z;
         }
-        WISPS.sort(Comparator.comparingDouble((Wisp w) -> w.distSq).reversed()); // far ones first, for blending
+        WISPS.sort(FAR_FIRST); // far ones first, for blending
         // They thin out into the fog with distance like everything else does.
         float vanillaFar = Math.max(mc.gameRenderer.getRenderDistance(), 32F);
-        float vanillaNear = vanillaFar - Mth.clamp(vanillaFar / 10F, 4F, 64F);
         float far = FogCurve.far(Math.max(fog, 0.05F), vanillaFar);
-        float near = FogCurve.near(Math.max(fog, 0.05F), far, vanillaNear);
+        // Mist is something around you: it thins out well before the fog's far edge (no row of puffs on the horizon).
+        float fadeFrom = Math.min(6F, far * 0.25F);
+        float fadeTo = Math.max(fadeFrom + 2F, far * 0.6F);
         Vector3f left = camera.getLeftVector();
         Vector3f up = camera.getUpVector();
 
@@ -230,9 +233,6 @@ final class FogWisps {
             float d = (float) Math.sqrt(w.distSq);
             float fade = Math.min(1F, w.age / 25F) * Math.min(1F, (w.life - w.age) / 30F);
             float close = Mth.clamp((d - 1.0F) / 2.5F, 0F, 1F); // never a wall of mist pressed against your eyes
-            // Mist is something around you: it thins out well before the fog's far edge (no row of puffs on the horizon).
-            float fadeFrom = Math.min(6F, far * 0.25F);
-            float fadeTo = Math.max(fadeFrom + 2F, far * 0.6F);
             float faded = 1F - Mth.clamp((d - fadeFrom) / (fadeTo - fadeFrom), 0F, 1F);
             float a = w.peak * fade * close * faded;
             if (a < 0.004F) {

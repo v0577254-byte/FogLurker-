@@ -571,9 +571,18 @@ public final class SpotFinder {
         }
         // The ray must not pass through chunks nobody has loaded (looking would load them): treat those as blocked.
         double len = eye.distanceTo(point);
+        int lastCx = Integer.MIN_VALUE;
+        int lastCz = Integer.MIN_VALUE;
         for (double d = 0; d <= len; d += 0.5) { // fine enough not to skip the corner of a chunk
-            Vec3 at = len < 1e-6 ? point : eye.add(point.subtract(eye).scale(d / len));
-            if (!viewer.level().hasChunkAt(net.minecraft.core.BlockPos.containing(at))) {
+            double f = len < 1e-6 ? 1 : d / len;
+            int cx = Mth.floor(eye.x + (point.x - eye.x) * f) >> 4;
+            int cz = Mth.floor(eye.z + (point.z - eye.z) * f) >> 4;
+            if (cx == lastCx && cz == lastCz) {
+                continue; // (each chunk along the ray is looked up once, not every half block)
+            }
+            lastCx = cx;
+            lastCz = cz;
+            if (!viewer.level().hasChunk(cx, cz)) {
                 return false;
             }
         }

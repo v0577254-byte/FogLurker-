@@ -1,47 +1,20 @@
 package com.foglurker.brain;
 
-import com.foglurker.chat.MimicChat;
 import com.foglurker.config.FogLurkerConfig;
-import com.foglurker.config.LurkerDifficulty;
 import com.foglurker.entity.Disguise;
 import com.foglurker.entity.FogLurkerEntity;
-import com.foglurker.learning.EntityBehaviorStats;
 import com.foglurker.learning.PlayerBehaviorProfile;
-import com.foglurker.network.FogPacket;
 import com.foglurker.network.ModNetwork;
 import com.foglurker.network.ScarePacket;
 import com.foglurker.registry.ModSounds;
-import com.foglurker.voice.AudioFx;
-import com.foglurker.voice.VoiceBridge;
-import com.foglurker.voice.VoiceClone;
-import com.foglurker.world.FogLurkerSavedData;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraft.core.Direction;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.Difficulty;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import javax.annotation.Nullable;
-import java.util.List;
-import java.util.UUID;
 
 /**
  * The big one outside the lookout tower: it stares in, stands up when it is seen, and leaves. Part of {@link LurkerBrain} (moved out of it as it was): it uses the brain's own state through {@link #brain}.
