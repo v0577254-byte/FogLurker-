@@ -37,7 +37,8 @@ public final class DryLandStructure extends Structure {
             Structure.DIRECT_CODEC.fieldOf("structure").forGetter(DryLandStructure::inner),
             Codec.INT.optionalFieldOf("ground").forGetter(DryLandStructure::ground),
             Codec.INT.optionalFieldOf("max_slope", 8).forGetter(DryLandStructure::maxSlope),
-            Codec.INT.optionalFieldOf("slope_margin", 0).forGetter(DryLandStructure::slopeMargin))
+            Codec.INT.optionalFieldOf("slope_margin", 0).forGetter(DryLandStructure::slopeMargin),
+            Codec.INT.optionalFieldOf("water_line").forGetter(DryLandStructure::waterLine))
             .apply(i, DryLandStructure::new));
 
     public static final StructureType<DryLandStructure> TYPE = Registry.register(BuiltInRegistries.STRUCTURE_TYPE,
@@ -72,13 +73,28 @@ public final class DryLandStructure extends Structure {
      * above the ground on that side.
      */
     private final int slopeMargin;
+    /**
+     * Set for a ship: the other way round, it stands only on open water, with the sea's surface (the top water block)
+     * at this height in its first piece, and the water under all of it (and {@link #MARGIN} round it) deep enough for
+     * its keel.
+     */
+    private final Optional<Integer> waterLine;
 
     public DryLandStructure(Structure inner, Optional<Integer> ground, int maxSlope, int slopeMargin) {
+        this(inner, ground, maxSlope, slopeMargin, Optional.empty());
+    }
+
+    public DryLandStructure(Structure inner, Optional<Integer> ground, int maxSlope, int slopeMargin, Optional<Integer> waterLine) {
         super(new StructureSettings(inner.biomes(), inner.spawnOverrides(), inner.step(), inner.terrainAdaptation()));
         this.inner = inner;
         this.ground = ground;
         this.maxSlope = maxSlope;
         this.slopeMargin = slopeMargin;
+        this.waterLine = waterLine;
+    }
+
+    public Optional<Integer> waterLine() {
+        return waterLine;
     }
 
     public Structure inner() {
@@ -107,6 +123,18 @@ public final class DryLandStructure extends Structure {
         // would draw new random numbers and could give a different one).
         StructurePiecesBuilder pieces = stub.get().getPiecesBuilder();
         List<StructurePiece> list = pieces.build().pieces();
+        if (waterLine.isPresent()) {
+            // Afloat: lifted or lowered so the sea comes up to its water line, then only where it is all open water.
+            int want = context.chunkGenerator().getSeaLevel() - 1 - waterLine.get();
+            int dy = want - list.get(0).getBoundingBox().minY();
+            for (StructurePiece piece : list) {
+                shift(piece, 0, dy, 0);
+            }
+            if (!onOpenWater(context, list)) {
+                return Optional.empty();
+            }
+            return Optional.of(new GenerationStub(stub.get().position().offset(0, dy, 0), Either.right(pieces)));
+        }
         if (ground.isEmpty()) {
             if (!onDryLand(context.chunkGenerator(), context.heightAccessor(), context.randomState(), list)) {
                 return Optional.empty();
@@ -287,6 +315,34 @@ public final class DryLandStructure extends Structure {
                         if (w) {
                             return false;
                         }
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Water at the top of the terrain under all of these pieces and {@link #MARGIN} round them, and under the pieces
+     * deep enough that the sea floor stays below their bottom (so a ship floats clear of the bed and of the shore).
+     */
+    private static boolean onOpenWater(GenerationContext context, List<StructurePiece> pieces) {
+        ChunkGenerator gen = context.chunkGenerator();
+        Set<Long> seen = new HashSet<>();
+        for (StructurePiece piece : pieces) {
+            BoundingBox b = piece.getBoundingBox();
+            for (int x : across(b.minX() - MARGIN, b.maxX() + MARGIN)) {
+                for (int z : across(b.minZ() - MARGIN, b.maxZ() + MARGIN)) {
+                    if (!seen.add(((long) x << 32) ^ (z & 0xFFFFFFFFL))) {
+                        continue;
+                    }
+                    if (!wetAt(gen, context.heightAccessor(), context.randomState(), x, z)) {
+                        return false;
+                    }
+                    boolean under = x >= b.minX() && x <= b.maxX() && z >= b.minZ() && z <= b.maxZ();
+                    if (under && gen.getFirstFreeHeight(x, z, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG,
+                            context.heightAccessor(), context.randomState()) > b.minY()) {
+                        return false; // (too shallow: the bed would come up through its hull)
                     }
                 }
             }

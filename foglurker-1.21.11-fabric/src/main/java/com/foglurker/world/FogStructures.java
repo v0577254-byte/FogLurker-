@@ -36,6 +36,8 @@ public final class FogStructures {
     /** All seven, for the debug command and the tests. */
     public static final List<String> ALL = List.of("lookout_tower", "abandoned_campfire", "abandoned_castle", "fortified_castle",
             "hunters_bunker", "fog_well", "tower_destroyed");
+    /** The two ships (2.10.0): moored out at sea, and its wreck run aground on a beach. Not kept off water. */
+    public static final List<String> SHIPS = List.of("ship_moored", "ship_wreck");
 
     /** Game tests: pretend a position is (or is not) inside structures with this tag. Null in real play. */
     @Nullable

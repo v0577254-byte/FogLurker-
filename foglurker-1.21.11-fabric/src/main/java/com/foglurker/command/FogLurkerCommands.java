@@ -69,7 +69,9 @@ public final class FogLurkerCommands {
                     "castle-abandoned", structureKey("abandoned_castle"),
                     "bunker", structureKey("hunters_bunker"),
                     "well", structureKey("fog_well"),
-                    "tower-destroyed", structureKey("tower_destroyed"));
+                    "tower-destroyed", structureKey("tower_destroyed"),
+                    "ship", structureKey("ship_moored"),
+                    "ship-wreck", structureKey("ship_wreck"));
 
     private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.structure.Structure> structureKey(String path) {
         return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE, FogLurkerMod.id(path));
@@ -698,7 +700,7 @@ public final class FogLurkerCommands {
 
     // =================================================================== /foglurker
 
-    /** /foglurker locate <tower|campfire|castle|castle-abandoned|bunker|well>: like /locate, with a click-to-teleport. */
+    /** /foglurker locate <tower|campfire|castle|castle-abandoned|bunker|well|tower-destroyed|ship|ship-wreck>: like /locate, with a click-to-teleport. */
     private static int locate(CommandSourceStack src, String alias) {
         var key = resolveLocateAlias(alias);
         if (key == null) {

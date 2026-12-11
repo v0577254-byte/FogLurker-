@@ -4337,6 +4337,103 @@ public final class FogLurkerGameTests {
         return com.foglurker.FogLurkerMod.id(path);
     }
 
+    @GameTest(template = "empty", batch = "structures", timeoutTicks = 400)
+    public static void shipsFloatAtTheirWaterLineAndKeepTheirRedstone(GameTestHelper h) {
+        logged(h, () -> {
+            ServerLevel level = h.getLevel();
+            MinecraftServer server = level.getServer();
+            var reg = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+            var sets = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE_SET);
+            for (String n : com.foglurker.world.FogStructures.SHIPS) {
+                check(reg.get(fid(n)) != null, n + " is not registered");
+            }
+            for (String n : List.of("ships_moored", "ship_wrecks")) {
+                check(sets.get(fid(n)) != null, "structure set " + n + " is not registered");
+            }
+            // Both ships keep the builder's two redstones: one in the hopper, one in the chest (no loot table).
+            for (String n : com.foglurker.world.FogStructures.SHIPS) {
+                net.minecraft.nbt.CompoundTag tag;
+                try (var in = FogLurkerGameTests.class.getResourceAsStream("/data/foglurker/structures/ship/" + n + ".nbt")) {
+                    check(in != null, n + ".nbt should be in the mod");
+                    tag = net.minecraft.nbt.NbtIo.readCompressed(in);
+                } catch (java.io.IOException e) {
+                    throw new IllegalStateException(e);
+                }
+                int chests = 0;
+                int hoppers = 0;
+                for (net.minecraft.nbt.Tag t : tag.getList("blocks", 10)) {
+                    var b = (net.minecraft.nbt.CompoundTag) t;
+                    if (!b.contains("nbt")) {
+                        continue;
+                    }
+                    var be = b.getCompound("nbt");
+                    String id = be.getString("id");
+                    if (id.equals("minecraft:chest") || id.equals("minecraft:hopper")) {
+                        var items = be.getList("Items", 10);
+                        check(items.size() == 1 && items.getCompound(0).getString("id").equals("minecraft:redstone")
+                                && items.getCompound(0).getByte("Count") == 1, n + ": the " + id + " should hold one redstone, holds " + items);
+                        check(!be.contains("LootTable"), n + ": the " + id + " should have no loot table");
+                        if (id.equals("minecraft:chest")) {
+                            chests++;
+                        } else {
+                            hoppers++;
+                        }
+                    }
+                }
+                check(chests == 1 && hoppers == 1, n + " should have one chest and one hopper, has " + chests + " and " + hoppers);
+            }
+            // The moored one floats: only on open water, with the sea's surface right under its bow signs.
+            var gen = level.getChunkSource().getGenerator();
+            var rs = level.getChunkSource().randomState();
+            var moored = reg.get(fid("ship_moored"));
+            check(moored instanceof com.foglurker.world.DryLandStructure d && d.waterLine().orElse(-1) == 6,
+                    "the moored ship should float with the water up to its y 6");
+            net.minecraft.world.level.ChunkPos sea = null;
+            for (int r = 0; r <= 160 && sea == null; r += 4) {
+                for (int dx = -r; dx <= r && sea == null; dx += 4) {
+                    for (int dz = -r; dz <= r && sea == null; dz += 4) {
+                        if (Math.max(Math.abs(dx), Math.abs(dz)) != r) {
+                            continue;
+                        }
+                        boolean open = true;
+                        for (int ox = -48; ox <= 48 && open; ox += 24) {
+                            for (int oz = -48; oz <= 48 && open; oz += 24) {
+                                open = com.foglurker.world.DryLandStructure.wetAt(gen, level, rs, dx * 16 + ox, dz * 16 + oz)
+                                        && gen.getFirstFreeHeight(dx * 16 + ox, dz * 16 + oz,
+                                        net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, level, rs) < gen.getSeaLevel() - 12;
+                            }
+                        }
+                        if (open) {
+                            sea = new net.minecraft.world.level.ChunkPos(dx, dz);
+                        }
+                    }
+                }
+            }
+            if (sea == null) {
+                com.foglurker.FogLurkerMod.LOGGER.info("No deep open water within 2500 blocks of the middle of the test world: ship check skipped");
+            } else {
+                var start = moored.generate(server.registryAccess(), gen, gen.getBiomeSource(), rs, level.getStructureManager(),
+                        level.getSeed(), sea, 0, level, b -> true);
+                check(start.isValid(), "the moored ship should float on the open sea at chunk " + sea);
+                int bottom = start.getPieces().get(0).getBoundingBox().minY();
+                check(bottom + 6 == gen.getSeaLevel() - 1, "the sea should come up to the ship's y 6 (just under its bow signs): "
+                        + "bottom " + bottom + ", sea level " + gen.getSeaLevel());
+                com.foglurker.FogLurkerMod.LOGGER.info("Moored ship floats at chunk {}: {}", sea, com.foglurker.world.FogStructures.box(start.getBoundingBox()));
+            }
+            // ...and never on land.
+            for (int k = 0; k < 40; k++) {
+                var at = new net.minecraft.world.level.ChunkPos(400 + k * 9, 400 - k * 5);
+                if (com.foglurker.world.DryLandStructure.wetAt(gen, level, rs, at.getMiddleBlockX(), at.getMiddleBlockZ())) {
+                    continue;
+                }
+                var start = moored.generate(server.registryAccess(), gen, gen.getBiomeSource(), rs, level.getStructureManager(),
+                        level.getSeed(), at, 0, level, b -> true);
+                check(!start.isValid(), "the moored ship was built on land at chunk " + at);
+            }
+        });
+        h.succeed();
+    }
+
     @GameTest(template = "empty", batch = "structures", timeoutTicks = 200)
     public static void structuresAreRegisteredWithLootAndTemplates(GameTestHelper h) {
         logged(h, () -> {

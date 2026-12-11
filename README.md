@@ -78,6 +78,8 @@ It moves with **GeckoLib animations**: idle, a slow stalk (one paw held in the a
 
 **The small crawler moves more too (2.9.0).** The pale crawler now sniffs along the ground and tips its head over when it is calm, flinches when you hit it, rears its head back to scream, coils, stretches out and lands like the big one when it leaps, paddles with its long arms in water, claws at the air when it falls, and curls up as it dies. (Fixed: one you had never kicked could look as if it was tumbling over and over.)
 
+**Two ships (2.10.0).** A small ship lies still at anchor out at sea, the water right up to its bow signs, its screens reading "ALL SYSTEMS: DAMAGED. ABORT!" (the ship is HIFI44_2's build); and on beaches lies its wreck, broken in two and run aground. See Structures below (`/foglurker locate ship` and `ship-wreck`).
+
 **Faster structure placement and start-up (2.9.2).** The mod's structures check for flat, dry ground much faster (the steep corners and the shore are looked at first, and no spot of ground is read twice); they still land in exactly the same places. The big one's animation file moved out of GeckoLib's folders, so GeckoLib no longer reads all of it for nothing at every start, and the mod reads it in the background while the game loads instead of the first time the creature is drawn (no more stutter at first sight).
 
 **Fixes and clean-up (2.9.1).** The pillager patrol now acts like a patrol: the creature walks up with its puppet pillagers instead of wandering off like a farm animal. The tower knock-off and the maul after it land only on the player they were meant for, and a soul-fire ward lit meanwhile now stops the swipe and the bites. A creature frozen with `{NoAI:1b}` now leaves instead of holding its hunt forever, and a spectator looking into a lookout-tower chest no longer rolls its loot. Your voice copy no longer sends a paid request with no voice in it, a damaged API key can no longer end up in the log, and a damaged voice timestamp no longer stops the 30-day clean-up. Unused code was removed and the render and per-tick code does less work.
@@ -129,7 +131,7 @@ Only while you sleep (about one sleep in three, after the grace period): a momen
 
 ## Structures
 
-Seven places in the world belong to it. Their chests hold the mod's own items. **None of them is ever built on water:** before one is built, the ground under every part of it (and 3 blocks round) is checked, and if any of it is sea, river or lake, it is built somewhere else instead. **They also stand level on the ground:** each is set at the middle height of the ground under all of it (not just the spot under its middle), a little way off if the ground there is too steep (for the small fog well and destroyed tower, the ground just round them counts too, as the land is only reshaped a few blocks), and the land round it is shaped to meet its floor, so nothing floats over a slope or sinks into a hill. A cave or ravine can still open up right beside one: those are cut into the land after it is built.
+Seven places in the world belong to it, and since 2.10.0 two ships lie off its coasts (below). The seven's chests hold the mod's own items. **None of the seven is ever built on water:** before one is built, the ground under every part of it (and 3 blocks round) is checked, and if any of it is sea, river or lake, it is built somewhere else instead. **They also stand level on the ground:** each is set at the middle height of the ground under all of it (not just the spot under its middle), a little way off if the ground there is too steep (for the small fog well and destroyed tower, the ground just round them counts too, as the land is only reshaped a few blocks), and the land round it is shaped to meet its floor, so nothing floats over a slope or sinks into a hill. A cave or ravine can still open up right beside one: those are cut into the land after it is built.
 
 | Structure | Where | What is there |
 | --- | --- | --- |
@@ -140,6 +142,8 @@ Seven places in the world belong to it. Their chests hold the mod's own items. *
 | **Hunters' bunker** (uncommon) | hills, mountains, taigas | A dugout deep under the grass: a stone-lined, railed trench of twelve steps down to an arched door, a lantern post and a skull on a stake at the top, a hearth whose chimney pokes out of the ground, and inside a bunk, books, a workbench - and a hole clawed through one wall. Its teeth, a Protector of the Fog nearly spent, and a note on how to recharge it. |
 | **Fog-choked well** (rare) | plains, taigas, savannas, and now and then in their villages | A roofed well with a winch and its rope hanging into the dark, lantern posts and a bench, whose shaft is choked with cobwebs and grey powder, and a hidden chamber at the bottom with someone's bones. Fog of the Night, a Foggy Stick, bones. |
 | **Destroyed lookout tower** (uncommon) | forests, taigas, windswept hills | What it left of a lookout tower: the stumps of its legs still standing, the tallest 7 blocks high, and the rest of it a heap of dark oak logs, planks and beams thrown across the grass. Three chests lie in the wreck; two are empty. The third holds, always in the middle three slots and in this order, a spyglass, a note someone managed to hide from it ("Its weakness..." by UNKNOWN), and the Ascension From The Fog smithing template. |
+| **Moored ship** (rare, new in 2.10.0) | oceans, on open water only | A small ship lying still at anchor, sitting in the sea right up to its bow signs (built by HIFI44_2): an oak hull, a round glass bridge with the radar, sonar and captain's seats, its screens reading "ALL SYSTEMS: DAMAGED. ABORT!", "FUEL EMPTY!" and both engines "DAMAGED, UNUSABLE", a black box and its backup, cabins full of bunks, dining rooms, and an engine room marked "STAFF ONLY" and "DO NOT ENTER". It is only ever built where the sea is open all round it and deep enough for its keel. One redstone in the engine room's hopper, one in its chest. |
+| **Shipwreck** (rare, new in 2.10.0) | beaches | The same ship run aground: broken in two behind the bridge, its bow half sunk into the sand, its side torn open, the cabin roof caved in onto the bunks, the bridge glass shattered, its lights out and sand drifted through its lower decks. The signs still say all systems are damaged. The redstone is still there: one in the hopper, one in the chest. |
 
 What they change:
 - The lookout tower, the abandoned castle and the hunters' bunker are its **hotspots**: at night it is half again as likely to come when someone is in one, picks them first, and stalks more. Sleep in a bed in one and the chance of sleep paralysis is **25%** instead of 5%.
@@ -408,7 +412,7 @@ Minecraft commands use spaces, so `foglurker→spawn` is typed `/foglurker spawn
 | `/foglurker spawn [player] [disguise] [attack\|watch]` | cheats / op | Spawns it now. Disguises: `player`, `dog`, `cow`, `sheep`, `pig`, `chicken`, `wolf`, `horse`, `donkey`, `llama`, `goat`, `rabbit`, `fox`, `cat`, `mooshroom`, `villager`, `baby_villager`, `wandering_trader` (also `merchant`), `zombie`, `skeleton`, `creeper`, `spider`, `husk`, `stray`, `enderman`, `witch`, `pillager`, `crawler` (itself), `random` |
 | `/foglurker spawn tree-hang [player]` | cheats / op | Its real shape, hanging upside down from a tree near them (5 to 14 blocks away). With no trees near them: "no suitable trees found". Not for someone in Creative or spectator mode |
 | `/foglurker force spawn [disguise] [attack\|watch\|random] [player]` | cheats / op | The same as `spawn`, with the other `force` commands |
-| `/foglurker locate <tower\|tower-destroyed\|campfire\|castle\|castle-abandoned\|bunker\|well>` | op | Finds the nearest of the mod's structures, like `/locate` (click the coordinates to teleport there) |
+| `/foglurker locate <tower\|tower-destroyed\|campfire\|castle\|castle-abandoned\|bunker\|well\|ship\|ship-wreck>` | op | Finds the nearest of the mod's structures, like `/locate` (click the coordinates to teleport there) |
 | `/foglurker gracetimer` | everyone | Time left in the grace period |
 | `/foglurker guide give [player]` | everyone (for someone else: cheats / op) | Gives the guide book "The Fog Lurker" by HIFI44_2 (every player gets one, once, the first time they play in a world with the mod). Also `/foglurker guide` |
 | `/foglurker endgrace` | cheats / op | Ends the grace period right now (stays ended even if you switch to a mode with a longer one). The first spawn roll comes `spawnRollMinutes` (10 by default) later |
@@ -545,7 +549,7 @@ What it learns about play style (movement habits, recent chat lines, your dog's 
 (For Fabric 1.21.1 or 1.21.11, see the README in that version's folder.)
 
 1. Install **Minecraft Forge 1.20.1** (47.x).
-2. Put `FogLurker-2.9.2.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
+2. Put `FogLurker-2.10.0.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
 3. Optional, for voices: install **Simple Voice Chat** for Forge 1.20.1 on the server and every client.
 
 GeckoLib (which draws the creature) is inside the jar: you do not need to download it.
@@ -658,7 +662,7 @@ The number lives in `mod_version` in `gradle.properties`.
 Requires Java 17.
 
 ```bash
-./gradlew build               # -> build/libs/FogLurker-2.9.2.jar
+./gradlew build               # -> build/libs/FogLurker-2.10.0.jar
 ./gradlew runGameTestServer   # boots a real server and runs the in-game tests
 ```
 
