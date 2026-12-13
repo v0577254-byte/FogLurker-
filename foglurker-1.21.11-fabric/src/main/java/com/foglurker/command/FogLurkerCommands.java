@@ -1268,6 +1268,11 @@ public final class FogLurkerCommands {
             ctx.getSource().sendFailure(Component.literal("Advanced voice snippets are switched off on this server (config voiceCloning)."));
             return 0;
         }
+        if (!com.foglurker.voice.VoiceConsent.isOptedIn(p.getUUID())) {
+            // (Accepting without it would be undone silently a few minutes later.)
+            ctx.getSource().sendFailure(Component.literal("Opt in to voice snippets first (/fglurk optin), then accept these terms."));
+            return 0;
+        }
         if (!com.foglurker.voice.VoiceClone.accept(p.getUUID())) {
             ctx.getSource().sendFailure(Component.literal("The voice copy list cannot be opened right now. Try again in a minute."));
             return 0;

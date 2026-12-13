@@ -23,6 +23,7 @@
   "death.attack.foglurker.protector": "%1$s was cut down by %2$s",
   "death.attack.foglurker.protector.item": "%1$s was cut down by %2$s using %3$s",
   "death.attack.foglurker.sleep_paralysis": "%1$s never woke up",
+  "death.attack.foglurker.sleep_paralysis.player": "%1$s never woke up",
   "item.foglurker.helmet_of_the_fog": "Helmet of the Fog",
   "item.foglurker.chestplate_of_the_fog": "Chestplate of the Fog",
   "item.foglurker.leggings_of_the_fog": "Leggings of the Fog",

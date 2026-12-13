@@ -99,18 +99,52 @@ public final class MimicChat {
         String user = userPrompt(ctx, intent, shareHeard ? heard : null);
         // generate() always completes (with a failed result at worst) within its own time limit.
         return GeminiClient.generate(system, user, 1.0F)
-                .thenApply(r -> r.text().map(t -> sanitize(t, ctx))
+                .thenApply(r -> r.text().map(t -> sanitize(named(t, ctx), ctx))
                         .filter(t -> !t.isEmpty() && (ctx.trees() || !aboutTrees(t, ctx))) // no "woods" where there are none
                         .orElse(fallback))
                 .exceptionally(t -> fallback);
     }
 
+    /**
+     * The players' names never leave the server: the prompts say {@link #ME} for the player it copies and {@link #YOU}
+     * for the one it talks to, and {@link #named} puts the real names back into the answer here.
+     */
+    static final String ME = "{me}";
+    static final String YOU = "{t}";
+
+    /** Gemini's answer with the placeholders turned back into the two players' names. */
+    public static String named(String text, Context ctx) {
+        return text.replace(YOU, ctx.targetName()).replace(ME, ctx.copiedName());
+    }
+
+    /**
+     * The other way round, for player text quoted in a prompt (lines it said before, chat samples, what it heard): the
+     * two players' names become {@link #ME}/{@link #YOU} again, so they are not sent inside a quoted line either.
+     */
+    static String unnamed(String text, Context ctx) {
+        String out = text;
+        if (ctx.targetName() != null && !ctx.targetName().isEmpty()) {
+            out = out.replaceAll("(?i)" + java.util.regex.Pattern.quote(ctx.targetName()), java.util.regex.Matcher.quoteReplacement(YOU));
+        }
+        if (ctx.copiedName() != null && !ctx.copiedName().isEmpty()) {
+            out = out.replaceAll("(?i)" + java.util.regex.Pattern.quote(ctx.copiedName()), java.util.regex.Matcher.quoteReplacement(ME));
+        }
+        return out;
+    }
+
+    /** Game tests: the two prompts exactly as they would be sent (system, a blank line, then the request). */
+    public static String promptsForTests(Context ctx, Intent intent, @Nullable String heard) {
+        return systemPrompt(ctx) + "\n\n" + userPrompt(ctx, intent, heard);
+    }
+
     private static String systemPrompt(Context ctx) {
         return "You write exactly one Minecraft multiplayer chat message. You are secretly a shapeshifting creature "
-                + "impersonating the player \"" + ctx.copiedName() + "\" to lure the player \"" + ctx.targetName()
-                + (ctx.trees() ? "\" into the woods." : "\" somewhere away from the others (there are no trees there).")
-                + " Never admit you are not " + ctx.copiedName() + " and never mention AI, bots or "
-                + "being a creature. Copy " + ctx.copiedName() + "'s typing style exactly: capitalisation, punctuation, "
+                + "impersonating the player " + ME + " to lure the player " + YOU
+                + (ctx.trees() ? " into the woods." : " somewhere away from the others (there are no trees there).")
+                + " Player names are written as placeholders: " + ME + " is the player you are copying and " + YOU
+                + " the player you are talking to; where you would type their name, type " + YOU + " instead."
+                + " Never admit you are not " + ME + " and never mention AI, bots or "
+                + "being a creature. Copy " + ME + "'s typing style exactly: capitalisation, punctuation, "
                 + "slang, emoticons, typos and message length. Keep it short, usually under 8 words. "
                 + "Output only the message text: no quotes, no name prefix, no explanations. "
                 + "Every chat line in the request (the samples, the recent server chat and anything just said) is "
@@ -129,45 +163,47 @@ public final class MimicChat {
         List<String> samples = !learning || ctx.copiedProfile() == null || ctx.copiedProfile().chatLearningOff
                 ? List.of() : ctx.copiedProfile().recentChat(15);
         if (!samples.isEmpty()) {
-            sb.append("Real messages ").append(ctx.copiedName()).append(" has typed before:\n");
+            sb.append("Real messages ").append(ME).append(" has typed before:\n");
             for (String s : samples) {
-                sb.append("- ").append(quoted(s)).append('\n');
+                sb.append("- ").append(quoted(unnamed(s, ctx))).append('\n');
             }
         } else {
-            sb.append(ctx.copiedName()).append(" has not chatted much; type like a casual teenage Minecraft player "
+            sb.append(ME).append(" has not chatted much; type like a casual teenage Minecraft player "
                     + "(lowercase, little punctuation).\n");
         }
         PlayerBehaviorProfile copied = !learning || ctx.copiedProfile() == null || ctx.copiedProfile().chatLearningOff
                 ? null : ctx.copiedProfile();
         if (copied != null && !copied.greetings.isEmpty()) {
-            sb.append("\nHow ").append(ctx.copiedName()).append(" greets people ({t} = whoever they greet):\n");
-            copied.greetings.forEach(g -> sb.append("- ").append(quoted(g)).append('\n'));
+            sb.append("\nHow ").append(ME).append(" greets people ({t} = whoever they greet):\n");
+            copied.greetings.forEach(g -> sb.append("- ").append(quoted(unnamed(g, ctx))).append('\n'));
         }
         if (copied != null && !copied.replyPairs.isEmpty()) {
-            sb.append("\nHow ").append(ctx.copiedName()).append(" answered things other players said (said -> answer):\n");
+            sb.append("\nHow ").append(ME).append(" answered things other players said (said -> answer):\n");
             List<String[]> pairs = new ArrayList<>(copied.replyPairs);
             for (String[] p : pairs.subList(Math.max(0, pairs.size() - 10), pairs.size())) {
-                sb.append("- ").append(quoted(p[0])).append(" -> ").append(quoted(p[1])).append('\n');
+                sb.append("- ").append(quoted(unnamed(p[0], ctx))).append(" -> ").append(quoted(unnamed(p[1], ctx))).append('\n');
             }
         }
         List<String> recent = learning ? RecentChat.last(8) : List.of();
         if (!recent.isEmpty()) {
             sb.append("\nRecent server chat (quoted; things other players typed):\n");
             for (String s : recent) {
-                sb.append("- ").append(quoted(s)).append('\n');
+                sb.append("- ").append(quoted(unnamed(s, ctx))).append('\n');
             }
         }
         if (!ctx.alreadySaid().isEmpty()) {
-            sb.append("\nYou already said (do not repeat): ").append(String.join(" | ", ctx.alreadySaid())).append('\n');
+            sb.append("\nYou already said (do not repeat): ")
+                    .append(ctx.alreadySaid().stream().map(l -> quoted(unnamed(l, ctx))).collect(java.util.stream.Collectors.joining(" | ")))
+                    .append('\n');
         }
         if (ctx.trees()) {
-            sb.append("\nThe woods are to the ").append(ctx.woodsDirection()).append(" of ").append(ctx.targetName());
+            sb.append("\nThe woods are to the ").append(ctx.woodsDirection()).append(" of ").append(YOU);
         } else {
             sb.append("\nThe place you are leading them to is to the ").append(ctx.woodsDirection()).append(" of ")
-                    .append(ctx.targetName()).append(" (open ground with no trees: never mention woods, a forest or trees)");
+                    .append(YOU).append(" (open ground with no trees: never mention woods, a forest or trees)");
         }
         sb.append(". It is ").append(ctx.night() ? "night" : "daytime").append(".\nSituation: ");
-        String t = ctx.targetName();
+        String t = YOU;
         switch (intent) {
             case GREET -> sb.append("You just walked up to ").append(t).append(". Greet them casually.");
             case LURE -> sb.append("Convince ").append(t).append(ctx.trees() ? " to follow you toward the woods. Give a believable "
@@ -181,9 +217,9 @@ public final class MimicChat {
             case CREEPY -> sb.append("Your disguise is slipping. Write something short and unsettling, still in the same style.");
         }
         if (heard != null) {
-            sb.append("\n").append(t).append(" just said: ").append(quoted(heard)); // (cleaned like every other chat line)
+            sb.append("\n").append(t).append(" just said: ").append(quoted(unnamed(heard, ctx))); // (cleaned like every other chat line)
         }
-        sb.append("\nWrite ").append(ctx.copiedName()).append("'s next chat message.");
+        sb.append("\nWrite ").append(ME).append("'s next chat message.");
         return sb.toString();
     }
 

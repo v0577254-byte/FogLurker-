@@ -930,7 +930,35 @@ public final class FogLurkerGameTests {
                 check(stack.getMaxDamage() == 10 && com.foglurker.item.ProtectorOfTheFogItem.charges(stack) == 10, "it should hold 10 scare bursts");
                 sword.hurtEnemy(stack, friend, p);
                 check(stack.getDamageValue() == 0, "hitting things must not use up scare bursts");
-                check(stack.getXpRepairRatio() == 0F, "Mending must not refill scare bursts");
+                // Mending (only by command or NBT) is taken off before an XP orb can use it, and the orb does not
+                // crash the server (a repair ratio of 0 made Forge's orb repair call itself forever).
+                ItemStack mended = new ItemStack(sword);
+                mended.enchant(net.minecraft.world.item.enchantment.Enchantments.MENDING, 1);
+                mended.setDamageValue(1);
+                ItemStack handBefore = p.getMainHandItem().copy();
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, mended);
+                try {
+                    p.takeXpDelay = 0;
+                    new net.minecraft.world.entity.ExperienceOrb(h.getLevel(), p.getX(), p.getY(), p.getZ(), 7).playerTouch(p);
+                    check(mended.getDamageValue() == 1, "Mending must not refill scare bursts");
+                    check(mended.getEnchantmentLevel(net.minecraft.world.item.enchantment.Enchantments.MENDING) == 0, "Mending is taken off");
+                } finally {
+                    p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, handBefore);
+                }
+                // In an anvil, anything on the right gives nothing to take: no stale renamed sword that eats the stack.
+                var anvil = new net.minecraft.world.inventory.AnvilMenu(0, p.getInventory());
+                var menuBefore = p.containerMenu;
+                p.containerMenu = anvil;
+                try {
+                    anvil.getSlot(0).set(new ItemStack(sword));
+                    anvil.setItemName("renamed");
+                    check(!anvil.getSlot(2).getItem().isEmpty(), "renaming alone still works");
+                    anvil.getSlot(1).set(new ItemStack(Items.DIAMOND, 64));
+                    check(anvil.getSlot(2).getItem().isEmpty() && anvil.getCost() == 0,
+                            "with something on the right there is nothing to take: " + anvil.getSlot(2).getItem());
+                } finally {
+                    p.containerMenu = menuBefore;
+                }
                 // A scare burst reaches the creature hunting you wherever you aim: it flees or is weakened.
                 FogLurkerSavedData data = FogLurkerSavedData.get(server);
                 LurkerDifficulty before = data.difficulty();
@@ -1763,6 +1791,16 @@ public final class FogLurkerGameTests {
                     // By day the usual rolls go on.
                     ow.setDayTime(24000L * 11 + 6000);
                     check(!LurkerDirector.nightSchedule(server, data) && mine.get() == 0, "by day: the usual rolls (and nothing from the schedule)");
+                    // /time set takes the day count back to 0: the record of night 10 must not block every night until
+                    // the count catches up again.
+                    ow.setDayTime(22500);
+                    check(LurkerDirector.nightSchedule(server, data) && data.nightVisited() < 10,
+                            "after /time set the old night is forgotten: visited " + data.nightVisited());
+                    LurkerDirector.active().forEach(l -> {
+                        if (l.brain() != null) {
+                            l.brain().vanish(true);
+                        }
+                    });
                 } finally {
                     ow.setDayTime(time);
                     ow.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(cycle, server);
@@ -3998,6 +4036,54 @@ public final class FogLurkerGameTests {
                 throw new GameTestAssertException(e.toString());
             }
         });
+    }
+
+    @GameTest(template = "empty", batch = "chatmemory", timeoutTicks = 100)
+    public static void chatOptOutKeepsNoWords(GameTestHelper h) {
+        logged(h, () -> {
+            MinecraftServer server = h.getLevel().getServer();
+            ServerPlayer quiet = player(h, 1.5, 1.5);
+            ServerPlayer other = player(h, 3.5, 1.5);
+            var data = com.foglurker.world.FogLurkerSavedData.get(server);
+            com.foglurker.learning.ChatMemory.reset();
+            // Someone who turned learning off speaks: not even the server's memory of the last line keeps their words.
+            com.foglurker.learning.ChatMemory.onChat(server, quiet, "synthetic secret line 42", false, null);
+            var f = com.foglurker.learning.ChatMemory.class.getDeclaredField("last");
+            f.setAccessible(true);
+            Object said = f.get(null);
+            check(said != null && !said.toString().contains("synthetic secret line 42"),
+                    "an opted-out player's words must not be kept, even in memory: " + said);
+            // ...and the next line is never paired with what they said.
+            var prof = data.profile(other.getUUID());
+            prof.forgetChat();
+            prof.chatLearningOff = false;
+            com.foglurker.learning.ChatMemory.onChat(server, other, "an answer", true, prof);
+            check(prof.replyPairs.isEmpty(), "an answer to an opted-out player must not be learned: " + prof.replyPairs.size());
+            com.foglurker.learning.ChatMemory.reset();
+        });
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "chatmemory", timeoutTicks = 100)
+    public static void geminiPromptsCarryNoNames(GameTestHelper h) {
+        logged(h, () -> {
+            // Synthetic names: the prompts sent to Gemini hold placeholders, and the answer gets the names back here.
+            String copied = "Zqx_CopiedTest";
+            String target = "Zqx_TargetTest";
+            // (Lines it said before, and what it heard, can hold the names too: they are replaced inside quotes as well.)
+            var ctx = new com.foglurker.chat.MimicChat.Context(copied, target, null, "north", true,
+                    java.util.List.of("hey " + target + " over here", "its me " + copied.toLowerCase(java.util.Locale.ROOT)));
+            for (var intent : com.foglurker.chat.MimicChat.Intent.values()) {
+                String prompts = com.foglurker.chat.MimicChat.promptsForTests(ctx, intent, "where r u " + copied);
+                String lower = prompts.toLowerCase(java.util.Locale.ROOT);
+                check(!lower.contains(copied.toLowerCase(java.util.Locale.ROOT)) && !lower.contains(target.toLowerCase(java.util.Locale.ROOT)),
+                        intent + ": a player's name went into the prompt");
+                check(prompts.contains("{me}") && prompts.contains("{t}"), intent + ": the placeholders are missing");
+            }
+            String back = com.foglurker.chat.MimicChat.named("yo {t} its {me}", ctx);
+            check(back.equals("yo " + target + " its " + copied), "names not put back: " + back);
+        });
+        h.succeed();
     }
 
     @GameTest(template = "empty", batch = "chatmemory", timeoutTicks = 100)

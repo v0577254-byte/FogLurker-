@@ -110,6 +110,18 @@ public final class LurkerTowerKnock {
         return !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
     }
 
+    /**
+     * You got away from it mid-maul (into a ward or the water, where it cannot follow): the maul is over, its body lets
+     * go of you, and it does not pick up again the moment you step back out.
+     */
+    void breakOffMaul() {
+        if (maulLeft > 0) {
+            maulLeft = 0;
+            maulStarted = false;
+            brain.mob.setAct(FogLurkerEntity.ACT_NONE);
+        }
+    }
+
     /** While it mauls you its ordinary bite waits (the maul is the bite). */
     boolean isMauling() {
         return maulLeft > 0 && maulStarted;

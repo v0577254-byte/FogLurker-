@@ -107,13 +107,20 @@ public final class LurkerDirector {
         // and would keep counting as hunting someone: after 10 seconds without thinking it is sent away.
         for (FogLurkerEntity l : List.copyOf(ACTIVE)) {
             LurkerBrain b = l.brain();
-            if (b == null || b.isEnded()) {
+            if (b == null) {
+                continue;
+            }
+            if (b.isEnded()) {
+                // Ended but stuck where nothing ticks (a flop that can never finish): gone, so it stops counting.
+                if (l.level() instanceof ServerLevel sl && !sl.isPositionEntityTicking(l.blockPosition())) {
+                    safely("a frozen creature", l::discard);
+                }
                 continue;
             }
             if (b.lastTickedAt() < 0) {
                 b.noteTicked(server.getTickCount());
             } else if (server.getTickCount() - b.lastTickedAt() > 200) {
-                safely("a frozen creature", b::dismiss);
+                safely("a frozen creature", b::dismissAtOnce); // (no flop: that would wait for a tick that never comes)
             }
         }
         safely("puppets", () -> server.getAllLevels().forEach(l -> Puppets.sweep(l, server.getTickCount())));
@@ -169,6 +176,11 @@ public final class LurkerDirector {
         long dayTime = overworld.getDayTime();
         long day = Math.floorDiv(dayTime, 24000L);
         int time = (int) Math.floorMod(dayTime, 24000L);
+        if (data.nightVisited() > day) {
+            // Time went backwards (/time set resets the day count): the old record would block every night until the
+            // count caught up again.
+            data.setNightVisited(-1);
+        }
         if (time < NIGHT_START || time >= NIGHT_END) {
             // Slept through a visit night (sleeping jumps to the morning): it comes in the first minute of the
             // morning instead. The usual rolls go on as well.
@@ -926,6 +938,10 @@ public final class LurkerDirector {
         boolean dogAvailable = dogKnown && (realDog == null || realDog.distanceTo(target) > 24);
 
         List<Option> options = new ArrayList<>();
+        if (forced == Disguise.PLAYER && friend == null && targetProfile.chatLearningOff) {
+            // Even by command: never a copy of a player who opted out, in their own name and skin.
+            forced = Disguise.CRAWLER;
+        }
         if (forced != null) {
             options.add(new Option(modeFor(forced, friend != null), forced, 1));
         } else if (level.isNight()) {

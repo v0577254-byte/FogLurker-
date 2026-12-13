@@ -39,7 +39,8 @@ public final class PlayerEvents {
                 // (not for a spectator: like vanilla, looking in must not roll the loot)
                 ServerPlayer sp = player instanceof ServerPlayer p ? p : null;
                 pinLookoutIngot(level, hit.getBlockPos(), sp);
-                if (state.getValue(net.minecraft.world.level.block.ChestBlock.TYPE) != net.minecraft.world.level.block.state.properties.ChestType.SINGLE) {
+                if (state.hasProperty(net.minecraft.world.level.block.ChestBlock.TYPE) // (a modded chest may not have it)
+                        && state.getValue(net.minecraft.world.level.block.ChestBlock.TYPE) != net.minecraft.world.level.block.state.properties.ChestType.SINGLE) {
                     pinLookoutIngot(level, hit.getBlockPos().relative(net.minecraft.world.level.block.ChestBlock.getConnectedDirection(state)), sp);
                 }
             }

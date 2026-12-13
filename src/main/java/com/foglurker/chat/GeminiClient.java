@@ -530,6 +530,11 @@ public final class GeminiClient {
 
     /** Reads the reply as text, but gives up (without buffering the rest) once it passes {@link #MAX_REPLY_BYTES}. */
     private static HttpResponse.BodyHandler<String> cappedBody() {
+        return cappedBody(MAX_REPLY_BYTES);
+    }
+
+    /** A reply body read as text, but never more than {@code maxBytes} (an oversized 200 fails; an oversized error keeps its status). */
+    public static HttpResponse.BodyHandler<String> cappedBody(int maxBytes) {
         return info -> new HttpResponse.BodySubscriber<>() {
             private final CompletableFuture<String> result = new CompletableFuture<>();
             private final java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
@@ -553,7 +558,7 @@ public final class GeminiClient {
                     return;
                 }
                 for (java.nio.ByteBuffer b : items) {
-                    if (buf.size() + b.remaining() > MAX_REPLY_BYTES) {
+                    if (buf.size() + b.remaining() > maxBytes) {
                         done = true;
                         subscription.cancel();
                         if (info.statusCode() != 200) {

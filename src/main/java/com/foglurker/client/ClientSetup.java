@@ -18,14 +18,21 @@ public final class ClientSetup {
     /** The creature's own distance fog, for when another mod switches Minecraft's fog off (see DepthFog). */
     @SubscribeEvent
     public static void registerShaders(net.minecraftforge.client.event.RegisterShadersEvent event) {
+        // A reload closes the old shaders: never keep one that failed to load again (it would draw with a deleted program).
+        DepthFog.setShader(null);
+        FogWisps.setShader(null);
         try {
             event.registerShader(new net.minecraft.client.renderer.ShaderInstance(event.getResourceProvider(),
                     FogLurkerMod.id("depth_fog"), com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION), DepthFog::setShader);
-            event.registerShader(new net.minecraft.client.renderer.ShaderInstance(event.getResourceProvider(),
-                    FogLurkerMod.id("fog_wisp"), com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX_COLOR), FogWisps::setShader);
         } catch (Exception e) {
             // A graphics driver that will not compile it: the fog veil over the screen still shows the fog.
             FogLurkerMod.LOGGER.warn("Fog Lurker: its own fog shader could not be loaded ({}); using the fog veil only", e.toString());
+        }
+        try {
+            event.registerShader(new net.minecraft.client.renderer.ShaderInstance(event.getResourceProvider(),
+                    FogLurkerMod.id("fog_wisp"), com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX_COLOR), FogWisps::setShader);
+        } catch (Exception e) {
+            FogLurkerMod.LOGGER.warn("Fog Lurker: its fog wisp shader could not be loaded ({}); no wisps", e.toString());
         }
     }
 

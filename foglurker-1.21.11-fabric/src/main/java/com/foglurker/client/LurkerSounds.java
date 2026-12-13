@@ -64,7 +64,7 @@ public final class LurkerSounds {
     public static void tick(FogLurkerEntity e) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || !e.isBig() || e.getDisguise() != Disguise.CRAWLER || e.isTransforming() || e.isFlopped()
-                || e.isInvisible() || mc.player.distanceToSqr(e) > RANGE * RANGE) {
+                || e.isInvisible() || e.isSilent() || mc.player.distanceToSqr(e) > RANGE * RANGE) {
             if (e.soundState instanceof State s) {
                 s.started = false; // (starts afresh when it comes back: no step for the distance it moved meanwhile)
             }

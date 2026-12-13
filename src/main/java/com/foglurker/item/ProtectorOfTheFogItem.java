@@ -81,13 +81,46 @@ public class ProtectorOfTheFogItem extends SwordItem {
     public static void onAnvil(net.minecraftforge.event.AnvilUpdateEvent event) {
         if (event.getLeft().getItem() instanceof ProtectorOfTheFogItem && !event.getRight().isEmpty()) {
             event.setCanceled(true);
+            // A cancel leaves the last result in the output (a renamed sword, at cost 1): taking it would eat the
+            // right-hand stack. Nothing can be taken.
+            if (event.getPlayer() != null && event.getPlayer().containerMenu instanceof net.minecraft.world.inventory.AnvilMenu menu) {
+                menu.getSlot(menu.getResultSlot()).set(ItemStack.EMPTY);
+                menu.setMaximumCost(0);
+            }
         }
     }
 
-    /** Mending (only possible through commands or NBT edits) must not refill scare bursts from XP. */
+    /**
+     * Mending (only possible through commands or NBT edits) must not refill scare bursts from XP. It is taken off
+     * before an orb can use it. (Not with a repair ratio of 0: Forge's orb repair then calls itself forever.)
+     */
+    @net.minecraftforge.eventbus.api.SubscribeEvent
+    public static void onPickupXp(net.minecraftforge.event.entity.player.PlayerXpEvent.PickupXp event) {
+        for (ItemStack s : event.getEntity().getInventory().items) {
+            dropMending(s);
+        }
+        for (ItemStack s : event.getEntity().getInventory().offhand) {
+            dropMending(s);
+        }
+        for (ItemStack s : event.getEntity().getInventory().armor) {
+            dropMending(s);
+        }
+    }
+
     @Override
-    public float getXpRepairRatio(ItemStack stack) {
-        return 0F;
+    public void inventoryTick(ItemStack stack, Level level, net.minecraft.world.entity.Entity entity, int slot, boolean selected) {
+        if (!level.isClientSide) {
+            dropMending(stack);
+        }
+    }
+
+    private static void dropMending(ItemStack stack) {
+        if (stack.getItem() instanceof ProtectorOfTheFogItem
+                && stack.getEnchantmentLevel(net.minecraft.world.item.enchantment.Enchantments.MENDING) > 0) {
+            java.util.Map<Enchantment, Integer> ench = net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantments(stack);
+            ench.remove(net.minecraft.world.item.enchantment.Enchantments.MENDING);
+            net.minecraft.world.item.enchantment.EnchantmentHelper.setEnchantments(ench, stack);
+        }
     }
 
     // Unenchantable: not at a table, not with books on an anvil.

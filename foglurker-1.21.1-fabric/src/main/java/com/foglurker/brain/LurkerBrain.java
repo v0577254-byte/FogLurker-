@@ -1585,6 +1585,9 @@ public final class LurkerBrain {
         if (warded || targetInWater) {
             clearBreaking(); // it stopped digging toward you: no cracks left on the wall
         }
+        if (warded || targetInWater) {
+            towerKnock.breakOffMaul();
+        }
         if (warded) {
             // Soul fire: it circles just outside the light and cannot touch you.
             targetWaterTicks++;
@@ -2079,6 +2082,37 @@ public final class LurkerBrain {
 
     // =================================================================== endings
 
+    /**
+     * Its chunk stopped being loaded while it was still out (its target logged out alone, went through a portal or
+     * teleported away in one step). It never comes back half-alive: it leaves at once, as if they got away.
+     */
+    public void onUnloaded() {
+        if (ended) {
+            return;
+        }
+        if ((phase == Phase.ATTACK || phase == Phase.TRANSFORM || meetingChase)
+                && FogLurkerConfig.COMMON.escapeEscalation.get() && !escaped) {
+            escaped = true;
+            PlayerBehaviorProfile gone = savedData().profile(targetId());
+            gone.escapes = Math.min(gone.escapes + 1, 10);
+            savedData().setDirty();
+        }
+        atOnce = true;
+        // Not from inside the entity manager's callback: leaving dismisses its puppets, which would change the very
+        // entity lists being walked. The next server task does it (nothing ticks it meanwhile).
+        server().execute(() -> vanish(false));
+    }
+
+    /** As {@link #dismiss()}, but no flop on the ground first (it is not ticking, so a flop would never finish). */
+    public void dismissAtOnce() {
+        meetingChase = false;
+        atOnce = true;
+        vanish(false);
+    }
+
+    /** Leaving without the flop, and removed on the next server task (see {@link #onUnloaded}). */
+    private boolean atOnce;
+
     public void vanish(boolean screaming) {
         if (ended) {
             return;
@@ -2103,7 +2137,7 @@ public final class LurkerBrain {
         ServerLevel level = level();
         boolean quietly = enc.mode() == Mode.TOWER_GAZER || enc.mode() == Mode.FOLLOWER && phase == Phase.LURK
                 || enc.mode() == Mode.UPRIGHT && phase == Phase.LURK; // (it just melts away)
-        if (!screaming && mob.isAttackForm() && mob.onGround() && !SpotFinder.isInWaterBody(mob) && !quietly) {
+        if (!screaming && !atOnce && mob.isAttackForm() && mob.onGround() && !SpotFinder.isInWaterBody(mob) && !quietly) {
             // Spotted in its real shape: it does not run. It flops flat on the ground like a pancake.
             VoiceBridge.stop(mob);
             digging.removeCracks();
@@ -2127,7 +2161,16 @@ public final class LurkerBrain {
         digging.removeCracks();
         clearFakeMine();
         clearFog(); // (its victims' fog lifts, unless another creature is fogging them)
-        mob.discard();
+        if (atOnce) {
+            FogLurkerEntity gone = mob;
+            server().execute(() -> {
+                if (!gone.isRemoved()) {
+                    gone.discard();
+                }
+            });
+        } else {
+            mob.discard();
+        }
     }
 
     // =================================================================== helpers

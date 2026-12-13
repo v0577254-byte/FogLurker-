@@ -1780,6 +1780,16 @@ public final class FogLurkerGameTests {
                     // By day the usual rolls go on.
                     ow.setDayTime(24000L * 11 + 6000);
                     check(!LurkerDirector.nightSchedule(server, data) && mine.get() == 0, "by day: the usual rolls (and nothing from the schedule)");
+                    // /time set takes the day count back to 0: the record of night 10 must not block every night until
+                    // the count catches up again.
+                    ow.setDayTime(22500);
+                    check(LurkerDirector.nightSchedule(server, data) && data.nightVisited() < 10,
+                            "after /time set the old night is forgotten: visited " + data.nightVisited());
+                    LurkerDirector.active().forEach(l -> {
+                        if (l.brain() != null) {
+                            l.brain().vanish(true);
+                        }
+                    });
                 } finally {
                     ow.setDayTime(time);
                     ow.getGameRules().set(net.minecraft.world.level.gamerules.GameRules.ADVANCE_TIME, cycle, server);
@@ -4495,6 +4505,54 @@ public final class FogLurkerGameTests {
                 throw new GameTestAssertException(net.minecraft.network.chat.Component.literal(e.toString()), 0);
             }
         });
+    }
+
+    @GameTest(environment = "foglurker:chatmemory", maxTicks = 100)
+    public void chatOptOutKeepsNoWords(GameTestHelper h) {
+        logged(h, () -> {
+            MinecraftServer server = h.getLevel().getServer();
+            ServerPlayer quiet = player(h, 1.5, 1.5);
+            ServerPlayer other = player(h, 3.5, 1.5);
+            var data = com.foglurker.world.FogLurkerSavedData.get(server);
+            com.foglurker.learning.ChatMemory.reset();
+            // Someone who turned learning off speaks: not even the server's memory of the last line keeps their words.
+            com.foglurker.learning.ChatMemory.onChat(server, quiet, "synthetic secret line 42", false, null);
+            var f = com.foglurker.learning.ChatMemory.class.getDeclaredField("last");
+            f.setAccessible(true);
+            Object said = f.get(null);
+            check(said != null && !said.toString().contains("synthetic secret line 42"),
+                    "an opted-out player's words must not be kept, even in memory: " + said);
+            // ...and the next line is never paired with what they said.
+            var prof = data.profile(other.getUUID());
+            prof.forgetChat();
+            prof.chatLearningOff = false;
+            com.foglurker.learning.ChatMemory.onChat(server, other, "an answer", true, prof);
+            check(prof.replyPairs.isEmpty(), "an answer to an opted-out player must not be learned: " + prof.replyPairs.size());
+            com.foglurker.learning.ChatMemory.reset();
+        });
+        h.succeed();
+    }
+
+    @GameTest(environment = "foglurker:chatmemory", maxTicks = 100)
+    public void geminiPromptsCarryNoNames(GameTestHelper h) {
+        logged(h, () -> {
+            // Synthetic names: the prompts sent to Gemini hold placeholders, and the answer gets the names back here.
+            String copied = "Zqx_CopiedTest";
+            String target = "Zqx_TargetTest";
+            // (Lines it said before, and what it heard, can hold the names too: they are replaced inside quotes as well.)
+            var ctx = new com.foglurker.chat.MimicChat.Context(copied, target, null, "north", true,
+                    java.util.List.of("hey " + target + " over here", "its me " + copied.toLowerCase(java.util.Locale.ROOT)));
+            for (var intent : com.foglurker.chat.MimicChat.Intent.values()) {
+                String prompts = com.foglurker.chat.MimicChat.promptsForTests(ctx, intent, "where r u " + copied);
+                String lower = prompts.toLowerCase(java.util.Locale.ROOT);
+                check(!lower.contains(copied.toLowerCase(java.util.Locale.ROOT)) && !lower.contains(target.toLowerCase(java.util.Locale.ROOT)),
+                        intent + ": a player's name went into the prompt");
+                check(prompts.contains("{me}") && prompts.contains("{t}"), intent + ": the placeholders are missing");
+            }
+            String back = com.foglurker.chat.MimicChat.named("yo {t} its {me}", ctx);
+            check(back.equals("yo " + target + " its " + copied), "names not put back: " + back);
+        });
+        h.succeed();
     }
 
     @GameTest(environment = "foglurker:chatmemory", maxTicks = 100)

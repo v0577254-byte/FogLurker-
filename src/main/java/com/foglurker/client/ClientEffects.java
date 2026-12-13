@@ -115,6 +115,8 @@ public final class ClientEffects {
         Apparitions.clear();
         UnderBed.clear();
         ClientOmens.clear();
+        SleepVision.clear(); // (a sleep picture sent while in bed never shows in the next world)
+        alwaysFog = com.foglurker.world.FogLurkerSavedData.DEFAULT_ALWAYS_FOG / 100F; // (each world sends its own)
     }
 
     /** The view last told to the server (null: not yet, in this world). */

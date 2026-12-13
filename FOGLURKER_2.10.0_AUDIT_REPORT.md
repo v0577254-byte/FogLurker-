@@ -1,0 +1,105 @@
+# Fog Lurker 2.10.0 — audit report
+
+Source of the task: the owner's audit prompt (2.10.0 beta, jar-based leads). This file holds every finding, decision,
+test and metric. Player names, chat, keys and recordings never appear here; tests use synthetic data only.
+
+## Owner decisions (asked before starting)
+
+- Versions follow CLAUDE.md (MAJOR.FEATURES.PATCH), not the prompt's "no version bumps": fixes only → 2.10.1, any new
+  feature → 2.11.0, as one release.
+- Fabric 1.21.11 (legacy from Mon 14 Dec 2026 07:00 Budapest): bug fixes only, and only if done before then. No features.
+- `voiceCloning` stays **on** by default (the prompt asks for off). DEVIATION, by the owner's decision: players still
+  each opt in separately (`/fglurk ADVANCED`), accept terms that say they are 18+, and record a spoken consent sentence;
+  `disable` deletes their copy locally and at Google.
+
+## Resume checklist
+
+- [ ] Phase 1 BUG FIXES — B01–B11 verified; scan (5 read-only agents) triaged; fixes in Forge; tests; ported to private,
+      1.21.1 (and 1.21.11 if before the cut); all game tests run
+- [ ] Phase 2 CODE REMOVAL — 22 candidates classified; cleanup scan; animation dedup with equivalence check
+- [ ] Phase 3 FEATURES — F02, F10, F01+F05 assessed/implemented; others dispositioned; version bump
+- [ ] Phase 4 FINAL VALIDATION — builds, game tests, jar checks, load test, report, commit/push, jars
+
+## Builds in scope
+
+| Build | Path | Status |
+|---|---|---|
+| Forge 1.20.1 (primary) | `/home/user/Minecraft` | in scope |
+| Private (Forge + Discord) | local only | in scope (same source as Forge + private parts) |
+| Fabric 1.21.1 | `foglurker-1.21.1-fabric` | in scope |
+| Fabric 1.21.11 | `foglurker-1.21.11-fabric` | fixes only, before the legacy cut |
+
+## Phase 1 — BUG FIXES
+
+`ID | severity | confidence | location | evidence | impact | fix | regression test | status`
+
+| ID | Sev | Conf | Location | Evidence | Impact | Fix | Test | Status |
+|---|---|---|---|---|---|---|---|---|
+| B01 | MEDIUM LOW | 95% | `learning/ChatMemory.onChat` | `last = new Said(uuid, text, tick, learnable)` kept the raw text even when `learnable` was false. It was never paired, saved or sent (pairing checks `learnable`), and `forget()` already cleared it on opt-out. | An opted-out player's latest chat line stayed in server memory until the next chat message. No persistence or transmission. | Keep only who/when for non-learnable lines: `learnable ? text : ""`. | game test `chatOptOutKeepsNoWords` (see below) | FIXED |
+| B02 | HIGH | 95% | `chat/MimicChat.systemPrompt/userPrompt`, `brain/Hauntings` note prompt | Both Gemini prompts put the players' usernames in the request (`impersonating the player "<name>"`, `a Minecraft player called <name>`), whether or not those players had opted out of chat learning. | Usernames (identifiers) of players, including opted-out ones, reached a third-party service. | Names never leave the server: prompts use placeholders `{me}`/`{t}`; `MimicChat.named()` puts the real names back into the answer locally. The note prompt says "the player". | game test `geminiPromptsCarryNoNames` (synthetic names) | FIXED |
+| B03 | — | 90% | `security/SecureStorage.root()` | `<game dir>/foglurker_secure`, shared by every world of one installation; a dedicated server has its own game dir. Consent and voice copies are keyed by player UUID. | Consent is a person's choice, not a world's: the same person on the same install keeps their choice across their own worlds. Data never crosses to another installation or server. | None: intended scope, now documented here. | existing consent tests | NOT A BUG |
+| B04 | MEDIUM | 95% | `client/BigLurkerRig.load` | 2.9.2 added `pending.join()` on the render thread; it blocked only if the background read had not finished by the first draw (normally long done). | A possible one-time frame stall on very slow disks. | Never wait: until the read is done the built-in model is drawn; the result is picked up on a later frame. | showcase render run (stare scene) | FIXED |
+| B05 | MEDIUM LOW | 95% | same | A failed read fell back to one synchronous read and then never retried until a resource reload. | A broken/missing file left the built-in model for the rest of the session (that is the intended fallback, but no recovery). | Up to 3 tries, 3 s and 6 s apart, then the fallback until the next reload. | code review + render run | FIXED |
+| B06 | MEDIUM LOW | 85% | `client/DisguiseCache.KNOWN_PROFILES` | Plain `HashMap`, never pruned; filled from the skin lookup's callback (which in single player can run on the integrated server's thread). | Grows by one profile per player copied in a session (small); unsynchronised writes from two threads. | Synchronised LRU map, at most 256 profiles. | compile + render runs | FIXED |
+| B07 | — | 85% | `DisguiseCache.clear()` | `clear()` empties the per-entity dummies but keeps `KNOWN_PROFILES` on purpose (comment: skins are the same in every world). | Keeps a copy from flashing a default skin; now bounded by B06. | None. | — | NOT A BUG |
+| B08 | — | 90% | `voice/VoiceClone.deleteAtGoogle` | A copy made with another key stays in `PENDING_DELETE` (saved encrypted), with a one-time warning telling the admin to set that key again; only a SHA-256 fingerprint of the old key is kept, never the key; removed only on 2xx/404. | Already truthful and safe. | None. | existing voice-clone tests (`dropPendingForTests`, `madeWithForTests`) | ALREADY HANDLED |
+| B09 | — | 90% | `/fglurk ADVANCED`, `VoiceClone` | Server switch `voiceCloning` (default on) + per-player opt-in: terms with an "I am 18 or older" confirmation, then a spoken consent sentence; `disable` deletes everything. No age data is collected. | Self-declared age cannot be verified without collecting data, which the prompt forbids. | Default kept on (owner's decision, see above). | existing consent tests | DEVIATION (owner) |
+| B10 | LOW | 95% | `gradle.properties` `minecraft_version_range=[1.20.1,1.21)` | Forge 47 only exists for 1.20.1; the range claimed 1.20.2–1.20.6 too. | A wrong "compatible" claim in mods.toml. | `[1.20.1]`. Fabric 1.21.1 already `>=1.21.1 <1.21.2`; 1.21.11 checked. | jar check (`mods.toml`) | FIXED |
+| B11 | — | 90% | `client/GeoAnimations.load` | Since 2.9.2 the rig reads one path, `assets/foglurker/rig/big_lurker.animation.json`; a resource pack overrides it by the normal pack order. | No multi-file semantics are intended. | None (documented). | — | NOT A BUG |
+
+### Full-repository scan
+
+Five read-only agents (brain core, brain scenes, entity/world/worldgen, client/assets, chat/voice/commands); every lead
+verified against source before any fix. Severity/confidence are after my own check; "Test" names the regression
+test added or the check used.
+
+| ID | Sev | Conf | Location | Evidence | Impact | Fix | Test | Status |
+|---|---|---|---|---|---|---|---|---|
+| BC-1 | HIGH | 80% | `entity/FogLurkerEntity.onRemovedFromWorld` → `LurkerDirector.onRemoved` | The creature is never saved (`shouldBeSaved` false), so vanilla does not remove it when its chunk unloads; Forge still calls `onRemovedFromWorld`, which took it out of `ACTIVE` without ending its brain. | Target leaves alone in one step (logout on a server, portal, teleport) → when they return it hunts again unseen by the director: a second one can be sent ("never two at once" broken), bells/`stopWearing` (chat opt-out) miss it, escape not counted, entity kept in memory. | On unload (not removed) the brain counts the escape as on logout and leaves at once (no flop); the vanish and discard run on the next server task, not inside the entity manager's callback. | code path review; full game-test run (no regression) | FIXED |
+| BC-2 | MEDIUM | 90% | `brain/LurkerDirector.nightSchedule` | `nightVisited` is an absolute day; `/time set` resets the day count to 0, so `nightVisited >= day` blocked every night until the count caught up. | Silent loss of all night visits for up to (old day) in-game days. | If `nightVisited > day`, forget it. | `itComesOnceOnEveryOtherNight` extended (time set back to day 0) | FIXED |
+| BC-3 | LOW | 75% | `LurkerDirector.onServerTick` frozen check → `LurkerBrain.vanish` flop | A true-form creature in a non-ticking chunk was sent away with a flop that only finishes when it ticks. | Stuck "ended" creature kept counting against `maxConcurrent`, stopping natural rolls. | Frozen ones leave at once (`dismissAtOnce`, no flop); an ended one stuck in a non-ticking chunk is discarded. | full game-test run | FIXED |
+| BC-4 | LOW | 85% | `LurkerDirector.plan` forced branch | `/foglurker spawn <p> player` with no friend online used the target's own name and skin even if they opted out of chat learning. | Opt-out promise broken by an op command. | Forced PLAYER on an opted-out target with nobody else to copy becomes the true form. | code review | FIXED |
+| BS-1 | MEDIUM LOW | 90% | `brain/Hauntings.leaveBook` Gemini prompt | Player name in the book-note prompt. | Identifier to a third party. | Same as B02. | `geminiPromptsCarryNoNames` | FIXED (B02) |
+| BS-2 | LOW | 75% | `Hauntings.ghostFriend` | A queued "friend" line could post after the fake friend's "left the game". | Broken illusion. | `left[0]` flag checked by the line callback. | code review | FIXED |
+| BS-3 | LOW | 80% | `Hauntings.tick` → `newDay` | Day key from `gameTime` while the daylight cycle runs. | Fatigue reset at the wrong time after `/time set`. | Use game time only when the sun stands still. | code review | FIXED |
+| BS-4 | LOW | 85% | `Hauntings.putBook` FURNACE | A book could replace an item being smelted. | Item loss. | Only into an empty input slot. | code review | FIXED |
+| BS-5 | LOW | 75% | `LurkerTowerKnock.maul` + `LurkerBrain` | The maul went on after the target stepped into water or a ward. | Hit through a safe zone. | `breakOffMaul()` when warded or in water. | code review | FIXED |
+| BS-6 | LOW | 45% | `LurkerDigging.canBreak`, `Omens.giveBack` | Claim mods that protect only via `BreakEvent`/`EntityPlaceEvent` are not asked. | Possible digging/placing inside claims on such servers. | Needs a FakePlayer event path in two places; no claim mod in the test setup to verify against. | — | DEFERRED (low confidence; needs real claim-mod testing) |
+| BS-7 | OPTIONAL | 80% | `Hauntings.leaveBook` callback | A failed Gemini book from a command lowered fatigue that was never raised. | Slightly more frequent hauntings. | Only hauntings counted by `tick` are taken back. | code review | FIXED |
+| BS-8 | OPTIONAL | 60% | `PlayerBehaviorProfile` opened-containers | Positions not keyed by dimension. | Rare false "opened by others". | — | — | DEFERRED (optional, cosmetic) |
+| C1 | MEDIUM | 85% | `client/BigLurkerRig` + `GeoAnimations.load` | A resource pack missing a required animation gave a broken pose. | Visual breakage. | Required list checked; missing → warn and use the built-in model. | render run | FIXED |
+| C2 | MEDIUM LOW | 70% | `client/ClientSetup.registerShaders` | A stale shader survived a failed reload; one failure skipped the other shader. | Crash/garbage after a broken pack. | Clear both first; separate try/catch. | code review | FIXED |
+| C3 | MEDIUM LOW | 80% | `client/LurkerSounds.tick` | Silent apparitions still played body sounds. | Scare given away. | Skip silent entities. | code review | FIXED |
+| C4 | LOW | 60% | `BigLurkerRig.load` on join | Same as B04. | — | B04. | — | FIXED (B04) |
+| C5/C6 | LOW | 75% | `ClientEffects.reset`, `SleepVision` | `alwaysFog` and the sleep picture survived leaving a world. | Wrong fog / picture in the next world. | Reset both. | code review | FIXED |
+| C7 | OPTIONAL | 50% | `FogWisps`/`DepthFog` draw | An exception mid-draw could leave the tesselator building. | Only after a GL/shader failure. | try/finally pairs; differs per loader API. | — | DEFERRED (hypothetical path, optional) |
+| EW-1 | MEDIUM | 90% | `item/ProtectorOfTheFogItem.getXpRepairRatio` = 0 | Forge's orb repair recurses forever when the ratio gives 0 repair. | Server crash (StackOverflowError) with a Mending Protector (NBT/commands) touching XP. | Default ratio; Mending is stripped on XP pickup and in `inventoryTick`. | Protector test: orb touch with Mending, no crash, no refill, Mending gone | FIXED |
+| EW-2 | MEDIUM | 85% | `ProtectorOfTheFogItem.onAnvil` | Cancelling `AnvilUpdateEvent` left the previous (renamed) result at cost 1. | Taking it destroyed the whole right-hand stack. | On cancel, empty the result and set cost 0. | Protector test: rename, then 64 diamonds → no result, cost 0 | FIXED |
+| EW-3 | LOW | 60% | ship tag `#minecraft:is_ocean`, `ships_moored` set | Frozen oceans (icebergs) allowed; no exclusion from monuments. | Ship carved into an iceberg or a monument roof. | Explicit non-frozen ocean list; `exclusion_zone` 4 chunks from `minecraft:ocean_monuments`. | ship float test | FIXED |
+| EW-4 | LOW | 35% | `world/PlayerEvents.onRightClickBlock` | `ChestBlock.TYPE` read without `hasProperty`. | Exception on modded chests without it. | `hasProperty` check. | code review | FIXED |
+| EW-5 | OPTIONAL | 70% | lang `death.attack.foglurker.sleep_paralysis.player` | Key missing for deaths with a recent attacker. | Raw key in chat. | Added. | — | FIXED |
+| SVC-1 | MEDIUM | 85% | `voice/VoiceClone.feed/send` + `VoiceConsent.generation` | The shared consent counter moved when any opted-out player left, cancelling everyone's voice-copy capture and deleting a copy Google had just made, silently. | Lost recordings / paid copies for uninvolved players. | VoiceClone compares the player's own counter (`playerGeneration`); a discarded copy now tells the player. Own opt-out, wipes and stops still cancel directly. | code review; consent game tests | FIXED |
+| SVC-2 | MEDIUM | 70% | `VoiceClone.ensureLoaded` | A damaged/undecryptable `voice_clones.json` was overwritten by the next save. | Voice ids still at Google lost for good (no way to delete them). | Moved aside as `.unreadable-<ms>` (same as the consent list), loud log. | code review | FIXED |
+| SVC-3 | MEDIUM LOW | 65% | `VoiceClone.create/synthesize/deleteAtGoogle` | Only the header timeout; bodies unbounded. | A stalled reply blocked that player's voice copy until restart. | `orTimeout` (150/60/40 s) and capped bodies (`GeminiClient.cappedBody(int)`). | code review | FIXED |
+| SVC-4 | LOW | 85% | `/fglurk ADVANCED accept-terms` | Accepting without the snippet opt-in was silently undone later. | Confusing flow (no over-grant). | Refused with "Opt in to voice snippets first (/fglurk optin)". | code review | FIXED |
+| SVC-5 | LOW | 60% | `MimicChat` prompts, stored lines | Names in prompts; names inside quoted lines. | Identifier to a third party. | B02 plus names replaced inside every quoted line (samples, greetings, pairs, earlier lines, what it heard). TTS lines for the player's own voice copy keep the name (spoken in their own voice, which they opted into). | `geminiPromptsCarryNoNames` (names in earlier lines and heard text, any case) | FIXED (prompts) |
+| SVC-6 | LOW | 75% | join chat notice | Notice mentions Google only with learnChat on. | After B02/SVC-5 nothing of a player goes to Google with learnChat off (no names, no heard text, no samples). | None needed now. | `playersAreToldAboutChatAndOptInNeedsYes` | NOT A BUG (after B02) |
+| SVC-7 | LOW | 55% | `VoiceConsent.TERMS` | Terms said "in this world"; storage is per server / game install. | Inaccurate terms. | Reworded (code and README). | `honest voice terms` check | FIXED |
+| SVC-8 | LOW | 70% | consent/snippet file I/O on the server thread | ACL/permission calls and fsync on login/voice attempts. | Possible stalls on slow disks. | Needs an I/O-thread cache redesign. | — | DEFERRED (performance; no measured stall) |
+| SVC-9 | LOW | 50% | `VoiceConsent.save` | A heartbeat racing an opt-out could re-add `lastSeen`. | An opted-out UUID's last time kept on disk. | Save only opted-in `lastSeen` entries. | code review | FIXED |
+| SVC-10 | LOW | 70% | `VoiceClone.say` | Cloning turned off while a line was on its way still played it. | One line after withdrawal. | Re-check `has()` and the voice id right before playing. | code review | FIXED |
+| SVC-11 | LOW | 45% | `deleteAtGoogle` 404 | Old voices with no key fingerprint count a 404 as deleted. | Only voices from before fingerprints, after a key switch. | Keeping them pending would retry truly deleted voices forever; kept as is. | — | DEFERRED (documented) |
+| SVC-12 | — | — | `ChatMemory.onChat` | Same as B01. | — | B01. | — | FIXED (B01) |
+| SVC-13 | OPTIONAL | 60% | `MimicChat.userPrompt` | Earlier lines not quoted. | Prompt-injection surface. | Quoted (and names replaced). | `geminiPromptsCarryNoNames` | FIXED |
+
+## Phase 2 — CODE REMOVAL
+
+(pending)
+
+## Phase 3 — IMPLEMENTING/FEATURES
+
+(pending)
+
+## Phase 4 — FINAL VALIDATION
+
+(pending)

@@ -53,7 +53,8 @@ public final class ChatMemory {
                               @Nullable PlayerBehaviorProfile prof) {
         long now = server.getTickCount();
         Said before = last;
-        last = new Said(p.getUUID(), text, now, learnable);
+        // (Only who spoke and when is kept for someone who turned learning off: never their words, not even in memory.)
+        last = new Said(p.getUUID(), learnable ? text : "", now, learnable);
         if (!learnable || prof == null) {
             return;
         }

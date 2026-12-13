@@ -1165,6 +1165,11 @@ public class FogLurkerEntity extends PathfinderMob {
     public void onRemoval(Entity.RemovalReason reason) {
         super.onRemoval(reason);
         if (!this.level().isClientSide()) {
+            if (!reason.shouldDestroy() && brain != null && !brain.isEnded()) {
+                // Only unloaded with its chunk (its target left in one step): it must not wake up again later,
+                // hunting, where the director can no longer see it. It leaves as if they got away.
+                brain.onUnloaded();
+            }
             LurkerDirector.onRemoved(this);
         }
     }

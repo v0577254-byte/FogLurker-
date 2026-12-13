@@ -234,8 +234,7 @@ public final class BigLurkerRig {
             rest[i] = parts[i].getInitialPose();
         }
         if (GeckoGeo.INSTALLED) { // (without GeckoLib the built-in model is drawn and never plays the file)
-            pending = java.util.concurrent.CompletableFuture.supplyAsync(() -> GeoAnimations.load(ANIM_FILES, BONES),
-                    net.minecraft.Util.backgroundExecutor());
+            startRead();
         }
     }
 
@@ -286,24 +285,66 @@ public final class BigLurkerRig {
         return 1F + stand * (stretch - 1F);
     }
 
-    /** Loads (or reloads, after a resource reload: {@code generation} changes) the animation file. */
+    /** Tries after a failed read (a broken or missing file), then gives up until the next resource reload. */
+    private static final int READ_TRIES = 3;
+    private int readTries = 1;
+    private long nextReadAt;
+
+    /** The animations played without a fallback of their own: a file without any of them is not used. */
+    private static final String[] REQUIRED = {"idle", "stalk", "walk", "sprint", "crouch", "alert", "stand_idle", "stand_walk",
+            "hurt", "bite", "kick", "swipe", "death"};
+
+    @javax.annotation.Nullable
+    private static String missingRequired(GeoAnimations.Library lib) {
+        for (String name : REQUIRED) {
+            if (lib.get(name) == null) {
+                return name;
+            }
+        }
+        return null;
+    }
+
+    private void startRead() {
+        pending = java.util.concurrent.CompletableFuture.supplyAsync(() -> GeoAnimations.load(ANIM_FILES, BONES),
+                net.minecraft.Util.backgroundExecutor());
+    }
+
+    /**
+     * Whether the animation file is ready to play (it is read on a worker thread). Never waits for it: until it is
+     * there, or if it cannot be read, the renderer draws the built-in model. A failed read is tried again a couple of
+     * times, a few seconds apart. {@code generation} changes when the resources are reloaded.
+     */
     public boolean load(int generation) {
         if (generation != libFor) {
             libFor = generation;
-            java.util.concurrent.CompletableFuture<GeoAnimations.Library> read = pending;
+            if (pending == null && lib != null) {
+                startRead(); // (the old animations keep playing until the new ones are in)
+            }
+        }
+        java.util.concurrent.CompletableFuture<GeoAnimations.Library> read = pending;
+        if (read != null && read.isDone()) {
             pending = null;
-            GeoAnimations.Library got = null;
-            if (read != null) {
-                try {
-                    got = read.join(); // (long done by now, as a rule)
-                } catch (RuntimeException e) {
-                    got = null;
+            GeoAnimations.Library got = read.isCompletedExceptionally() ? null : read.getNow(null);
+            String missing = got == null ? null : missingRequired(got);
+            if (missing != null) {
+                // An old or partial file (a resource pack's): the built-in model, never a crash on the missing pose.
+                FogLurkerMod.LOGGER.warn("Fog Lurker: the animation file has no \"{}\" animation; drawing the built-in model", missing);
+                got = null;
+                readTries = READ_TRIES; // (reading it again would not help)
+            }
+            if (got != null) {
+                lib = got;
+                if (lib.standHeight() > 1F) {
+                    stretch = 9.5F * 16F / (1.05F * lib.standHeight());
                 }
+            } else if (lib == null && readTries < READ_TRIES) {
+                readTries++;
+                nextReadAt = net.minecraft.Util.getMillis() + 3000L * readTries;
             }
-            lib = got != null ? got : GeoAnimations.load(ANIM_FILES, BONES);
-            if (lib != null && lib.standHeight() > 1F) {
-                stretch = 9.5F * 16F / (1.05F * lib.standHeight());
-            }
+        }
+        if (pending == null && lib == null && nextReadAt != 0 && net.minecraft.Util.getMillis() >= nextReadAt) {
+            nextReadAt = 0;
+            startRead();
         }
         return lib != null;
     }

@@ -60,8 +60,19 @@ public final class DisguiseCache {
         return !swimReflectionFailed; // (a mixin accessor now: it always works unless something broke it)
     }
 
-    /** The last full profile (with skin data) seen in the player list, per player, so a copy never flashes a default skin. */
-    private static final Map<UUID, GameProfile> KNOWN_PROFILES = new HashMap<>();
+    /**
+     * The last full profile (with skin data) seen in the player list, per player, so a copy never flashes a default
+     * skin. At most {@link #KNOWN_MAX} (the least recently used go first), and safe to fill from the skin lookup's
+     * callback whichever thread it comes back on.
+     */
+    private static final int KNOWN_MAX = 256;
+    private static final Map<UUID, GameProfile> KNOWN_PROFILES = java.util.Collections.synchronizedMap(
+            new java.util.LinkedHashMap<>(32, 0.75F, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<UUID, GameProfile> eldest) {
+                    return size() > KNOWN_MAX;
+                }
+            });
 
     public static void clear() {
         CACHE.clear(); // (KNOWN_PROFILES stays for the whole game session: skins are the same in every world)

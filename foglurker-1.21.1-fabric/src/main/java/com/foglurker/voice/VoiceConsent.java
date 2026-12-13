@@ -22,9 +22,9 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class VoiceConsent {
     public static final String TERMS =
 "If you agree, the mod records short snippets of your voice from voice chat so the Fog Lurker can play them back "
-            + "in this world. The snippets are kept on this server, encrypted on disk, but the server owner can still open "
-            + "and listen to them (the key is kept on the same server). They are deleted when you opt out (/fglurk optout) "
-            + "or after 30 days without you playing here.";
+            + "in any world this server (or, in singleplayer and LAN, this game install) runs. The snippets are kept on this "
+            + "server, encrypted on disk, but the server owner can still open and listen to them (the key is kept on the same "
+            + "server). They are deleted when you opt out (/fglurk optout) or after 30 days without you playing on it.";
 
     private static final Set<UUID> OPTED_IN = ConcurrentHashMap.newKeySet();
     /** When each opted-in player was last online (epoch millis). Snippets expire 30 days after. */
@@ -139,7 +139,8 @@ public final class VoiceConsent {
         }
     }
 
-    private static String setAside(Path f) {
+    /** Moves an unreadable list aside (kept 30 days for the server owner), so the next save cannot overwrite it. */
+    static String setAside(Path f) {
         Path aside = f.resolveSibling(f.getFileName() + ".unreadable-" + System.currentTimeMillis());
         try {
             Files.move(f, aside); // kept for the server owner
@@ -243,6 +244,14 @@ public final class VoiceConsent {
      */
     public static long generation(UUID player) {
         return ((long) EVERYONE_GENERATION.get() << 32) + GENERATION.getOrDefault(player, 0);
+    }
+
+    /**
+     * Only this player's own counter, for a voice copy: an opt-out, expiry or log-out of somebody else never throws
+     * their recording away (their own opt-out, a wipe and a server stop cancel it directly, see VoiceClone).
+     */
+    public static int playerGeneration(UUID player) {
+        return GENERATION.getOrDefault(player, 0);
     }
 
     /**
@@ -571,6 +580,8 @@ public final class VoiceConsent {
         OPTED_IN.forEach(id -> arr.add(id.toString()));
         root.add("optedIn", arr);
         JsonObject seen = new JsonObject();
+        // Only for people still opted in: an opt-out racing a heartbeat can never leave their time on disk.
+        LAST_SEEN.keySet().retainAll(OPTED_IN);
         LAST_SEEN.forEach((id, t) -> seen.addProperty(id.toString(), t));
         root.add("lastSeen", seen);
         byte[] bytes = root.toString().getBytes(StandardCharsets.UTF_8);

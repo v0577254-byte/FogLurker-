@@ -26,6 +26,11 @@ public final class SleepVision {
     private SleepVision() {
     }
 
+    static void clear() {
+        picture = false;
+        words = false;
+    }
+
     public static void show(boolean showPicture, boolean showWords) {
         picture = showPicture;
         words = showWords;

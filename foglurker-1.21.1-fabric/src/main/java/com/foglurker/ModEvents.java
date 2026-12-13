@@ -41,6 +41,11 @@ public final class ModEvents {
         // The creature left the world for any reason (killed, vanished, chunk unloaded): its encounter is over.
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_UNLOAD.register((entity, world) -> {
             if (entity instanceof com.foglurker.entity.FogLurkerEntity l) {
+                if ((!l.isRemoved() || !l.getRemovalReason().shouldDestroy()) && l.brain() != null && !l.brain().isEnded()) {
+                    // Not removed, only unloaded (it is never saved, so vanilla keeps it in memory): it must not wake
+                    // up again later, hunting, where the director can no longer see it.
+                    l.brain().onUnloaded();
+                }
                 LurkerDirector.onRemoved(l);
             }
         });

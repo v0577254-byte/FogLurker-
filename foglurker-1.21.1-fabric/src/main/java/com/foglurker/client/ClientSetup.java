@@ -49,9 +49,17 @@ public final class ClientSetup implements ClientModInitializer {
 
         WorldRenderEvents.LAST.register(ctx -> DepthFog.onEndMain(ctx.camera(), ctx.positionMatrix(), ctx.projectionMatrix(),
                 ctx.tickCounter().getGameTimeDeltaPartialTick(false)));
-        net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback.EVENT.register(ctx ->
+        net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback.EVENT.register(ctx -> {
+            // A reload closes the old shader: never keep one that failed to load again (a deleted program).
+            DepthFog.setShader(null);
+            try {
                 ctx.register(com.foglurker.FogLurkerMod.id("depth_fog"), com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION,
-                        DepthFog::setShader));
+                        DepthFog::setShader);
+            } catch (Exception e) {
+                // A graphics driver that will not compile it: the fog veil over the screen still shows the fog.
+                com.foglurker.FogLurkerMod.LOGGER.warn("Fog Lurker: its own fog shader could not be loaded ({}); using the fog veil only", e.toString());
+            }
+        });
 
         // What the server sends (handled on the client thread).
         ClientPlayNetworking.registerGlobalReceiver(FogPacket.TYPE, (p, ctx) -> ctx.client().execute(() -> ClientEffects.setFogTarget(p.intensity(), p.beatGap())));

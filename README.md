@@ -476,7 +476,7 @@ The first time a player joins a world (once per player per world), they are told
 
 Nobody is ever recorded without opting in. `/flurk voicesnippets terms` (and `/fglurk optin`, which shows the same terms and the same buttons: nothing is recorded until you click **[YES]**) shows exactly:
 
-> If you agree, the mod records short snippets of your voice from voice chat so the Fog Lurker can play them back in this world. The snippets are kept on this server, encrypted on disk, but the server owner can still open and listen to them (the key is kept on the same server). They are deleted when you opt out (/fglurk optout) or after 30 days without you playing here.
+> If you agree, the mod records short snippets of your voice from voice chat so the Fog Lurker can play them back in any world this server (or, in singleplayer and LAN, this game install) runs. The snippets are kept on this server, encrypted on disk, but the server owner can still open and listen to them (the key is kept on the same server). They are deleted when you opt out (/fglurk optout) or after 30 days without you playing on it.
 
 - **YES:** *great! you have now opted in use the command `/fglurk optout` to cancel it NOTE: this will delete all your voice snippets that have been stored*
 - **NO:** *we are sad that you chose this if you want to opt in then use `/fglurk optin`*

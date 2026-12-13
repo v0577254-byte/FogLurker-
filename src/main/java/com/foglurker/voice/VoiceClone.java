@@ -41,6 +41,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Voice cloning (Gemini voice replication): with the player's own spoken consent, a synthetic copy of their voice is
@@ -82,6 +83,8 @@ public final class VoiceClone {
     private static final long DAY = 24 * 60 * 60_000L;
     /** The most audio taken from one answer of Google's (about a minute at the highest rate it is read at). */
     private static final int MAX_AUDIO_BYTES = 96_000 * 2 * 60;
+    /** Far more than Google's answer to making a voice (an id and a few names). */
+    private static final int CREATE_REPLY_BYTES = 256 * 1024;
 
     private static final HttpClient HTTP = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(8))
@@ -93,7 +96,7 @@ public final class VoiceClone {
     private static final class Capture {
         final UUID owner;
         final MinecraftServer server;
-        final long generation;
+        final int generation;
         Phase phase = Phase.CONSENT;
         short[] consent = new short[RATE * 4];
         int consentSize;
@@ -104,7 +107,7 @@ public final class VoiceClone {
         /** Stopped (turned off, opted out, left): a voice Google makes for it after all is deleted at once. */
         volatile boolean cancelled;
 
-        Capture(UUID owner, MinecraftServer server, long generation) {
+        Capture(UUID owner, MinecraftServer server, int generation) {
             this.owner = owner;
             this.server = server;
             this.generation = generation;
@@ -229,7 +232,10 @@ public final class VoiceClone {
         } catch (SecureStorage.Unavailable e) {
             FogLurkerMod.LOGGER.warn("The voice clone list cannot be opened right now ({}); trying again later", e.getMessage());
         } catch (IOException | RuntimeException e) {
-            FogLurkerMod.LOGGER.error("The voice clone list is damaged; starting a new one", e);
+            // Moved aside, never overwritten: it may name voice copies still at Google that need deleting.
+            String kept = Files.exists(file()) ? VoiceConsent.setAside(file()) : "nothing to keep";
+            FogLurkerMod.LOGGER.error("The voice clone list is damaged ({}); starting a new one. Voice copies it named may still "
+                    + "exist at Google until deleted there.", kept, e);
             loaded = true;
         }
     }
@@ -411,7 +417,7 @@ public final class VoiceClone {
         if (sending != null && sending.phase == Phase.SENDING) {
             return "Your recordings are being sent to Google. Wait for the answer first.";
         }
-        Capture old = CAPTURES.put(p.getUUID(), new Capture(p.getUUID(), p.getServer(), VoiceConsent.generation(p.getUUID())));
+        Capture old = CAPTURES.put(p.getUUID(), new Capture(p.getUUID(), p.getServer(), VoiceConsent.playerGeneration(p.getUUID())));
         if (old != null) {
             old.cancelled = true; // (a voice Google makes for it after all is deleted at once)
             synchronized (old) {
@@ -440,7 +446,7 @@ public final class VoiceClone {
             return;
         }
         synchronized (c) {
-            if (!VoiceConsent.isOptedIn(player) || VoiceConsent.generation(player) != c.generation) {
+            if (!VoiceConsent.isOptedIn(player) || VoiceConsent.playerGeneration(player) != c.generation) {
                 cancel(player);
                 return;
             }
@@ -571,7 +577,7 @@ public final class VoiceClone {
         byte[] referenceWav = wav(AudioFx.trimSilence(Arrays.copyOf(c.reference, c.referenceSize), 300));
         c.wipe();
         UUID owner = c.owner;
-        long generation = c.generation;
+        int generation = c.generation;
         create(key, consentWav, referenceWav).whenComplete((result, err) -> c.server.execute(() -> {
             Arrays.fill(consentWav, (byte) 0);
             Arrays.fill(referenceWav, (byte) 0);
@@ -581,12 +587,15 @@ public final class VoiceClone {
             if (id != null) {
                 MADE_WITH.put(id, madeWith);
             }
-            if (id != null && (c.cancelled || !VoiceConsent.isOptedIn(owner) || VoiceConsent.generation(owner) != generation
+            if (id != null && (c.cancelled || !VoiceConsent.isOptedIn(owner) || VoiceConsent.playerGeneration(owner) != generation
                     || !ACCEPTED.contains(owner) || !enabled())) {
                 // Turned off (or opted out) while it was being made: it is deleted straight away.
                 PENDING_DELETE.add(id);
                 save();
                 deleteAtGoogle(id);
+                if (now != null) {
+                    tell(now, Component.literal("Your voice copy was not kept: it was turned off or withdrawn while Google made it, so it is being deleted there."));
+                }
                 return;
             }
             if (id != null) {
@@ -678,7 +687,7 @@ public final class VoiceClone {
         } catch (IllegalArgumentException e) {
             return;
         }
-        HTTP.sendAsync(req, HttpResponse.BodyHandlers.discarding()).whenComplete((r, err) -> {
+        HTTP.sendAsync(req, HttpResponse.BodyHandlers.discarding()).orTimeout(40, TimeUnit.SECONDS).whenComplete((r, err) -> {
             if (err == null && (r.statusCode() / 100 == 2 || r.statusCode() == 404)) {
                 PENDING_DELETE.remove(id);
                 MADE_WITH.remove(id);
@@ -722,7 +731,8 @@ public final class VoiceClone {
             }
             SPOKEN.put(cacheKey, pcm);
             source.getServer().execute(() -> {
-                if (!source.isRemoved()) {
+                // (Checked again here: cloning may have been turned off while the line was on its way.)
+                if (!source.isRemoved() && has(owner) && id.equals(VOICES.get(owner))) {
                     VoiceBridge.speakPcm(source, owner, Arrays.copyOf(pcm, pcm.length), style);
                 }
             });
@@ -765,7 +775,9 @@ public final class VoiceClone {
                 .header("x-goog-api-key", key)
                 .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
                 .build();
-        return HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).handle((r, err) -> {
+        // (The request timeout stops at the headers: the whole answer, body included, gets a bound of its own.)
+        return HTTP.sendAsync(req, com.foglurker.chat.GeminiClient.cappedBody(CREATE_REPLY_BYTES))
+                .orTimeout(150, TimeUnit.SECONDS).handle((r, err) -> {
             if (err != null) {
                 return new Created(null, "could not reach Google");
             }
@@ -843,7 +855,8 @@ public final class VoiceClone {
         } catch (IllegalArgumentException e) {
             return CompletableFuture.completedFuture(null); // never rethrown: its message can quote the header value (the key)
         }
-        return HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).handle((r, err) -> {
+        return HTTP.sendAsync(req, com.foglurker.chat.GeminiClient.cappedBody(MAX_AUDIO_BYTES * 2))
+                .orTimeout(60, TimeUnit.SECONDS).handle((r, err) -> {
             if (err != null || r.statusCode() / 100 != 2) {
                 if (err == null) {
                     FogLurkerMod.LOGGER.debug("Voice copy line failed: HTTP {}", r.statusCode());
@@ -1004,7 +1017,7 @@ public final class VoiceClone {
 
     /** For the game tests: starts a recording without voice chat (the samples come from {@link #feed}). */
     public static void startForTests(ServerPlayer p) {
-        CAPTURES.put(p.getUUID(), new Capture(p.getUUID(), p.getServer(), VoiceConsent.generation(p.getUUID())));
+        CAPTURES.put(p.getUUID(), new Capture(p.getUUID(), p.getServer(), VoiceConsent.playerGeneration(p.getUUID())));
     }
 
     /** For the game tests: which step a recording is on (null if none). */
