@@ -310,7 +310,7 @@ public final class ClientEffects {
 
     @SubscribeEvent
     public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
-        if (scareTicks <= 0 || !FogLurkerConfig.CLIENT.screenEffects.get()) {
+        if (scareTicks <= 0 || !FogLurkerConfig.CLIENT.screenEffects.get() || !FogLurkerConfig.CLIENT.cameraShake.get()) {
             return;
         }
         float t = scareTicks - (float) event.getPartialTick();
@@ -362,12 +362,12 @@ public final class ClientEffects {
         if (!FogLurkerConfig.CLIENT.screenEffects.get() || Minecraft.getInstance().isPaused()) {
             return; // (paused: the jolt and the face wait, rather than stay frozen behind the menu)
         }
-        if (scareTicks > 0) {
+        if (scareTicks > 0 && FogLurkerConfig.CLIENT.flashes.get()) {
             float alpha = 0.55F * scareTicks / scareTotal;
             int a = (int) (Mth.clamp(alpha, 0, 1) * 255) << 24;
             graphics.fill(0, 0, width, height, a | 0x2A0000);
         }
-        if (faceTicks > 0) {
+        if (faceTicks > 0 && FogLurkerConfig.CLIENT.jumpscareFaces.get()) {
             graphics.fill(0, 0, width, height, 0xB0000000); // darkness behind it: never a bright flash
             SleepVision.face(graphics, width, height, faceTicks / (float) FACE_TICKS);
         }

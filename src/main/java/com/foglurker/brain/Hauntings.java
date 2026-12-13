@@ -231,12 +231,13 @@ public final class Hauntings {
     @Nullable
     public static Kind haunt(ServerPlayer p, FogLurkerSavedData data, RandomSource r) {
         List<Kind> remaining = new ArrayList<>(List.of(Kind.values()));
+        PlayerBehaviorProfile prof = data.profile(p.getUUID());
         while (!remaining.isEmpty()) {
-            int total = remaining.stream().mapToInt(k -> weight(k, p)).sum();
+            int total = remaining.stream().mapToInt(k -> varied(k, p, prof)).sum();
             int roll = r.nextInt(total);
             Kind pick = remaining.get(0);
             for (Kind k : remaining) {
-                roll -= weight(k, p);
+                roll -= varied(k, p, prof);
                 if (roll < 0) {
                     pick = k;
                     break;
@@ -244,10 +245,25 @@ public final class Hauntings {
             }
             remaining.remove(pick);
             if (run(pick, p, data, r)) {
+                prof.noteScare(pick.name());
+                data.setDirty();
                 return pick;
             }
         }
         return null;
+    }
+
+    /**
+     * Variety: a kind used in their last two hauntings comes a quarter as often, one used earlier in the recent history
+     * half as often (never ruled out: it may be the only one that fits right now).
+     */
+    public static int varied(Kind k, ServerPlayer p, PlayerBehaviorProfile prof) {
+        int w = weight(k, p) * 4;
+        return switch (prof.scareRecency(k.name())) {
+            case 1 -> Math.max(1, w / 4);
+            case 2 -> Math.max(1, w / 2);
+            default -> w;
+        };
     }
 
     /** Its whispers come three times as often at night. */

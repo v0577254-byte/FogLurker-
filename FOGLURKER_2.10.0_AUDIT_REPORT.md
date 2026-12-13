@@ -181,7 +181,19 @@ Fabric 1.21.11 left unchanged (owner: fixes only).
 
 ## Phase 3 — IMPLEMENTING/FEATURES
 
-(pending)
+Scope (owner): Forge, private and Fabric 1.21.1. Fabric 1.21.11 gets no features (legacy cut). Version: 2.11.0 (a
+FEATURES step from 2.10.0, per CLAUDE.md), on all four builds; the 1.21.11 README says it carries the fixes only.
+
+| ID | Rec. | Disposition | What was done / why |
+|---|---|---|---|
+| F02 Accessibility | 100% | IMPLEMENTED | Client config `[accessibility]`: `cameraShake` (scare shake/roll), `flashes` (red reveal pulse), `jumpscareFaces` (lunging face, window face, under-bed face), `scareVolume` 0–100 (only `foglurker:` sounds, via an optional client mixin on `SoundEngine.calculateVolume`; clamped so it can only make sounds quieter). Defaults keep today's behaviour. Existing `screenEffects`/`fogEffects`/`fogOverlay`/`fogParticles` and the server `jumpscares` switch stay. All checks are read per frame/tick, so a config reload applies at once; everything is client-side, so each player in multiplayer chooses for themselves. Test: `accessibilityVolumeOnlyTouchesItsOwnSounds`. |
+| F10 Diagnostics | 99% | IMPLEMENTED | `/foglurker diagnostics` (op/host) previews the whole report in chat; `[EXPORT]` (`/foglurker diagnostics export`) writes `foglurker_diagnostics/diagnostics-<time>.txt` in the game folder. Holds versions (mod, Minecraft, loader, Java, OS), mod ids/versions, every common setting, and counters (difficulty, natural spawning, key set yes/no, voice chat active, GeckoLib, players online as a number, creatures out, average tick ms, missing mixin features, memory). Never names, UUIDs, chat, recordings, keys or coordinates; never uploaded. Test: `diagnosticsHoldNothingPersonal` (no name, no UUID pattern, no key). |
+| F01 + F05 Director variety / history | 98% / 96% | IMPLEMENTED (bounded) | The director already paces visits (every-other-night schedule, roll interval, leave-alone after escapes, haunting fatigue per day). Added: each player profile keeps the last 6 haunting kinds (kind names only, saved as `recentScares`; older saves load empty). The haunting pick weighs a kind used in the last two hauntings ×¼ and earlier in the history ×½, never 0 (it may be the only one that fits). Test: `scareHistoryIsBoundedAndVariesThePicks` (bound, save/load, old saves, weights). |
+| F04 Performance presets | 97% | DEFERRED | No measurement shows a client cost worth a preset system: the 2.9.x load tests were within noise, the existing toggles (`fogOverlay`, `fogParticles`, Minecraft's own particle/distortion settings) already cover the costly effects, and the animation file is now 35% smaller. Revisit with real profiling data. |
+| F03 Multiplayer diversity | 93% | DEFERRED | Needs multi-client testing this environment cannot do (one headless test server; no real clients). Per-player scoping already exists for hauntings, fog and faces. |
+| F06–F09 | 84–89% | DEFERRED | Not authorized for this release (expansion scope). |
+
+Additional ideas found in code: none added (prefer few useful changes).
 
 ## Phase 4 — FINAL VALIDATION
 

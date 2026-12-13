@@ -16,7 +16,8 @@
   ],
   "client": [
     "SheepAccessor",
-    "FogArmorTextureMixin"
+    "FogArmorTextureMixin",
+    "ScareVolumeMixin"
   ],
   "injectors": {
     "defaultRequire": 0

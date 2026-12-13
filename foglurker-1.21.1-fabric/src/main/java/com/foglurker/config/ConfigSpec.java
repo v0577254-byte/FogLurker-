@@ -26,6 +26,15 @@ public final class ConfigSpec {
         this.values = values;
     }
 
+    /** Every key (with its section) and its current value, as written in the file (for /foglurker diagnostics). */
+    public synchronized Map<String, String> snapshot() {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (ConfigValue<?> v : values) {
+            out.put(v.path, v.format());
+        }
+        return out;
+    }
+
     /** Reads the file (writing a complete one back), creating it with the defaults if it is not there. */
     public synchronized void load(Path path) {
         this.file = path;

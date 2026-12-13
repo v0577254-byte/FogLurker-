@@ -225,6 +225,10 @@ public final class FogLurkerConfig {
         public final ConfigSpec.BooleanValue screenEffects;
         public final ConfigSpec.BooleanValue fogOverlay;
         public final ConfigSpec.BooleanValue fogParticles;
+        public final ConfigSpec.BooleanValue cameraShake;
+        public final ConfigSpec.BooleanValue flashes;
+        public final ConfigSpec.BooleanValue jumpscareFaces;
+        public final ConfigSpec.IntValue scareVolume;
 
         Client(ConfigSpec.Builder b) {
             fogEffects = b.comment("Thick fog rolls in while the creature is hunting you.")
@@ -239,6 +243,18 @@ public final class FogLurkerConfig {
             fogParticles = b.comment("Wisps of fog drifting around you while it hunts you: real fog in the world, which shows",
                             "even with Distant Horizons, Embeddium or a shader pack. Follows Minecraft's Particles setting.")
                     .define("fogParticles", true);
+            b.comment("Accessibility: each one only changes what you see and hear (nothing about how the creature behaves).")
+                    .push("accessibility");
+            cameraShake = b.comment("The camera shake and roll when it reveals itself or a jumpscare hits.")
+                    .define("cameraShake", true);
+            flashes = b.comment("The dark red pulse over the screen when it reveals itself.")
+                    .define("flashes", true);
+            jumpscareFaces = b.comment("Its face: lunging at the screen in a jumpscare, in a window at night and under the bed.")
+                    .define("jumpscareFaces", true);
+            scareVolume = b.comment("Volume of all of Fog Lurker's own sounds (screams, whispers, scares), in percent of",
+                            "what Minecraft's sliders give them. 100 = unchanged, 0 = silent.")
+                    .defineInRange("scareVolume", 100, 0, 100);
+            b.pop();
         }
     }
 }

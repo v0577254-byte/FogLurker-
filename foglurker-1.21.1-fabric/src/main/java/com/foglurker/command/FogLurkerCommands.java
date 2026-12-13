@@ -181,6 +181,10 @@ public final class FogLurkerCommands {
                 .then(Commands.literal("geministatus")
                         .requires(FogLurkerCommands::isAdmin)
                         .executes(FogLurkerCommands::geminiStatus))
+                .then(Commands.literal("diagnostics")
+                        .requires(FogLurkerCommands::isAdmin)
+                        .executes(FogLurkerCommands::diagnosticsPreview)
+                        .then(Commands.literal("export").executes(FogLurkerCommands::diagnosticsExport)))
                 .then(Commands.literal("difficulty")
                         .executes(FogLurkerCommands::showDifficulty)
                         .then(Commands.argument("mode", StringArgumentType.greedyString())
@@ -678,6 +682,33 @@ public final class FogLurkerCommands {
     }
 
     /** Operators, the console, or the host of a singleplayer / LAN world. */
+    /** /foglurker diagnostics: shows exactly what the report holds; nothing is written until [EXPORT] is clicked. */
+    private static int diagnosticsPreview(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack src = ctx.getSource();
+        for (String line : com.foglurker.world.Diagnostics.report(src.getServer())) {
+            src.sendSuccess(() -> Component.literal(line).withStyle(ChatFormatting.GRAY), false);
+        }
+        src.sendSuccess(() -> PREFIX.copy().append(Component.literal("That is all it holds. Nothing has been written or sent. ")
+                .withStyle(ChatFormatting.GRAY))
+                .append(button("[EXPORT]", ChatFormatting.GREEN, "/foglurker diagnostics export",
+                        "Save it to a file in the game folder (never uploaded)")), false);
+        return 1;
+    }
+
+    /** /foglurker diagnostics export: writes the same report to a local file. Nothing is uploaded. */
+    private static int diagnosticsExport(CommandContext<CommandSourceStack> ctx) {
+        try {
+            java.nio.file.Path file = com.foglurker.world.Diagnostics.export(ctx.getSource().getServer());
+            ctx.getSource().sendSuccess(() -> PREFIX.copy().append(Component.literal("Saved to "
+                    + ctx.getSource().getServer().getServerDirectory().toAbsolutePath().relativize(file.toAbsolutePath())
+                    + " in the game folder. It is not sent anywhere.").withStyle(ChatFormatting.GRAY)), false);
+            return 1;
+        } catch (java.io.IOException | RuntimeException e) {
+            ctx.getSource().sendFailure(Component.literal("Could not write the diagnostics file (" + e.getClass().getSimpleName() + ")."));
+            return 0;
+        }
+    }
+
     private static boolean isAdmin(CommandSourceStack s) {
         if (s.hasPermission(2)) {
             return true;

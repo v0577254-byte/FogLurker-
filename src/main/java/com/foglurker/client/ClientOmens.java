@@ -119,7 +119,8 @@ public final class ClientOmens {
             windowTicks = 0;
             return;
         }
-        if (face == null && mc.screen == null && mc.options.getCameraType().isFirstPerson()) {
+        if (face == null && mc.screen == null && mc.options.getCameraType().isFirstPerson()
+                && com.foglurker.config.FogLurkerConfig.CLIENT.jumpscareFaces.get()) {
             lookForWindow(mc);
         }
     }

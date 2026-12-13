@@ -78,6 +78,8 @@ It moves with **GeckoLib animations**: idle, a slow stalk (one paw held in the a
 
 **The small crawler moves more too (2.9.0).** The pale crawler now sniffs along the ground and tips its head over when it is calm, flinches when you hit it, rears its head back to scream, coils, stretches out and lands like the big one when it leaps, paddles with its long arms in water, claws at the air when it falls, and curls up as it dies. (Fixed: one you had never kicked could look as if it was tumbling over and over.)
 
+**Gentler settings, a diagnostics file and more varied hauntings (2.11.0).** Four new client settings under `[accessibility]` in `config/foglurker-client.toml`: `cameraShake`, `flashes` (the red pulse), `jumpscareFaces` (its face in a jumpscare, in a window and under the bed) and `scareVolume` (0–100%, only the mod's own sounds). `/foglurker diagnostics` (op) shows a report of versions, mods, settings and a few counters, with nothing about any player (no names, UUIDs, chat, recordings, keys or coordinates); `[EXPORT]` saves it to `foglurker_diagnostics/` in the game folder, and it is never uploaded. Hauntings now remember the last few kinds used on each player and pick those less often. Plus a round of fixes (a creature left behind when its chunk unloads, `/time set` stopping night visits, the Protector of the Fog with Mending, no player names sent to Gemini, voice-copy safety) and a 35% smaller animation file with the same motion.
+
 **Two ships (2.10.0).** A small ship lies still at anchor out at sea, the water right up to its bow signs, its screens reading "ALL SYSTEMS: DAMAGED. ABORT!" (the ship is HIFI44_2's build); and on beaches lies its wreck, broken in two and run aground. See Structures below (`/foglurker locate ship` and `ship-wreck`).
 
 **Faster structure placement and start-up (2.9.2).** The mod's structures check for flat, dry ground much faster (the steep corners and the shore are looked at first, and no spot of ground is read twice); they still land in exactly the same places. The big one's animation file moved out of GeckoLib's folders, so GeckoLib no longer reads all of it for nothing at every start, and the mod reads it in the background while the game loads instead of the first time the creature is drawn (no more stutter at first sight).
@@ -439,6 +441,7 @@ Minecraft commands use spaces, so `foglurker→spawn` is typed `/foglurker spawn
 | `/foglurker setgeminiapikey <key>` | op / singleplayer host | Saves the Gemini API key (encrypted, with the key to decrypt it in the same folder: see below) and tests it. `clear` removes it |
 | `/foglurker difficulty [mode]` | view: everyone · set: op / host | `very_easy`, `easy`, `medium`, `hard`, `deathwish` (clickable) |
 | `/foglurker geministatus` | op / host | Shows the masked key and tests it |
+| `/foglurker diagnostics` | op / host | Shows a report for bug reports (versions, mods, settings, counters; nothing about any player). `[EXPORT]` saves it to `foglurker_diagnostics/` in the game folder; it is never uploaded |
 | `/foglurker despawn` | cheats / op | Sends it away (this never counts as you getting away) |
 | `/foglurker-macarena [loops]` | cheats / op | The Fog Lurker appears in front of you and does the Macarena (default 3 loops, max 20), then vanishes. Harmless and invulnerable, never counts as a hunt. Also `/foglurker macarena` |
 | `/foglurker debugeverything` | op, only with `dev.debugCommand = true` | Dev tool, off by default. Checks everything on the server *and* in your game, and lists what passed and failed in chat (see below) |
@@ -549,7 +552,7 @@ What it learns about play style (movement habits, recent chat lines, your dog's 
 (For Fabric 1.21.1 or 1.21.11, see the README in that version's folder.)
 
 1. Install **Minecraft Forge 1.20.1** (47.x).
-2. Put `FogLurker-2.10.0.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
+2. Put `FogLurker-2.11.0.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
 3. Optional, for voices: install **Simple Voice Chat** for Forge 1.20.1 on the server and every client.
 
 GeckoLib (which draws the creature) is inside the jar: you do not need to download it.
@@ -646,7 +649,7 @@ For example, a new model makes it 2.0.0, and tweaking that model afterwards make
 | `voice.voiceCloning` | true | Players may turn on voice cloning (each still has to record the consent sentence) |
 | `voice.voiceCloneModel` | gemini-3.8-flash-tts | The Gemini text-to-speech model that makes and speaks voice copies |
 
-`config/foglurker-client.toml`: `fogEffects` (the fog), `screenEffects` (shake and vignette), `fogOverlay` (also draw the fog as a see-through layer over the screen when nothing else can show it, for example with a shader pack; on by default), `fogParticles` (the drifting wisps of mist; on by default). `/foglurker debugeverything` (the dev tool) checks whether the world fog is working on your game.
+`config/foglurker-client.toml`: `fogEffects` (the fog), `screenEffects` (shake and vignette), `fogOverlay` (also draw the fog as a see-through layer over the screen when nothing else can show it, for example with a shader pack; on by default), `fogParticles` (the drifting wisps of mist; on by default). Accessibility, under `[accessibility]`: `cameraShake`, `flashes` (the red pulse when it reveals itself), `jumpscareFaces` (its face in a jumpscare, in a window and under the bed) and `scareVolume` (0–100, the volume of only the mod's own sounds); all on / 100 by default. `/foglurker debugeverything` (the dev tool) checks whether the world fog is working on your game.
 
 ## Versioning
 
@@ -662,7 +665,7 @@ The number lives in `mod_version` in `gradle.properties`.
 Requires Java 17.
 
 ```bash
-./gradlew build               # -> build/libs/FogLurker-2.10.0.jar
+./gradlew build               # -> build/libs/FogLurker-2.11.0.jar
 ./gradlew runGameTestServer   # boots a real server and runs the in-game tests
 ```
 

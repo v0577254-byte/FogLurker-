@@ -4086,6 +4086,64 @@ public final class FogLurkerGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "empty", batch = "features", timeoutTicks = 100)
+    public static void accessibilityVolumeOnlyTouchesItsOwnSounds(GameTestHelper h) {
+        logged(h, () -> {
+            check(com.foglurker.client.Accessibility.volumeFor(new net.minecraft.resources.ResourceLocation("minecraft", "entity.zombie.ambient")) == 1F,
+                    "other sounds are never changed");
+            check(com.foglurker.client.Accessibility.volume(100) == 1F && com.foglurker.client.Accessibility.volume(0) == 0F
+                    && com.foglurker.client.Accessibility.volume(50) == 0.5F && com.foglurker.client.Accessibility.volume(250) == 1F,
+                    "the volume cap is a percentage that can only make it quieter");
+        });
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "features", timeoutTicks = 100)
+    public static void diagnosticsHoldNothingPersonal(GameTestHelper h) {
+        logged(h, () -> {
+            MinecraftServer server = h.getLevel().getServer();
+            ServerPlayer p = player(h, 1.5, 1.5);
+            String all = String.join("\n", com.foglurker.world.Diagnostics.report(server));
+            check(all.contains("fog_lurker=") && all.contains("[settings]") && all.contains("learnChat="), "the report has versions and settings");
+            check(!all.contains(p.getGameProfile().getName()) && !all.contains(p.getUUID().toString()), "no player name or UUID");
+            check(!java.util.regex.Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}").matcher(all).find(),
+                    "no UUID of any kind");
+            String key = com.foglurker.security.ApiKeyStore.get();
+            check(key == null || !all.contains(key), "never the Gemini key");
+            check(all.contains("gemini_key_set="), "only whether a key is set");
+        });
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "features", timeoutTicks = 100)
+    public static void scareHistoryIsBoundedAndVariesThePicks(GameTestHelper h) {
+        logged(h, () -> {
+            ServerPlayer p = player(h, 1.5, 1.5);
+            var prof = new com.foglurker.learning.PlayerBehaviorProfile();
+            for (int i = 0; i < 20; i++) {
+                prof.noteScare(com.foglurker.brain.Hauntings.Kind.values()[i % 5].name());
+            }
+            check(prof.recentScares.size() == com.foglurker.learning.PlayerBehaviorProfile.SCARE_HISTORY, "the history is bounded");
+            var back = com.foglurker.learning.PlayerBehaviorProfile.load(prof.save());
+            check(back.recentScares.equals(prof.recentScares) || java.util.List.copyOf(back.recentScares).equals(java.util.List.copyOf(prof.recentScares)),
+                    "the history survives a save and load");
+            check(com.foglurker.learning.PlayerBehaviorProfile.load(new net.minecraft.nbt.CompoundTag()).recentScares.isEmpty(),
+                    "older saves load with no history");
+            var fresh = new com.foglurker.learning.PlayerBehaviorProfile();
+            var k = com.foglurker.brain.Hauntings.Kind.SOUND;
+            int before = com.foglurker.brain.Hauntings.varied(k, p, fresh);
+            fresh.noteScare(k.name());
+            int justNow = com.foglurker.brain.Hauntings.varied(k, p, fresh);
+            for (int i = 0; i < 3; i++) {
+                fresh.noteScare(com.foglurker.brain.Hauntings.Kind.KNOCK.name());
+            }
+            int earlier = com.foglurker.brain.Hauntings.varied(k, p, fresh);
+            check(justNow < earlier && earlier < before && justNow >= 1,
+                    "a kind used lately comes less often but is never ruled out: " + before + " " + earlier + " " + justNow);
+        });
+        h.succeed();
+    }
+
     @GameTest(template = "empty", batch = "chatmemory", timeoutTicks = 100)
     public static void itLearnsHowTheyGreetAndAnswer(GameTestHelper h) {
         logged(h, () -> {

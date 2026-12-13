@@ -86,6 +86,30 @@ public final class PlayerBehaviorProfile {
     /** Storage blocks they opened themselves (newest last, at most 16): the only places a book is left. */
     public final java.util.ArrayDeque<Long> openedContainers = new java.util.ArrayDeque<>();
 
+    /** The kinds of haunting it used on them lately (newest last, at most {@link #SCARE_HISTORY}): no names, no places. */
+    public final java.util.ArrayDeque<String> recentScares = new java.util.ArrayDeque<>();
+    public static final int SCARE_HISTORY = 6;
+
+    public void noteScare(String kind) {
+        recentScares.addLast(kind);
+        while (recentScares.size() > SCARE_HISTORY) {
+            recentScares.removeFirst();
+        }
+    }
+
+    /** 0 if not used lately, 1 if among the last two, 2 if earlier in the history. */
+    public int scareRecency(String kind) {
+        int i = 0;
+        int last = -1; // (the newest match decides)
+        for (String k : recentScares) {
+            if (k.equals(kind)) {
+                last = i;
+            }
+            i++;
+        }
+        return last < 0 ? 0 : recentScares.size() - last <= 2 ? 1 : 2;
+    }
+
     /** The journal, the things it took, the fake save screen (2.3.0). */
     public final OmenNotes omens = new OmenNotes();
 
@@ -272,6 +296,7 @@ public final class PlayerBehaviorProfile {
         t.putBoolean("sawReal", sawRealShape);
         t.putLong("firstDay", firstDayTime);
         t.putLongArray("opened", openedContainers.stream().mapToLong(Long::longValue).toArray());
+        t.putString("recentScares", String.join(",", recentScares));
         t.putBoolean("noChatLearn", chatLearningOff);
         t.put("omens", omens.save());
         if (homeKnown) {
@@ -337,6 +362,11 @@ public final class PlayerBehaviorProfile {
         p.sleepParalysisForced = t.getBoolean("spForced");
         p.sawRealShape = t.getBoolean("sawReal");
         p.firstDayTime = t.contains("firstDay") ? t.getLong("firstDay") : Long.MIN_VALUE;
+        for (String k : t.getString("recentScares").split(",")) { // (older saves: none)
+            if (!k.isBlank()) {
+                p.noteScare(k.strip());
+            }
+        }
         long[] opened = t.getLongArray("opened");
         for (int i = Math.max(0, opened.length - 16); i < opened.length; i++) {
             p.openedContainers.addLast(opened[i]);
