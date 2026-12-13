@@ -18,7 +18,7 @@ test and metric. Player names, chat, keys and recordings never appear here; test
       1.21.1 and 1.21.11 (before the cut); all game tests run (commit c17b0f5)
 - [x] Phase 2 CODE REMOVAL — 22 candidates classified (all retained); cleanup scan; animation dedup with equivalence check
 - [x] Phase 3 FEATURES — F02, F10, F01+F05 implemented; F03/F04 deferred, F06–F09 deferred; version 2.11.0
-- [ ] Phase 4 FINAL VALIDATION — builds, game tests, jar checks, load test, report, commit/push, jars
+- [x] Phase 4 FINAL VALIDATION — builds, game tests, jar checks, load test, report, commit/push, jars
 
 ## Builds in scope
 
@@ -199,4 +199,56 @@ Phase 3 gate (2.11.0): Forge 101/101, private 102/102, Fabric 1.21.1 101/101, Fa
 
 ## Phase 4 — FINAL VALIDATION
 
-(pending)
+### Builds (2.11.0)
+
+| Build | Command | Result | `tools/check_jar.py` |
+|---|---|---|---|
+| Forge 1.20.1 | `./gradlew build -x test --offline` | OK, `FogLurker-2.11.0.jar` 4,073,870 B | OK (8 mixins, GeckoLib 4.8.6 jar-in-jar, 677 files) |
+| Private | same | OK, 4,095,695 B | OK (685 files) |
+| Fabric 1.21.1 | `./gradlew build -x test --offline` | OK, 3,733,692 B | OK (25 mixins, GeckoLib 4.9.6, 697 files) |
+| Fabric 1.21.11 | same | OK, 3,975,710 B | OK (23 mixins, GeckoLib 5.4.6, 720 files) |
+
+`check_jar.py` validates `mods.toml`/`fabric.mod.json` and the version, mixin configs and their classes, the refmap,
+every JSON file, sounds.json against the .ogg files, the 47 required animation names, lang keys and the GeckoLib
+jar-in-jar.
+
+### Compared with the 2.10.0 jars
+
+| Build | Size | Files | Added | Removed |
+|---|---|---|---|---|
+| Forge | 4,174,724 → 4,073,870 B | 673 → 677 | `Accessibility`, `Diagnostics`, `ScareVolumeMixin`, `DisguiseCache$1` (the LRU map) | none |
+| Private | 4,196,563 → 4,095,695 B | 681 → 685 | same | none |
+| Fabric 1.21.1 | 3,835,635 → 3,733,692 B | 693 → 697 | same | none |
+| Fabric 1.21.11 | 3,971,850 → 3,975,710 B | 719 → 720 | `DisguiseCache$1` | none |
+
+The ~100 KB drop is the smaller animation file (compressed in the jar).
+
+### Game tests (final)
+
+Forge 101/101, private 102/102, Fabric 1.21.1 101/101, Fabric 1.21.11 99/99 (all required tests passed). Commands:
+Forge/private `./gradlew runGameTestServer --offline` (JDK 17, run/world and the common config reset first), Fabric
+`./gradlew runGametest --offline --max-workers=1` (JDK 25).
+
+### Client start and world creation
+
+- Forge client, headless (`xvfb-run … runClient -PfoglurkerLoadTest=audit211`): title screen in 19.60 s, a new world
+  created and joined in 37.35 s (2.10.0 era runs: 17.0 s / 42.2 s; within noise on this shared machine). The log shows
+  `ScareVolumeMixin` applied to `SoundEngine`, the `[accessibility]` section written to `foglurker-client.toml`, and no
+  animation warning (the deduplicated file loaded). The only errors are the machine having no audio device and no
+  Realms login.
+- Fabric 1.21.1 client, headless `runClient`: loaded all resources and reached the menu; no Fog Lurker error or
+  warning (stopped by the 300 s timeout, as it has no auto-exit).
+
+### Skipped, with reasons
+
+- Dedicated server start: needs the Minecraft EULA accepted, which the owner forbids here. The game-test server
+  covers server start-up, world creation, registries and data loading on every build.
+- Multiplayer with several real clients, Simple Voice Chat with real audio, and live Gemini calls: not possible in this
+  environment (no second client, no audio device; no live paid requests by rule). Covered by game tests with fakes.
+- Fabric 1.21.11 client start: the build got fixes only; its game tests passed.
+
+### Release blockers
+
+None. Deferred items (BS-6, BS-8, C7, SVC-8, SVC-11, F03, F04, F06–F09) are documented above and do not block.
+
+**RELEASE: READY** (2.11.0, all four builds).
