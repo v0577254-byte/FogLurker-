@@ -55,6 +55,7 @@ public final class ModEvents {
                 !(source.is(net.minecraft.tags.DamageTypeTags.IS_FALL) && com.foglurker.world.KnockedOff.spareFall(entity)));
         net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DEATH.register(
                 (entity, source, amount) -> com.foglurker.brain.Puppets.allowDeath(entity));
+        com.foglurker.world.InterventionEvents.register(); // the Crucifix
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             LurkerDirector.onServerTick(server);
             AfkTracker.onServerTick(server);

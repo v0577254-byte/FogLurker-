@@ -11,8 +11,9 @@ public final class ModNetwork {
     /**
      * Both sides must match. Bump it whenever a packet is added, removed, renumbered or changes what it carries.
      * 10: fixed packet ids; /foglurker debugeverything became a dev tool behind a config flag.
+     * 11: the enraged chase music (ChaseMusicPacket).
      */
-    private static final String VERSION = "10";
+    private static final String VERSION = "11";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             FogLurkerMod.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -33,6 +34,7 @@ public final class ModNetwork {
     private static final int UNDER_BED = 7;
     private static final int CAMERA = 8;
     private static final int OMEN = 9;
+    private static final int CHASE_MUSIC = 10;
 
     public static void register() {
         CHANNEL.messageBuilder(FogPacket.class, FOG, NetworkDirection.PLAY_TO_CLIENT)
@@ -85,6 +87,11 @@ public final class ModNetwork {
                 .encoder(OmenPacket::encode)
                 .decoder(OmenPacket::decode)
                 .consumerMainThread(OmenPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(ChaseMusicPacket.class, CHASE_MUSIC, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(ChaseMusicPacket::encode)
+                .decoder(ChaseMusicPacket::decode)
+                .consumerMainThread(ChaseMusicPacket::handle)
                 .add();
     }
 

@@ -112,7 +112,7 @@ class Template:
                 palette.append(entry)
             b = Compound({"pos": List[Int]([Int(x), Int(y), Int(z)]), "state": Int(index[key])})
             if nbt:
-                b["nbt"] = Compound({k: String(v) for k, v in nbt.items()})
+                b["nbt"] = to_nbt(nbt)  # (strings stay strings; a sign's text is nested)
             blocks.append(b)
         ents = List[Compound]()
         for (x, y, z, nbt) in self.entities:

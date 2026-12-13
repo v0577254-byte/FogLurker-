@@ -4554,6 +4554,255 @@ public final class FogLurkerGameTests implements FabricGameTest {
         h.succeed();
     }
 
+    // =================================================================== Christmas: the crucifix, the enraged chase, churches
+
+    private static ItemStack crucifix() {
+        return new ItemStack(com.foglurker.registry.ModItems.CRUCIFIX.get());
+    }
+
+    private static int taggedDisplays(GameTestHelper h) {
+        return h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Display.BlockDisplay.class,
+                new net.minecraft.world.phys.AABB(h.absolutePos(net.minecraft.core.BlockPos.ZERO)).inflate(80),
+                d -> d.getTags().contains(com.foglurker.brain.DivineIntervention.TAG)).size();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "crucifix", timeoutTicks = 300)
+    public void crucifixAnswersOnlyTheLurkersKillingBlowOnce(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 24);
+            MinecraftServer server = h.getLevel().getServer();
+            server.setDifficulty(Difficulty.NORMAL, true);
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            h.runAfterDelay(80, () -> logged(h, () -> { // (after the 3 s a new player cannot be hurt)
+                FogLurkerEntity l = hunter(h, p, 6.5, 1.5);
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, crucifix());
+                p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(Items.TOTEM_OF_UNDYING));
+                // Anything else that would kill you: the totem saves you as always, and the crucifix is kept.
+                p.setHealth(2F);
+                p.invulnerableTime = 0;
+                p.hurt(h.getLevel().damageSources().generic(), 100F);
+                check(p.isAlive() && p.getOffhandItem().isEmpty() && p.getMainHandItem().getCount() == 1,
+                        "a fall or an arrow uses the totem, never the crucifix");
+                // Its blow that does not kill: nothing happens.
+                p.setHealth(20F);
+                p.invulnerableTime = 0;
+                p.hurt(com.foglurker.registry.ModDamageTypes.source(l, com.foglurker.registry.ModDamageTypes.LURKER), 2F);
+                check(!l.brain().inIntervention() && p.getMainHandItem().getCount() == 1, "only the killing blow is answered");
+                // Its killing blow, with a totem in the other hand: the crucifix answers, alone, and the hit never lands.
+                p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(Items.TOTEM_OF_UNDYING));
+                p.setHealth(2F);
+                p.invulnerableTime = 0;
+                p.hurt(com.foglurker.registry.ModDamageTypes.source(l, com.foglurker.registry.ModDamageTypes.LURKER), 100F);
+                check(p.isAlive() && p.getHealth() == 2F, "the killing blow must not land: health " + p.getHealth());
+                check(p.getMainHandItem().isEmpty(), "the crucifix is used up");
+                check(p.getOffhandItem().is(Items.TOTEM_OF_UNDYING), "never two items for one blow: the totem stays");
+                check(l.brain().inIntervention() && !l.brain().canIntervene(), "the scene starts, and never twice");
+                check(!l.hurt(h.getLevel().damageSources().playerAttack(p), 10F), "held by the hand, nothing reaches it");
+                // Any way out cleans up every hand and cloud.
+                l.brain().vanish(false);
+                check(!l.brain().inIntervention() && com.foglurker.brain.DivineIntervention.liveParts() == 0
+                        && taggedDisplays(h) == 0, "hands or clouds left behind: " + taggedDisplays(h));
+                // A leftover hand from a crash or restart never comes back into the world.
+                var stray = net.minecraft.world.entity.EntityType.BLOCK_DISPLAY.create(h.getLevel());
+                stray.addTag(com.foglurker.brain.DivineIntervention.TAG);
+                Vec3 at = h.absoluteVec(new Vec3(3, 2, 3));
+                stray.moveTo(at.x, at.y, at.z);
+                h.getLevel().addFreshEntity(stray);
+                h.runAfterDelay(3, () -> logged(h, () -> { // (removed on the next server task, not inside the load callback)
+                    check(stray.isRemoved() && taggedDisplays(h) == 0, "an orphaned hand was let into the world");
+                    h.succeed();
+                }));
+            }));
+        });
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "crucifix2", timeoutTicks = 300)
+    public void banishmentCarriesItAwayAndCleansUp(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 24);
+            MinecraftServer server = h.getLevel().getServer();
+            server.setDifficulty(Difficulty.NORMAL, true);
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            check(com.foglurker.brain.DivineIntervention.chooseOutcome(0.7, 0.69) == com.foglurker.brain.DivineIntervention.Outcome.BANISHED
+                    && com.foglurker.brain.DivineIntervention.chooseOutcome(0.7, 0.7) == com.foglurker.brain.DivineIntervention.Outcome.ESCAPED
+                    && com.foglurker.brain.DivineIntervention.chooseOutcome(0.0, 0.0) == com.foglurker.brain.DivineIntervention.Outcome.ESCAPED
+                    && com.foglurker.brain.DivineIntervention.chooseOutcome(1.0, 0.999) == com.foglurker.brain.DivineIntervention.Outcome.BANISHED,
+                    "the outcome follows the chance");
+            h.runAfterDelay(80, () -> logged(h, () -> { // (after the 3 s a new player cannot be hurt)
+                FogLurkerEntity l = hunter(h, p, 6.5, 1.5);
+                l.brain().interveneUnderSkyForTests(p, com.foglurker.brain.DivineIntervention.Outcome.BANISHED);
+                l.brain().stepInterventionForTests(150);
+                check(taggedDisplays(h) > 0 && com.foglurker.brain.DivineIntervention.liveParts() == taggedDisplays(h),
+                        "the clouds and hands are out: " + taggedDisplays(h));
+                check(l.brain().interventionUnderSkyForTests() && l.brain().inIntervention(), "the full scene runs");
+                l.brain().stepInterventionForTests(400);
+                check(l.brain().isEnded(), "carried away: it must be gone");
+                check(com.foglurker.brain.DivineIntervention.liveParts() == 0 && taggedDisplays(h) == 0, "the hands and clouds are gone too");
+                check(LurkerDirector.leftAloneTicks(p) > 0, "a banishment leaves them alone a long while");
+                h.runAfterDelay(3, () -> logged(h, () -> { // (removed on the next server task)
+                    check(l.isRemoved(), "carried away: it must be gone");
+                    check(LurkerDirector.active().stream().noneMatch(x -> x == l), "and the director no longer counts it");
+                    LurkerDirector.leaveAlone(p, 0);
+                    h.succeed();
+                }));
+            }));
+        });
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "crucifix3", timeoutTicks = 400)
+    public void escapeEnragesItOnceAndTheChaseEnds(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 24);
+            MinecraftServer server = h.getLevel().getServer();
+            server.setDifficulty(Difficulty.NORMAL, true);
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            h.runAfterDelay(80, () -> logged(h, () -> { // (after the 3 s a new player cannot be hurt)
+                FogLurkerEntity l = hunter(h, p, 6.5, 1.5);
+                var speed = l.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+                double before = speed.getValue();
+                l.brain().interveneForTests(p, com.foglurker.brain.DivineIntervention.Outcome.ESCAPED);
+                l.brain().stepInterventionForTests(400);
+                check(!l.isRemoved() && l.brain().isEnraged() && l.isEnraged(), "it broke free, enraged");
+                check(com.foglurker.brain.DivineIntervention.liveParts() == 0 && taggedDisplays(h) == 0, "no hand left behind");
+                check(h.getLevel().noCollision(l), "it never lands inside blocks");
+                check(Math.abs(speed.getValue() - before * 2) < 1e-6, "twice as fast: " + before + " -> " + speed.getValue());
+                l.brain().breakFreeForTests(p, l.position()); // (again: the modifier must not stack)
+                check(Math.abs(speed.getValue() - before * 2) < 1e-6, "the speed must not stack: " + speed.getValue());
+                check(p.getUUID().equals(l.brain().musicForTests()), "the chase music plays for the one being chased");
+                check(!l.brain().canIntervene(), "no second crucifix in the same visit");
+                // Its blow, enraged, ends you whatever you wear.
+                for (var slot : new net.minecraft.world.entity.EquipmentSlot[]{net.minecraft.world.entity.EquipmentSlot.HEAD,
+                        net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.LEGS,
+                        net.minecraft.world.entity.EquipmentSlot.FEET}) {
+                    p.setItemSlot(slot, new ItemStack(switch (slot) {
+                        case HEAD -> Items.NETHERITE_HELMET;
+                        case CHEST -> Items.NETHERITE_CHESTPLATE;
+                        case LEGS -> Items.NETHERITE_LEGGINGS;
+                        default -> Items.NETHERITE_BOOTS;
+                    }));
+                }
+                p.setHealth(20F);
+                p.invulnerableTime = 0;
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, crucifix());
+                l.doHurtTarget(p);
+                check(!p.isAlive() || p.getHealth() <= 0F, "the enraged blow kills through full netherite");
+                check(p.getMainHandItem().getCount() == 1 || p.isDeadOrDying(), "and no crucifix answers it a second time");
+                h.succeed();
+            }));
+        });
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "crucifix5", timeoutTicks = 200)
+    public void unloadingMidInterventionLeavesNothingAndChangesNoEntityListAtOnce(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 24);
+            MinecraftServer server = h.getLevel().getServer();
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            FogLurkerEntity l = hunter(h, p, 6.5, 1.5);
+            l.brain().interveneUnderSkyForTests(p, com.foglurker.brain.DivineIntervention.Outcome.BANISHED);
+            l.brain().stepInterventionForTests(60);
+            int parts = taggedDisplays(h);
+            check(parts > 0, "the hands are out");
+            // The entity manager calls this while it walks a section's entity list: nothing may be removed now.
+            l.brain().onUnloaded();
+            check(!l.isRemoved() && taggedDisplays(h) == parts, "nothing removed inside the unload callback");
+            h.runAfterDelay(3, () -> logged(h, () -> {
+                check(l.isRemoved(), "it is gone on the next server task");
+                check(com.foglurker.brain.DivineIntervention.liveParts() == 0 && taggedDisplays(h) == 0,
+                        "and no hand or cloud is left behind");
+                h.succeed();
+            }));
+        });
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "crucifix4", timeoutTicks = 300)
+    public void survivingTheEnragedChaseEndsItCleanly(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 24);
+            MinecraftServer server = h.getLevel().getServer();
+            server.setDifficulty(Difficulty.NORMAL, true);
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            h.runAfterDelay(80, () -> logged(h, () -> { // (after the 3 s a new player cannot be hurt)
+                FogLurkerEntity l = hunter(h, p, 12.5, 1.5);
+                var speed = l.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+                l.brain().breakFreeForTests(p, l.position());
+                check(l.brain().isEnraged(), "enraged");
+                // The head start: it holds still.
+                Vec3 was = l.position();
+                l.brain().tick();
+                check(l.position().distanceTo(was) < 0.5, "it waits out the head start");
+                l.brain().setEnragedAgeForTests(10_000);
+                l.brain().tick(); // past the end of the chase: they survived
+                check(l.brain().isEnded() && !l.brain().isEnraged() && !l.isEnraged(), "the chase ends");
+                check(speed.getModifier(com.foglurker.brain.LurkerBrain.ENRAGED_SPEED) == null, "its speed is back to normal");
+                check(l.brain().musicForTests() == null, "the music is stopped");
+                check(LurkerDirector.leftAloneTicks(p) > 0, "they earned their peace");
+                LurkerDirector.leaveAlone(p, 0);
+                h.succeed();
+            }));
+        });
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "structures", timeoutTicks = 200)
+    public void churchesAreRegisteredWithTheirLootAndTemplates(GameTestHelper h) {
+        logged(h, () -> {
+            MinecraftServer server = h.getLevel().getServer();
+            var reg = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+            var sets = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE_SET);
+            check(sets.get(fid("churches")) != null, "the churches structure set is not registered");
+            var crucifix = com.foglurker.registry.ModItems.CRUCIFIX.get();
+            for (String n : com.foglurker.world.FogStructures.CHURCHES) {
+                check(reg.get(fid(n)) != null, n + " is not registered");
+                var template = server.getStructureManager().get(fid(n));
+                check(template.isPresent() && template.get().getSize().getX() == 11, n + " template missing");
+                var table = server.reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(
+                        net.minecraft.core.registries.Registries.LOOT_TABLE, fid("chests/" + n)));
+                check(table != net.minecraft.world.level.storage.loot.LootTable.EMPTY, "loot table chests/" + n + " not found");
+                int withCross = 0;
+                for (int seed = 0; seed < 400; seed++) {
+                    var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(h.getLevel())
+                            .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.ZERO)
+                            .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+                    int crosses = 0;
+                    for (ItemStack st : table.getRandomItems(params, seed)) {
+                        if (st.is(crucifix)) {
+                            crosses += st.getCount();
+                        }
+                    }
+                    check(crosses <= 1, n + ": never two crucifixes in one chest");
+                    withCross += crosses;
+                }
+                check(withCross > 0 && withCross < 120, n + ": a crucifix in some chests, not most: " + withCross + "/400");
+            }
+            // The corrupted church's candles are out; the abandoned one's still burn.
+            for (String n : com.foglurker.world.FogStructures.CHURCHES) {
+                net.minecraft.nbt.CompoundTag tag;
+                try (var in = FogLurkerGameTests.class.getResourceAsStream("/data/foglurker/structure/" + n + ".nbt")) {
+                    check(in != null, n + ".nbt should be in the mod");
+                    tag = net.minecraft.nbt.NbtIo.readCompressed(in, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+                } catch (java.io.IOException e) {
+                    throw new IllegalStateException(e);
+                }
+                boolean lit = false;
+                boolean candle = false;
+                for (net.minecraft.nbt.Tag t : tag.getList("palette", 10)) {
+                    var b = (net.minecraft.nbt.CompoundTag) t;
+                    if (b.getString("Name").endsWith("candle")) {
+                        candle = true;
+                        lit |= b.getCompound("Properties").getString("lit").equals("true");
+                    }
+                }
+                check(candle && lit == n.equals("abandoned_church"), n + ": candles " + (lit ? "lit" : "out"));
+            }
+        });
+        h.succeed();
+    }
+
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "features", timeoutTicks = 100)
     public void accessibilityVolumeOnlyTouchesItsOwnSounds(GameTestHelper h) {
         logged(h, () -> {

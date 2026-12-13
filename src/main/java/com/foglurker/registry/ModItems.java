@@ -39,6 +39,9 @@ public final class ModItems {
             () -> new FogDropItem(new Item.Properties().rarity(Rarity.EPIC), "Fog, pressed solid. Very rare."));
     public static final RegistryObject<Item> PROTECTOR_OF_THE_FOG = ITEMS.register("protector_of_the_fog",
             () -> new ProtectorOfTheFogItem(new Item.Properties()));
+    /** Answers the Fog Lurker's killing blow once (see brain/DivineIntervention). Church loot only. */
+    public static final RegistryObject<Item> CRUCIFIX = ITEMS.register("crucifix",
+            () -> new com.foglurker.item.CrucifixItem(new Item.Properties().rarity(Rarity.RARE)));
     /** Upgrades a piece of Armour of the Fog to its diamond version at a smithing table. */
     public static final RegistryObject<Item> ASCENSION_FROM_THE_FOG_SMITHING_TEMPLATE = ITEMS.register(
             "ascension_from_the_fog_smithing_template", ModItems::ascensionTemplate);
@@ -77,6 +80,7 @@ public final class ModItems {
             event.accept(ASCENSION_FROM_THE_FOG_SMITHING_TEMPLATE);
         } else if (event.getTabKey() == CreativeModeTabs.COMBAT) {
             event.accept(PROTECTOR_OF_THE_FOG);
+            event.accept(CRUCIFIX);
             for (int i = 0; i < 8; i++) {
                 event.accept(FogArmor.supplier(i).get());
             }

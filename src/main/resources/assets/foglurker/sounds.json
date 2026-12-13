@@ -241,5 +241,23 @@
       "foglurker:lurker/hang_creak_1",
       "foglurker:lurker/hang_creak_2"
     ]
+  },
+  "music.chase": {
+    "subtitle": "subtitles.foglurker.music.chase",
+    "sounds": [
+      {
+        "name": "foglurker:music/chase",
+        "stream": true
+      }
+    ]
+  },
+  "event.divine_intervention": {
+    "subtitle": "subtitles.foglurker.event.divine_intervention",
+    "sounds": [
+      {
+        "name": "foglurker:event/divine_intervention",
+        "stream": true
+      }
+    ]
   }
 }

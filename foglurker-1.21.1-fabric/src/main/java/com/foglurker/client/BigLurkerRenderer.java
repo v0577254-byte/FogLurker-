@@ -32,7 +32,9 @@ public class BigLurkerRenderer extends LivingEntityRenderer<FogLurkerEntity, Big
             public void render(PoseStack pose, MultiBufferSource buffers, int light, FogLurkerEntity entity, float limbSwing,
                                float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
                 BigLurkerBody body = this.getParentModel();
-                body.renderEyes(pose, buffers.getBuffer(body.usingGeo() ? GEO_EYES : EYES), 15728640, OverlayTexture.NO_OVERLAY);
+                boolean red = entity.isEnraged(); // (broke free of the crucifix's hand: they burn red, steadily)
+                body.renderEyes(pose, buffers.getBuffer(body.usingGeo() ? GEO_EYES : EYES), 15728640, OverlayTexture.NO_OVERLAY,
+                        red ? 0xFFFF1F14 : -1);
             }
         });
     }

@@ -63,15 +63,17 @@ public final class FogLurkerCommands {
     private static final SuggestionProvider<CommandSourceStack> BEHAVIORS = (ctx, b) -> SharedSuggestionProvider.suggest(BEHAVIOR_NAMES, b);
     /** /foglurker locate <name>: the mod's structures by short name. */
     private static final java.util.Map<String, net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.structure.Structure>> LOCATE_ALIASES =
-            java.util.Map.of("tower", com.foglurker.world.FogStructures.LOOKOUT_TOWER,
-                    "campfire", structureKey("abandoned_campfire"),
-                    "castle", structureKey("fortified_castle"),
-                    "castle-abandoned", structureKey("abandoned_castle"),
-                    "bunker", structureKey("hunters_bunker"),
-                    "well", structureKey("fog_well"),
-                    "tower-destroyed", structureKey("tower_destroyed"),
-                    "ship", structureKey("ship_moored"),
-                    "ship-wreck", structureKey("ship_wreck"));
+            java.util.Map.ofEntries(java.util.Map.entry("tower", com.foglurker.world.FogStructures.LOOKOUT_TOWER),
+                    java.util.Map.entry("campfire", structureKey("abandoned_campfire")),
+                    java.util.Map.entry("castle", structureKey("fortified_castle")),
+                    java.util.Map.entry("castle-abandoned", structureKey("abandoned_castle")),
+                    java.util.Map.entry("bunker", structureKey("hunters_bunker")),
+                    java.util.Map.entry("well", structureKey("fog_well")),
+                    java.util.Map.entry("tower-destroyed", structureKey("tower_destroyed")),
+                    java.util.Map.entry("ship", structureKey("ship_moored")),
+                    java.util.Map.entry("ship-wreck", structureKey("ship_wreck")),
+                    java.util.Map.entry("church", structureKey("abandoned_church")),
+                    java.util.Map.entry("church-corrupted", structureKey("corrupted_church")));
 
     private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.structure.Structure> structureKey(String path) {
         return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE, FogLurkerMod.id(path));
@@ -731,7 +733,7 @@ public final class FogLurkerCommands {
 
     // =================================================================== /foglurker
 
-    /** /foglurker locate <tower|campfire|castle|castle-abandoned|bunker|well|tower-destroyed|ship|ship-wreck>: like /locate, with a click-to-teleport. */
+    /** /foglurker locate <tower|campfire|castle|castle-abandoned|bunker|well|tower-destroyed|ship|ship-wreck|church|church-corrupted>: like /locate, with a click-to-teleport. */
     private static int locate(CommandSourceStack src, String alias) {
         var key = resolveLocateAlias(alias);
         if (key == null) {

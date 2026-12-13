@@ -204,6 +204,14 @@ public final class ClientShowcase {
             shipScene(mc, server);
             return;
         }
+        if (scene.startsWith("church")) {
+            churchScene(mc, server);
+            return;
+        }
+        if (scene.startsWith("crucifix")) {
+            crucifixScene(mc, server, scene.contains("escape"));
+            return;
+        }
         if (scene.startsWith("fogattack")) {
             // "fogattack2" ... "fogattack32": the render distance to test at (default 32).
             String digits = scene.substring("fogattack".length()).replace("-nofog", "").replace("-dh", "").replace("-night", "");
@@ -2112,6 +2120,131 @@ public final class ClientShowcase {
     private static int shipW;
 
     /** The ship at anchor (the water just under its bow signs) and its wreck run aground on the beach next to it. */
+    /** The two churches side by side (Christmas update): outside, inside, and from above. */
+    private static void churchScene(Minecraft mc, MinecraftServer server) {
+        int t = ticks - 100;
+        if (t < 0) {
+            return;
+        }
+        if (t == 0) {
+            mc.options.hideGui = true;
+            mc.options.fov().set(70);
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                ServerLevel level = p.serverLevel();
+                com.foglurker.world.FogLurkerSavedData.get(server).setNaturalSpawning(false);
+                p.setGameMode(GameType.SPECTATOR);
+                level.setDayTime(6000);
+                int x0 = p.getBlockX();
+                int z0 = p.getBlockZ();
+                int w = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x0, z0);
+                for (int x = x0 - 10; x <= x0 + 50; x++) {
+                    for (int z = z0 - 20; z <= z0 + 40; z++) {
+                        for (int y = w - 3; y <= w + 30; y++) {
+                            var st = y < w - 1 ? Blocks.DIRT.defaultBlockState() : y == w - 1 ? Blocks.GRASS_BLOCK.defaultBlockState()
+                                    : Blocks.AIR.defaultBlockState();
+                            level.setBlock(new BlockPos(x, y, z), st, 2);
+                        }
+                    }
+                }
+                var mgr = level.getStructureManager();
+                var settings = new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings();
+                BlockPos a = new BlockPos(x0, w - 1, z0);
+                mgr.getOrCreate(FogLurkerMod.id("abandoned_church")).placeInWorld(level, a, a, settings, level.random, 2);
+                BlockPos c = new BlockPos(x0 + 26, w - 1, z0);
+                mgr.getOrCreate(FogLurkerMod.id("corrupted_church")).placeInWorld(level, c, c, settings, level.random, 2);
+                tx = x0;
+                tz = z0;
+                shipW = w;
+            });
+        }
+        int w = shipW;
+        if (t == 160) {
+            eye(server, tx - 9, w + 6, tz - 14, tx + 5, w + 5, tz + 8);
+        }
+        if (t == 240) {
+            shot(mc, "foglurker_church_1_abandoned.png");
+            eye(server, tx + 5.5, w + 2.6, tz + 1.5, tx + 5.5, w + 2, tz + 19);
+        }
+        if (t == 280) {
+            shot(mc, "foglurker_church_2_abandoned_inside.png");
+            eye(server, tx + 17, w + 6, tz - 14, tx + 31, w + 5, tz + 8);
+        }
+        if (t == 320) {
+            shot(mc, "foglurker_church_3_corrupted.png");
+            eye(server, tx + 31.5, w + 2.6, tz + 1.5, tx + 31.5, w + 2, tz + 19);
+        }
+        if (t == 360) {
+            shot(mc, "foglurker_church_4_corrupted_inside.png");
+            eye(server, tx + 18, w + 34, tz - 12, tx + 18, w, tz + 11);
+        }
+        if (t == 400) {
+            shot(mc, "foglurker_church_5_above.png");
+        }
+        if (t == 410) {
+            mc.stop();
+        }
+    }
+
+    /** The crucifix's scene, from a little way off: the clouds part, the hand comes down and lifts it (or it escapes). */
+    private static void crucifixScene(Minecraft mc, MinecraftServer server, boolean escape) {
+        int t = ticks - 100;
+        if (t < 0) {
+            return;
+        }
+        if (t == 0) {
+            mc.options.hideGui = true;
+            mc.options.fov().set(80);
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                ServerLevel level = p.serverLevel();
+                com.foglurker.world.FogLurkerSavedData.get(server).setNaturalSpawning(false);
+                level.setDayTime(6000);
+                int x0 = p.getBlockX();
+                int z0 = p.getBlockZ();
+                int w = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x0, z0);
+                // A small open field (the clouds and hands are entities: they need no air cleared for them).
+                for (int x = x0 - 16; x <= x0 + 16; x++) {
+                    for (int z = z0 - 20; z <= z0 + 24; z++) {
+                        for (int y = w - 2; y <= w + 24; y++) {
+                            var st = y < w ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.AIR.defaultBlockState();
+                            level.setBlock(new BlockPos(x, y, z), st, 2);
+                        }
+                    }
+                }
+                p.setGameMode(GameType.SPECTATOR);
+                tx = x0;
+                tz = z0;
+                shipW = w;
+            });
+        }
+        int w = shipW;
+        if (t == 40) { // (after the server has made the field: tx, tz and shipW are set by then)
+            eye(server, tx + 0.5, w + 3, tz - 14, tx + 0.5, w + 14, tz + 10);
+        }
+        if (t == 60) { // (the client has redrawn the field by now)
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                FogLurkerEntity l = com.foglurker.brain.LurkerDirector.spawn(p, Disguise.CRAWLER, Boolean.TRUE);
+                if (l != null) {
+                    l.teleportTo(tx + 0.5, w, tz + 10.5);
+                    l.brain().huntNow();
+                    l.brain().interveneForTests(p, escape ? com.foglurker.brain.DivineIntervention.Outcome.ESCAPED
+                            : com.foglurker.brain.DivineIntervention.Outcome.BANISHED);
+                }
+            });
+        }
+        String k = escape ? "escape" : "banish";
+        for (int[] at : new int[][]{{100, 1}, {160, 2}, {210, 3}, {240, 4}, {275, 5}, {310, 6}}) {
+            if (t == at[0]) {
+                shot(mc, "foglurker_crucifix_" + k + "_" + at[1] + ".png");
+            }
+        }
+        if (t == 330) {
+            mc.stop();
+        }
+    }
+
     private static void shipScene(Minecraft mc, MinecraftServer server) {
         int t = ticks - 100;
         if (t < 0) {

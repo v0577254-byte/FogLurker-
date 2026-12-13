@@ -103,5 +103,9 @@
   "subtitles.foglurker.lurker.alert": "Something hisses",
   "subtitles.foglurker.lurker.stand_creak": "Something rises, creaking",
   "subtitles.foglurker.lurker.death_fall": "Something heavy falls",
-  "subtitles.foglurker.lurker.hang_creak": "A branch creaks under a weight"
+  "subtitles.foglurker.lurker.hang_creak": "A branch creaks under a weight",
+  "item.foglurker.crucifix": "Crucifix",
+  "item.foglurker.crucifix.desc": "Hold it. If the Fog Lurker's blow would end you, something answers. Once.",
+  "subtitles.foglurker.music.chase": "Something is chasing you",
+  "subtitles.foglurker.event.divine_intervention": "The sky opens"
 }

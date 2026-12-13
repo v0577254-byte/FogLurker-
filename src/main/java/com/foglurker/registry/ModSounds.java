@@ -35,6 +35,11 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> DEATH_FALL = register("lurker.death_fall");
     public static final RegistryObject<SoundEvent> HANG_CREAK = register("lurker.hang_creak");
 
+    /** The enraged chase (music, played only to the one it is chasing; see client/ChaseMusic). */
+    public static final RegistryObject<SoundEvent> CHASE_MUSIC = register("music.chase");
+    /** The crucifix: the rumble, the clouds parting and the chord. */
+    public static final RegistryObject<SoundEvent> DIVINE_INTERVENTION = register("event.divine_intervention");
+
     /**
      * The sudden sounds of the hauntings, one sound event each ({@code foglurker:scare.*}), so they can be replaced
      * with recordings without touching code: point the event at your own .ogg in a resource pack's (or this mod's)

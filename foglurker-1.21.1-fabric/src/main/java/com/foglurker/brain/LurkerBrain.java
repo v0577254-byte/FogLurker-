@@ -419,6 +419,15 @@ public final class LurkerBrain {
             return;
         }
         lastTickedAt = server().getTickCount();
+        if (intervention != null) {
+            if (interventionTargetGone()) {
+                meetingChase = false;
+                vanish(false); // the one it was taken from is gone: so is the scene (and it, quietly)
+                return;
+            }
+            intervention.tick(); // the crucifix's scene runs instead of everything else (see DivineIntervention)
+            return;
+        }
         boolean switchedBack = false;
         age++;
         phaseAge++;
@@ -506,6 +515,10 @@ public final class LurkerBrain {
             if (!(kick.kickScene && kick.partner != null)) {
                 sendFog(t); // (not while the big one is coming: its own fog and heartbeat are what you get)
             }
+        }
+        if (enraged && ++enragedAge > enragedHeadStart() + FogLurkerConfig.COMMON.enragedChaseSeconds.get() * 20) {
+            survivedEnraged(t); // they lasted the whole chase: it gives up
+            return;
         }
         switch (phase) {
             case STALK -> stalk(t, dist);
@@ -1556,7 +1569,13 @@ public final class LurkerBrain {
     }
 
     private void attack(ServerPlayer t, double dist) {
-        ServerPlayer easier = easierPrey(t, dist);
+        if (enraged && enragedAge <= enragedHeadStart()) {
+            fog(t, 0.85F);
+            halt();
+            stare(t); // the head start: it glares, red-eyed, and waits
+            return;
+        }
+        ServerPlayer easier = enraged ? null : easierPrey(t, dist); // (enraged, it wants only the one who held the cross)
         if (easier != null) {
             leaveVictim(t.getUUID(), t);
             huntId = easier.getUUID().equals(enc.targetId()) ? null : easier.getUUID(); // (back to its first target: no switch)
@@ -1637,7 +1656,7 @@ public final class LurkerBrain {
         // Deathwish bites kill in one hit, so it always announces itself first: a screech, then 1.5 s.
         // (A night-meeting chase already gave a "RUN!" and a 5 second head start instead; but if you hit it
         // during the greeting and it lunges, that warning never came, so it still screeches and winds up.)
-        boolean warned = meetingChase;
+        boolean warned = meetingChase || enraged; // (the enraged chase gave its own warning and head start)
         boolean windingUp = !warned && difficulty() == LurkerDifficulty.DEATHWISH
                 && (phaseAge < DEATHWISH_WINDUP || age < tower.windupUntil);
         if (!warned && difficulty() == LurkerDifficulty.DEATHWISH && (phaseAge == 1 || age == tower.windupUntil - DEATHWISH_WINDUP + 1)) {
@@ -2100,7 +2119,16 @@ public final class LurkerBrain {
         atOnce = true;
         // Not from inside the entity manager's callback: leaving dismisses its puppets, which would change the very
         // entity lists being walked. The next server task does it (nothing ticks it meanwhile).
-        server().execute(() -> vanish(false));
+        later(() -> vanish(false));
+    }
+
+    /**
+     * Runs {@code task} on a later server task, never now. ({@code server.execute} runs at once when it is already on
+     * the server thread outside a task, which is exactly where the entity manager's unload callbacks are.)
+     */
+    private void later(Runnable task) {
+        MinecraftServer s = server();
+        s.tell(new net.minecraft.server.TickTask(s.getTickCount(), task));
     }
 
     /** As {@link #dismiss()}, but no flop on the ground first (it is not ticking, so a flop would never finish). */
@@ -2118,6 +2146,11 @@ public final class LurkerBrain {
             return;
         }
         ended = true;
+        if (intervention != null) {
+            intervention.cleanup(); // never a hand or a cloud left behind
+            intervention = null;
+        }
+        endEnraged();
         double tallH = mob.getBbHeight(); // (the smoke covers all of it, even standing up)
         mob.setHanging(false); // (it lets go of the branch)
         mob.setStanding(false);
@@ -2163,7 +2196,7 @@ public final class LurkerBrain {
         clearFog(); // (its victims' fog lifts, unless another creature is fogging them)
         if (atOnce) {
             FogLurkerEntity gone = mob;
-            server().execute(() -> {
+            later(() -> {
                 if (!gone.isRemoved()) {
                     gone.discard();
                 }
@@ -2171,6 +2204,165 @@ public final class LurkerBrain {
         } else {
             mob.discard();
         }
+    }
+
+    // =================================================================== the crucifix and the enraged chase
+
+    /** The crucifix's scene while it runs (see DivineIntervention). */
+    @Nullable
+    DivineIntervention intervention;
+    /** A crucifix has answered once in this visit: never again (no loop of saves). */
+    private boolean interventionUsed;
+    /** Broke free of the hand: faster, red-eyed, and its blow kills. */
+    private boolean enraged;
+    private int enragedAge;
+    /** The chase music was started for this player (so it is stopped on every way out). */
+    @Nullable
+    private UUID musicFor;
+    /** The one, non-stacking speed modifier of the enraged chase (twice its usual speed). */
+    public static final net.minecraft.resources.ResourceLocation ENRAGED_SPEED = com.foglurker.FogLurkerMod.id("enraged_speed");
+
+    /** A crucifix can still answer its killing blow (not in a scene of its own, not already used, not enraged). */
+    public boolean canIntervene() {
+        return !ended && intervention == null && !interventionUsed && !enraged && !kick.kicked;
+    }
+
+    public boolean inIntervention() {
+        return intervention != null;
+    }
+
+    public boolean isEnraged() {
+        return enraged;
+    }
+
+    void startIntervention(ServerPlayer saved, DivineIntervention.Outcome outcome) {
+        startIntervention(saved, outcome, false);
+    }
+
+    private void startIntervention(ServerPlayer saved, DivineIntervention.Outcome outcome, boolean forceSky) {
+        interventionUsed = true;
+        meetingChase = false;
+        halt();
+        mob.setStanding(false);
+        mob.setHanging(false);
+        mob.setUpright(false);
+        intervention = new DivineIntervention(this, saved, outcome, forceSky);
+    }
+
+    private boolean interventionTargetGone() {
+        ServerPlayer saved = server().getPlayerList().getPlayer(intervention.savedId);
+        return saved == null || !saved.isAlive() || saved.level() != mob.level();
+    }
+
+    /** Carried away by the hand: gone for good, and the one it was about to kill is left alone a long while. */
+    void banished(@Nullable ServerPlayer saved) {
+        intervention = null;
+        if (saved != null) {
+            LurkerDirector.leaveAlone(saved, MEETING_IMMUNITY_TICKS * 2);
+        }
+        meetingChase = false;
+        atOnce = true; // (high in the air: no flop, just gone)
+        vanish(false);
+    }
+
+    /** Tore free of the hand: lands at {@code spot}, enraged, and comes for the one who held the cross. */
+    void brokeFree(@Nullable ServerPlayer saved, Vec3 spot) {
+        intervention = null;
+        mob.setNoGravity(false);
+        mob.fallDistance = 0;
+        mob.teleportTo(spot.x, spot.y, spot.z);
+        if (saved == null || !canAttack(saved)) {
+            vanish(false); // nobody to come back for
+            return;
+        }
+        huntId = saved.getUUID().equals(enc.targetId()) ? null : saved.getUUID();
+        enraged = true;
+        enragedAge = 0;
+        mob.setEnraged(true);
+        var speed = mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        if (speed != null && speed.getModifier(ENRAGED_SPEED) == null) { // (one modifier, however often this runs)
+            speed.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(ENRAGED_SPEED,
+                    1.0, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }
+        huntNow();
+        mob.scream(3.0F, 0.45F);
+        saved.displayClientMessage(Component.literal("It broke free. RUN!").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD), true);
+        ModNetwork.send(saved, new ScarePacket(40));
+        musicFor = saved.getUUID();
+        ModNetwork.send(saved, new com.foglurker.network.ChaseMusicPacket(true));
+    }
+
+    private int enragedHeadStart() {
+        return FogLurkerConfig.COMMON.enragedHeadStartSeconds.get() * 20;
+    }
+
+    /** They outlasted the enraged chase. */
+    private void survivedEnraged(ServerPlayer t) {
+        t.displayClientMessage(Component.literal("It gave up. You survived.").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC), true);
+        LurkerDirector.leaveAlone(t, MEETING_IMMUNITY_TICKS);
+        meetingChase = false;
+        vanish(false);
+    }
+
+    /** Ends the enraged state on every way out: the speed, the red eyes and the music. */
+    private void endEnraged() {
+        if (enraged) {
+            enraged = false;
+            mob.setEnraged(false);
+            var speed = mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+            if (speed != null) {
+                speed.removeModifier(ENRAGED_SPEED);
+            }
+        }
+        if (musicFor != null) {
+            ServerPlayer p = server().getPlayerList().getPlayer(musicFor);
+            if (p != null) {
+                ModNetwork.send(p, new com.foglurker.network.ChaseMusicPacket(false));
+            }
+            musicFor = null;
+        }
+    }
+
+    /** For the game tests: starts the crucifix's scene with a chosen outcome. */
+    public void interveneForTests(ServerPlayer saved, DivineIntervention.Outcome outcome) {
+        startIntervention(saved, outcome);
+    }
+
+    /** For the game tests: the full scene with the hands, even deep underground where the tests run. */
+    public void interveneUnderSkyForTests(ServerPlayer saved, DivineIntervention.Outcome outcome) {
+        startIntervention(saved, outcome, true);
+    }
+
+    /** For the game tests: whether the scene running is the full one (hands and clouds). */
+    public boolean interventionUnderSkyForTests() {
+        return intervention != null && intervention.sky;
+    }
+
+    /** For the game tests: runs the scene this many steps (or until it ends). */
+    public void stepInterventionForTests(int steps) {
+        for (int i = 0; i < steps && intervention != null && !ended; i++) {
+            intervention.tick();
+        }
+    }
+
+    /** For the game tests: breaks free at once, at this spot. */
+    public void breakFreeForTests(ServerPlayer saved, Vec3 spot) {
+        interventionUsed = true;
+        brokeFree(saved, spot);
+    }
+
+    /** For the game tests: how far into the enraged chase it is (ticks), and the music it started. */
+    public int enragedAgeForTests() {
+        return enragedAge;
+    }
+
+    public void setEnragedAgeForTests(int ticks) {
+        enragedAge = ticks;
+    }
+
+    @Nullable
+    public UUID musicForTests() {
+        return musicFor;
     }
 
     // =================================================================== helpers

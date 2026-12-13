@@ -124,10 +124,15 @@ public class BigLurkerBody extends EntityModel<FogLurkerEntity> {
 
     /** The glowing eyes: only the head of the GeckoLib body (the eyes texture is clear everywhere else). */
     public void renderEyes(PoseStack stack, VertexConsumer buffer, int light, int overlay) {
+        renderEyes(stack, buffer, light, overlay, -1);
+    }
+
+    /** The eyes, tinted with an ARGB colour (red while it is enraged). */
+    public void renderEyes(PoseStack stack, VertexConsumer buffer, int light, int overlay, int color) {
         if (usingGeo()) {
-            geo.render(stack, buffer, light, overlay, -1, GeoBody.Pass.EYES, detail);
+            geo.render(stack, buffer, light, overlay, color, GeoBody.Pass.EYES, detail);
         } else {
-            builtIn.renderToBuffer(stack, buffer, light, overlay, -1);
+            builtIn.renderToBuffer(stack, buffer, light, overlay, color);
         }
     }
 }

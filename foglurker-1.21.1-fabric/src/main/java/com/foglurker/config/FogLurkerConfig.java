@@ -71,6 +71,9 @@ public final class FogLurkerConfig {
         public final ConfigSpec.BooleanValue afkProtection;
         public final ConfigSpec.IntValue afkMinutes;
         public final ConfigSpec.BooleanValue jumpscares;
+        public final ConfigSpec.DoubleValue crucifixBanishChance;
+        public final ConfigSpec.IntValue enragedChaseSeconds;
+        public final ConfigSpec.IntValue enragedHeadStartSeconds;
         public final ConfigSpec.BooleanValue villagersHide;
         public final ConfigSpec.IntValue coverSearchRadius;
         public final ConfigSpec.BooleanValue alwaysFog;
@@ -175,6 +178,13 @@ public final class FogLurkerConfig {
                     .define("afkProtection", true);
             afkMinutes = b.comment("Minutes without any activity before a player counts as AFK.")
                     .defineInRange("afkMinutes", 5, 1, 120);
+            crucifixBanishChance = b.comment("When a Crucifix stops its killing blow, the chance the hands from the clouds carry it away for",
+                            "good. Otherwise it breaks free and comes back enraged. (A first balance, open to tuning.)")
+                    .defineInRange("crucifixBanishChance", 0.7, 0.0, 1.0);
+            enragedChaseSeconds = b.comment("How long the enraged chase after a failed banishment lasts: survive this long and it gives up.")
+                    .defineInRange("enragedChaseSeconds", 45, 10, 300);
+            enragedHeadStartSeconds = b.comment("Seconds of warning before the enraged creature starts running at you.")
+                    .defineInRange("enragedHeadStartSeconds", 3, 0, 15);
             configRevision = b.comment("Used to update old defaults when the mod is updated. Leave it alone.")
                     .defineInRange("configRevision", 0, 0, 1000);
             b.pop();

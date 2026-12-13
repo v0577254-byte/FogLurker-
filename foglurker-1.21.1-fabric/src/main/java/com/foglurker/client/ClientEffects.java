@@ -103,6 +103,7 @@ public final class ClientEffects {
         UnderBed.clear();
         ClientOmens.clear();
         SleepVision.clear(); // (a sleep picture sent while in bed never shows in the next world)
+        ChaseMusic.stopNow(); // (a chase never follows you into the next world)
         alwaysFog = com.foglurker.world.FogLurkerSavedData.DEFAULT_ALWAYS_FOG / 100F; // (each world sends its own)
     }
 
@@ -120,6 +121,7 @@ public final class ClientEffects {
             return;
         }
         inWorld = true;
+        ChaseMusic.tick(mc);
         FogWisps.preload(mc);
         // Tell the server which view we are in: only looking at it through your own eyes counts (not in F5).
         boolean firstPerson = mc.options.getCameraType().isFirstPerson();

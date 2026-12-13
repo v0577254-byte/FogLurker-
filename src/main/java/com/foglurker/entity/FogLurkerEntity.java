@@ -125,6 +125,9 @@ public class FogLurkerEntity extends PathfinderMob {
     /** Risen up on its hind legs at its normal size (about three blocks tall), staring: the upright sighting. */
     private static final EntityDataAccessor<Boolean> DATA_UPRIGHT =
             SynchedEntityData.defineId(FogLurkerEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Broke free of the crucifix's hand: its eyes burn red (the client draws them so). */
+    private static final EntityDataAccessor<Boolean> DATA_ENRAGED =
+            SynchedEntityData.defineId(FogLurkerEntity.class, EntityDataSerializers.BOOLEAN);
     public static final float UPRIGHT_HEIGHT = 3.2F;
 
     /** Which body its real shape has: the old pale crawler (its attacking form), that crawler beaten up, or the big one. */
@@ -211,6 +214,7 @@ public class FogLurkerEntity extends PathfinderMob {
         this.entityData.define(DATA_ACT, ACT_NONE);
         this.entityData.define(DATA_WALL, (byte) -1);
         this.entityData.define(DATA_UPRIGHT, false);
+        this.entityData.define(DATA_ENRAGED, false);
         this.entityData.define(DATA_FORM, FORM_BIG); // its real shape is the big one (the old crawler only turns up in two rare scenes)
     }
 
@@ -997,6 +1001,14 @@ public class FogLurkerEntity extends PathfinderMob {
         return this.entityData.get(DATA_UPRIGHT);
     }
 
+    public boolean isEnraged() {
+        return this.entityData.get(DATA_ENRAGED);
+    }
+
+    public void setEnraged(boolean on) {
+        this.entityData.set(DATA_ENRAGED, on);
+    }
+
     /** Rises up on its hind legs at its normal size, or drops back onto all fours. The caller checks there is room. */
     public void setUpright(boolean upright) {
         if (upright != isUpright()) {
@@ -1446,6 +1458,9 @@ public class FogLurkerEntity extends PathfinderMob {
         if (isFlopped() || isDancing()) {
             return false; // sinking away or dancing: untouchable, even for creative players
         }
+        if (brain != null && brain.inIntervention()) {
+            return false; // held by the hand from the clouds: nothing reaches it
+        }
         if (brain != null && source.getEntity() instanceof Player p) {
             brain.onHurtBy(p);
         }
@@ -1526,7 +1541,15 @@ public class FogLurkerEntity extends PathfinderMob {
         boolean oneShot = diff.isOneShot();
         DamageSource src = ModDamageTypes.source(this, oneShot ? ModDamageTypes.LURKER_ONESHOT : ModDamageTypes.LURKER);
         float damage;
-        if (target instanceof LivingEntity living && oneShot) {
+        boolean enraged = brain != null && brain.isEnraged();
+        if (enraged) {
+            // Broke free of the crucifix's hand: its blow ends you whatever you wear (a raised shield still stops it,
+            // and a Totem of Undying still saves you: those are not armour).
+            src = ModDamageTypes.source(this, ModDamageTypes.LURKER_ONESHOT);
+        }
+        if (target instanceof LivingEntity && enraged) {
+            damage = 1_000_000F;
+        } else if (target instanceof LivingEntity living && oneShot) {
             // A whole health bar: it kills you outright unless your armour (or absorption hearts) saves you.
             damage = living.getMaxHealth();
         } else {
@@ -1538,7 +1561,7 @@ public class FogLurkerEntity extends PathfinderMob {
         if (this.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS)) {
             damage *= 0.6F; // weakened by a scare burst: 40% less, the Deathwish bite too
         }
-        if (target instanceof LivingEntity living) {
+        if (target instanceof LivingEntity living && !enraged) {
             damage *= 1F - LurkerArmor.reduction(living); // only good armour stops it (see LurkerArmor)
         }
         // A raised shield facing it stops the bite. (Its bite skips armour, because only the mod's own armour table counts
