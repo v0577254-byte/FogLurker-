@@ -16,7 +16,7 @@ test and metric. Player names, chat, keys and recordings never appear here; test
 
 - [x] Phase 1 BUG FIXES — B01–B11 verified; scan (5 read-only agents) triaged; fixes in Forge; tests; ported to private,
       1.21.1 and 1.21.11 (before the cut); all game tests run (commit c17b0f5)
-- [ ] Phase 2 CODE REMOVAL — 22 candidates classified; cleanup scan; animation dedup with equivalence check
+- [x] Phase 2 CODE REMOVAL — 22 candidates classified (all retained); cleanup scan; animation dedup with equivalence check
 - [ ] Phase 3 FEATURES — F02, F10, F01+F05 assessed/implemented; others dispositioned; version bump
 - [ ] Phase 4 FINAL VALIDATION — builds, game tests, jar checks, load test, report, commit/push, jars
 
@@ -110,7 +110,74 @@ environment-dependent check failing, as in every run since 2.9 (not a game test)
 
 ## Phase 2 — CODE REMOVAL
 
-(pending)
+### The 22 candidates
+
+Every candidate was searched for in `src/main` and `src/gametest` (calls and method references) in all builds. None has a
+production caller; **every one is used by the game tests**, which live in another source set and package (so they
+cannot become package-private), and several exist to check consent/deletion (`hasGenerationEntry`, `pendingDeletes`,
+`madeWithForTests`, `dropPendingForTests`) or reset ownership (`owners`). Moving them into fixtures would need
+injection seams through production classes, which is worse design than a small documented hook. Decision: retain all,
+as the prompt allows ("If a test hook is necessary and moving it creates worse design, retain it").
+
+| Method | Consumers | Classification | Status |
+|---|---|---|---|
+| `LurkerBrain.hangForTests()` | game tests (1 call site) | CRITICAL DO NOT REMOVE (test coverage) | RETAINED |
+| `LurkerBrain.standForTests()` | game tests (1 call site) | CRITICAL DO NOT REMOVE (test coverage) | RETAINED |
+| `LurkerDirector.planForTests()` | game tests (1 call site) | CRITICAL DO NOT REMOVE (test coverage) | RETAINED |
+| `LurkerDirector.darkShapeForTests()` | game tests (1 call site) | CRITICAL DO NOT REMOVE (test coverage) | RETAINED |
+| `Omens.fakeSaveFigureForTests()` | game tests (1 call site) | CRITICAL DO NOT REMOVE (test coverage) | RETAINED |
+| `VoiceClone.madeWithForTests()` | game tests (1 call site) | CRITICAL DO NOT REMOVE (test coverage) | RETAINED |
+| `VoiceClone.dropPendingForTests()` | game tests (1 call site) | CRITICAL DO NOT REMOVE (test coverage) | RETAINED |
+| `VoiceClone.stepForTests()` | game tests (3 call sites) | CRITICAL DO NOT REMOVE (test coverage) | RETAINED |
+| `VoiceClone.startForTests()` | game tests (1 call site) | CRITICAL DO NOT REMOVE (test coverage) | RETAINED |
+| `LurkerDirector.resetBells()` | game tests (3 call sites) | CRITICAL DO NOT REMOVE (test coverage) | RETAINED |
+| `GeminiClient.remembersAnything()` | game tests (1 call site) | CRITICAL DO NOT REMOVE (test coverage) | RETAINED |
+| `Apparitions.firstPos()` | game tests (1 call site) | CRITICAL DO NOT REMOVE (test coverage) | RETAINED |
+| `ClientEffects.currentFog()` | game tests (2 call sites) | CRITICAL DO NOT REMOVE (test coverage) | RETAINED |
+| `ClientEffects.fogTargetNow()` | game tests (1 call site) | CRITICAL DO NOT REMOVE (test coverage) | RETAINED |
+| `ClientEffects.surgeTicksLeft()` | game tests (1 call site) | CRITICAL DO NOT REMOVE (test coverage) | RETAINED |
+| `ClientOmens.showingFace()` | game tests (1 call site) | CRITICAL DO NOT REMOVE (test coverage) | RETAINED |
+| `UnderBed.showing()` | game tests (2 call sites) | CRITICAL DO NOT REMOVE (test coverage) | RETAINED |
+| `SnippetStore.ioRunning()` | game tests (2 call sites) | CRITICAL DO NOT REMOVE (test coverage) | RETAINED |
+| `VoiceClone.pendingDeletes()` | game tests (2 call sites) | CRITICAL DO NOT REMOVE (test coverage) | RETAINED |
+| `VoiceConsent.hasGenerationEntry()` | game tests (4 call sites) | CRITICAL DO NOT REMOVE (test coverage) | RETAINED |
+| `AfkTracker.isManual()` | game tests (2 call sites) | CRITICAL DO NOT REMOVE (test coverage) | RETAINED |
+| `ServerStateReset.owners()` | game tests (1 call site) | CRITICAL DO NOT REMOVE (test coverage) | RETAINED |
+
+### Additional cleanup scan
+
+| Check | Method | Result |
+|---|---|---|
+| Unused private methods | every `private` method name counted in its file | none (2.9.1 sweep removed them) |
+| Unused private fields | same for fields | none |
+| Unused imports | every single-type import counted in its file | none |
+| Old animation paths | `tools/check_jar.py` rejects `animations/` and `geckolib/animations/` copies | none in the jars (2.9.2) |
+| Stale config keys | config spec vs uses | none removed: every key is read; keys are kept for compatibility anyway |
+
+Nothing else was removed: the remaining code is live or required by the rules above.
+
+### Animation deduplication (DONE, verified equivalent)
+
+- Path: `assets/foglurker/rig/big_lurker.animation.json` (identical in all builds before the change).
+- Tool: `tools/geckolib/dedup_keys.py IN OUT` (deterministic, idempotent; noted in `big_lurker_anims.py`). The source
+  stays recoverable from git history; the generator is unchanged.
+- Rule: the rig samples with Catmull-Rom using the key before and the two after each segment. A key is dropped only if
+  it and the two keys on each side hold exactly the same value; first/last keys, every animation, bone, duration,
+  loop flag and `lerp_mode` stay. No event/sound/particle markers exist in the file.
+- Check: every rotation/position channel of all 47 animations sampled old vs new at every key time, half-way between
+  keys and on a 1/240 s grid, with the same interpolation as `GeoAnimations.Anim.add`; the per-bone smoothing flag is
+  checked unchanged. Largest difference 4.3e-14 (floating-point noise). A second run drops nothing.
+
+| Metric | Before | After |
+|---|---|---|
+| Animations | 47 | 47 |
+| Keyframes | 95,306 | 62,255 (−33,051, −34.7%) |
+| Raw JSON | 5,914,795 B | 3,878,848 B (−34.4%) |
+| gzip | 516,131 B | 416,574 B (−19.3%) |
+
+Phase 2 gate: Forge 98/98, private 99/99, Fabric 1.21.1 98/98 game tests passed with the new file.
+Load time or FPS were not measured for this change alone (no claim made). Applied to Forge, private and Fabric 1.21.1;
+Fabric 1.21.11 left unchanged (owner: fixes only).
 
 ## Phase 3 — IMPLEMENTING/FEATURES
 

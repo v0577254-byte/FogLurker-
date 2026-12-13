@@ -2,6 +2,9 @@
 
 Usage: python3 tools/geckolib/big_lurker_anims.py OUT.animation.json
 
+The shipped file (assets/foglurker/rig/big_lurker.animation.json) then goes through tools/geckolib/dedup_keys.py, which
+drops keys that change nothing and checks every animation old vs new before writing.
+
 Every animation is a pose as a function of time on the skeleton from big_lurker_geo.py, built with forward and inverse
 kinematics (hands and feet are placed on the ground and the limbs solved to reach them, so planted feet never slide), then
 sampled into keyframes: rotations in degrees and positions in pixels, relative to the rest pose, exactly as GeckoLib and
