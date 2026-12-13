@@ -2,8 +2,10 @@
 
 ## Version numbers: MAJOR.FEATURES.PATCH
 
-The same version goes on all four builds (Forge 1.20.1, the private build, Fabric 1.21.1, Fabric 1.21.11):
+The same version goes on every active build (Forge 1.20.1 and Fabric 1.21.1):
 `mod_version` in each `gradle.properties` and the version in each README (title, install line, build line, "New in").
+Retired builds keep their last version: the private build is archived at 2.11.0, and Fabric 1.21.11 is legacy from
+Mon 14 Dec 2026 07:00 (Budapest). Neither gets changes or ports.
 
 1. **MAJOR** (`x.0.0`) goes up only when the creature gets a brand new model, made from scratch and not reusing the
    old one, or when FEATURES would go past 20: the next new feature after `x.20.y` is `x+1.0.0` (1.20.8 → 2.0.0; there is never an `x.21.0`). FEATURES and PATCH go back to 0.
@@ -18,3 +20,14 @@ Unreleased work is numbered as one release: a version is decided by everything i
 handed out (a new model plus new features in the same release is one MAJOR step, not two).
 
 `voicechat_api_version` is the Simple Voice Chat API's version, not ours: never change it with the mod's version.
+
+## Release plan: 25 Dec 2026
+
+- 14–24 Dec 2026 is one work period for one release, handed out on **25 Dec 2026**. No jar is handed out before then.
+- Everything done in it is a single unreleased release (see above): `mod_version` and the READMEs stay at 2.11.0
+  until release day, then the version is decided once from all of it since 2.11.0 (for example a brand new model →
+  3.0.0, new features or a model tweak → 2.12.0, fixes only → 2.11.1).
+- Builds in scope: Forge 1.20.1 (primary) and Fabric 1.21.1. Every change goes to both; game tests on both before
+  each commit.
+- Release day: all game tests, build both jars, check them with `tools/check_jar.py`, bump the version and READMEs,
+  commit and push, then hand out the jars.
