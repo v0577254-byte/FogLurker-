@@ -17,7 +17,7 @@ test and metric. Player names, chat, keys and recordings never appear here; test
 - [x] Phase 1 BUG FIXES — B01–B11 verified; scan (5 read-only agents) triaged; fixes in Forge; tests; ported to private,
       1.21.1 and 1.21.11 (before the cut); all game tests run (commit c17b0f5)
 - [x] Phase 2 CODE REMOVAL — 22 candidates classified (all retained); cleanup scan; animation dedup with equivalence check
-- [ ] Phase 3 FEATURES — F02, F10, F01+F05 assessed/implemented; others dispositioned; version bump
+- [x] Phase 3 FEATURES — F02, F10, F01+F05 implemented; F03/F04 deferred, F06–F09 deferred; version 2.11.0
 - [ ] Phase 4 FINAL VALIDATION — builds, game tests, jar checks, load test, report, commit/push, jars
 
 ## Builds in scope
@@ -194,6 +194,8 @@ FEATURES step from 2.10.0, per CLAUDE.md), on all four builds; the 1.21.11 READM
 | F06–F09 | 84–89% | DEFERRED | Not authorized for this release (expansion scope). |
 
 Additional ideas found in code: none added (prefer few useful changes).
+
+Phase 3 gate (2.11.0): Forge 101/101, private 102/102, Fabric 1.21.1 101/101, Fabric 1.21.11 99/99 game tests passed.
 
 ## Phase 4 — FINAL VALIDATION
 
