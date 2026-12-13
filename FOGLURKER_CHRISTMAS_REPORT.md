@@ -1,6 +1,6 @@
 # Fog Lurker Christmas update — Batch 1/5 (features 1–5)
 
-Private development toward a possible 25 Dec 2026 release. Nothing here is published or released; the version stays
+Private development toward the release handed out on 24 Dec 2026 at 12:00 Budapest time. Nothing here is published or released; the version stays
 2.11.0 until the owner decides the release version (CLAUDE.md, "Release plan").
 
 **Targets:** Forge 1.20.1 (primary) and Fabric 1.21.1. Not Fabric 1.21.11 (legacy) and not the archived private build.
@@ -15,7 +15,7 @@ NeoForge is out of scope for this batch.
 - [x] 5. Corrupted churches — Forge
 - [x] Forge game tests
 - [x] Port 1–5 to Fabric 1.21.1, game tests
-- [ ] Builds packaged — not done for this batch (no jar is handed out before 25 Dec; see "Not done")
+- [ ] Builds packaged — not done for this batch (the 1–25 jar is held until 24 Dec 12:00 Budapest; see "Not done")
 - [x] Owner playtest checklist written
 
 Batch 6–10 has not been started.
@@ -295,7 +295,7 @@ Their 6 frames each (`run/screenshots/foglurker_crucifix_{banish,escape}_1..6.pn
 
 ## Not done
 
-- **Jars:** no jars were built for this batch. CLAUDE.md says nothing is handed out before 25 Dec, and the prompt does
+- **Jars:** no jars were built for this batch. The owner holds the 1–25 jar until 24 Dec 12:00 Budapest time, and the prompt does
   not ask for a build. The tests ran against the dev builds.
 - The church and crucifix showcase scenes exist for Forge only (dev tool, not shipped).
 

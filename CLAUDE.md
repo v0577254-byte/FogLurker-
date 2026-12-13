@@ -21,13 +21,15 @@ handed out (a new model plus new features in the same release is one MAJOR step,
 
 `voicechat_api_version` is the Simple Voice Chat API's version, not ours: never change it with the mod's version.
 
-## Release plan: 25 Dec 2026
+## Release plan: 24 Dec 2026, 12:00 Budapest
 
-- 14–24 Dec 2026 is one work period for one release, handed out on **25 Dec 2026**. No jar is handed out before then.
+- 14–24 Dec 2026 is one work period for one release (the Christmas batches, features 1–25), handed out on
+  **24 Dec 2026 at 12:00 Budapest time (UTC+1)**. No jar with any of this work is handed out before then.
+  The 2.11.0 jars (from before the Christmas batches) were already handed out on 13 Dec.
 - Everything done in it is a single unreleased release (see above): `mod_version` and the READMEs stay at 2.11.0
   until release day, then the version is decided once from all of it since 2.11.0 (for example a brand new model →
   3.0.0, new features or a model tweak → 2.12.0, fixes only → 2.11.1).
 - Builds in scope: Forge 1.20.1 (primary) and Fabric 1.21.1. Every change goes to both; game tests on both before
   each commit.
-- Release day: all game tests, build both jars, check them with `tools/check_jar.py`, bump the version and READMEs,
-  commit and push, then hand out the jars.
+- Release day (24 Dec, before 12:00): all game tests, build both jars, check them with `tools/check_jar.py`, bump the
+  version and READMEs, commit and push, then hand out the jars at 12:00.
