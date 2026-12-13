@@ -14,8 +14,8 @@ test and metric. Player names, chat, keys and recordings never appear here; test
 
 ## Resume checklist
 
-- [ ] Phase 1 BUG FIXES — B01–B11 verified; scan (5 read-only agents) triaged; fixes in Forge; tests; ported to private,
-      1.21.1 (and 1.21.11 if before the cut); all game tests run
+- [x] Phase 1 BUG FIXES — B01–B11 verified; scan (5 read-only agents) triaged; fixes in Forge; tests; ported to private,
+      1.21.1 and 1.21.11 (before the cut); all game tests run (commit c17b0f5)
 - [ ] Phase 2 CODE REMOVAL — 22 candidates classified; cleanup scan; animation dedup with equivalence check
 - [ ] Phase 3 FEATURES — F02, F10, F01+F05 assessed/implemented; others dispositioned; version bump
 - [ ] Phase 4 FINAL VALIDATION — builds, game tests, jar checks, load test, report, commit/push, jars
@@ -91,6 +91,22 @@ test added or the check used.
 | SVC-11 | LOW | 45% | `deleteAtGoogle` 404 | Old voices with no key fingerprint count a 404 as deleted. | Only voices from before fingerprints, after a key switch. | Keeping them pending would retry truly deleted voices forever; kept as is. | — | DEFERRED (documented) |
 | SVC-12 | — | — | `ChatMemory.onChat` | Same as B01. | — | B01. | — | FIXED (B01) |
 | SVC-13 | OPTIONAL | 60% | `MimicChat.userPrompt` | Earlier lines not quoted. | Prompt-injection surface. | Quoted (and names replaced). | `geminiPromptsCarryNoNames` | FIXED |
+
+### Phase 1 gate (actual results)
+
+| Build | Command | Result |
+|---|---|---|
+| Forge 1.20.1 | `./gradlew runGameTestServer --offline` (JDK 17) | All 98 required tests passed |
+| Private | same | All 99 required tests passed |
+| Fabric 1.21.1 | `./gradlew runGametest --offline` (JDK 25) | All 98 required tests passed, 0 failures |
+| Fabric 1.21.11 | same | All 99 required tests passed, 0 failures |
+
+New/extended regression tests: `chatOptOutKeepsNoWords`, `geminiPromptsCarryNoNames` (all builds); night schedule
+after `/time set`, Mending orb touch and anvil leftovers (Forge/private; Fabric already strips all enchantments in
+`inventoryTick` and clears the anvil result in `AnvilMenuMixin`, so EW-1/EW-2 did not apply there).
+Port notes: Fabric has no `javax.annotation`; Fabric 1.21.11 has no fog-wisp shader (C2 not applicable) and uses
+`Entity.onRemoval(reason)` (BC-1 keys on `!reason.shouldDestroy()`). The `debugeverything` self-check still reports one
+environment-dependent check failing, as in every run since 2.9 (not a game test).
 
 ## Phase 2 — CODE REMOVAL
 
