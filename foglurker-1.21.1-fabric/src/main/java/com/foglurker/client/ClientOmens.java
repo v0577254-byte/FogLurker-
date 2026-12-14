@@ -53,6 +53,14 @@ public final class ClientOmens {
             Apparitions.spawnFrozen(net.minecraft.core.BlockPos.of(positions[0]), ticks);
         } else if (kind == OmenPacket.TREE && positions.length > 0) {
             TreeApparition.show(net.minecraft.core.BlockPos.of(positions[0]), ticks);
+        } else if (kind == OmenPacket.CANDLES) {
+            CandleOmens.force(ticks);
+        } else if (kind == OmenPacket.REFLECTION) {
+            WaterReflection.show(positions, ticks);
+        } else if (kind == OmenPacket.DIVINE) {
+            AftermathEffects.divine(ticks);
+        } else if (kind == OmenPacket.FAILED) {
+            AftermathEffects.failed(ticks);
         }
     }
 

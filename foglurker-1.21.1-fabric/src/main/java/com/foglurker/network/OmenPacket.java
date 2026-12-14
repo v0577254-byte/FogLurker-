@@ -21,6 +21,13 @@ public record OmenPacket(byte kind, int ticks, long[] positions) implements Cust
     public static final Type<OmenPacket> TYPE = new Type<>(FogLurkerMod.id("omen"));
     /** A decorated tree far off at {@code positions[0]} (its foot), for at most {@code ticks}. */
     public static final byte TREE = 4;
+    /** Candles near them flicker and go out for {@code ticks} (on their screen only). */
+    public static final byte CANDLES = 5;
+    /** The wrong reflection on the water strip {@code positions} = [far end, near end], for {@code ticks}. */
+    public static final byte REFLECTION = 6;
+    /** After the Crucifix's scene: banished (golden, clearer) or broke free (darker), for at most {@code ticks}. */
+    public static final byte DIVINE = 7;
+    public static final byte FAILED = 8;
     public static final StreamCodec<RegistryFriendlyByteBuf, OmenPacket> CODEC =
             CustomPacketPayload.codec(OmenPacket::write, OmenPacket::read);
 
@@ -42,6 +49,14 @@ public record OmenPacket(byte kind, int ticks, long[] positions) implements Cust
 
     public static OmenPacket tree(int ticks, long pos) {
         return new OmenPacket(TREE, ticks, new long[]{pos});
+    }
+
+    public static OmenPacket candles(int ticks) {
+        return new OmenPacket(CANDLES, ticks, new long[0]);
+    }
+
+    public static OmenPacket reflection(int ticks, long[] strip) {
+        return new OmenPacket(REFLECTION, ticks, strip);
     }
 
     private void write(FriendlyByteBuf buf) {

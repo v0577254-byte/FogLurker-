@@ -216,6 +216,10 @@ public final class ClientShowcase {
             signsScene(mc, server);
             return;
         }
+        if (scene.startsWith("atmos")) {
+            atmosScene(mc, server);
+            return;
+        }
         if (scene.startsWith("winter")) {
             winterScene(mc, server);
             return;
@@ -2318,6 +2322,121 @@ public final class ClientShowcase {
             shot(mc, "foglurker_signs_3_tree_night.png");
         }
         if (t == 160) {
+            mc.stop();
+        }
+    }
+
+    private static double fpsSum;
+    private static int fpsN;
+
+    /** Christmas batch 4: candles going out, the wrong reflection, both aftermaths; and frames per second, effects on and off. */
+    private static void atmosScene(Minecraft mc, MinecraftServer server) {
+        int t = ticks - 100;
+        if (t < 0) {
+            return;
+        }
+        if (t == 0) {
+            mc.options.hideGui = true;
+            mc.options.fov().set(70);
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                ServerLevel level = p.serverLevel();
+                com.foglurker.world.FogLurkerSavedData.get(server).setNaturalSpawning(false);
+                level.setDayTime(18000);
+                int x0 = p.getBlockX();
+                int z0 = p.getBlockZ();
+                int w = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x0, z0);
+                for (int x = x0 - 14; x <= x0 + 14; x++) {
+                    for (int z = z0 - 8; z <= z0 + 30; z++) {
+                        for (int y = w - 2; y <= w + 14; y++) {
+                            boolean pool = z >= z0 + 9 && z <= z0 + 24 && Math.abs(x - x0) <= 9 && y == w - 1;
+                            var st = pool ? Blocks.WATER.defaultBlockState() : y < w ? Blocks.GRASS_BLOCK.defaultBlockState()
+                                    : Blocks.AIR.defaultBlockState();
+                            level.setBlock(new BlockPos(x, y, z), st, 2);
+                        }
+                    }
+                }
+                var candle = Blocks.CANDLE.defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT, true);
+                int[][] at = {{-2, 2}, {-1, 3}, {0, 3}, {1, 3}, {2, 2}, {-1, 4}, {1, 4}};
+                for (int i = 0; i < at.length; i++) {
+                    level.setBlock(new BlockPos(x0 + at[i][0], w, z0 + at[i][1]),
+                            candle.setValue(net.minecraft.world.level.block.CandleBlock.CANDLES, 1 + i % 4), 3);
+                }
+                level.setBlock(new BlockPos(x0, w, z0 + 5), Blocks.CANDLE_CAKE.defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT, true), 3);
+                p.setGameMode(GameType.SPECTATOR);
+                tx = x0;
+                tz = z0;
+                shipW = w;
+            });
+        }
+        int w = shipW;
+        if (t == 40) {
+            eye(server, tx + 0.5, w + 1.9, tz - 1.5, tx + 0.5, w, tz + 3.5);
+        }
+        if (t == 60) {
+            shot(mc, "foglurker_atmos_1_candles_lit.png");
+            mc.execute(() -> com.foglurker.client.CandleOmens.force(240));
+        }
+        if (t == 95) {
+            shot(mc, "foglurker_atmos_2_candles_out.png");
+            FogLurkerMod.LOGGER.info("Showcase: candles out on this screen: {}; on the server still lit: {}",
+                    com.foglurker.client.CandleOmens.outCount(),
+                    server.overworld().getBlockState(new BlockPos(tx, w, tz + 3)).getValue(
+                            net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT));
+        }
+        if (t == 100) {
+            eye(server, tx + 0.5, w + 2.2, tz + 3.5, tx + 0.5, w - 0.5, tz + 14.5);
+            mc.execute(() -> com.foglurker.client.WaterReflection.show(new long[]{new BlockPos(tx, w - 1, tz + 18).asLong(),
+                    new BlockPos(tx, w - 1, tz + 14).asLong()}, 400));
+        }
+        if (t == 140) {
+            shot(mc, "foglurker_atmos_3_reflection.png");
+            FogLurkerMod.LOGGER.info("Showcase: reflection showing: {}", com.foglurker.client.WaterReflection.showing());
+        }
+        // Frames per second, everything on (candles out, the reflection, the golden aftermath)...
+        if (t == 150) {
+            eye(server, tx + 0.5, w + 2.2, tz - 2.5, tx + 0.5, w + 3, tz + 14.5);
+            mc.execute(() -> com.foglurker.client.AftermathEffects.divine(600));
+            fpsSum = 0;
+            fpsN = 0;
+        }
+        if (t > 160 && t <= 260) {
+            fpsSum += mc.getFps();
+            fpsN++;
+        }
+        if (t == 210) {
+            shot(mc, "foglurker_atmos_4_divine.png");
+        }
+        if (t == 261) {
+            FogLurkerMod.LOGGER.info("Showcase: FPS with the effects on: {} (avg of {} samples)", fpsSum / Math.max(1, fpsN), fpsN);
+            var c = com.foglurker.config.FogLurkerConfig.CLIENT;
+            c.candles.set(false);
+            c.reflections.set(false);
+            c.aftermath.set(false);
+            fpsSum = 0;
+            fpsN = 0;
+        }
+        // ...and off, the same view.
+        if (t > 270 && t <= 370) {
+            fpsSum += mc.getFps();
+            fpsN++;
+        }
+        if (t == 300) {
+            shot(mc, "foglurker_atmos_5_effects_off.png");
+        }
+        if (t == 371) {
+            FogLurkerMod.LOGGER.info("Showcase: FPS with the effects off: {} (avg of {} samples)", fpsSum / Math.max(1, fpsN), fpsN);
+            var c = com.foglurker.config.FogLurkerConfig.CLIENT;
+            c.candles.set(true);
+            c.reflections.set(true);
+            c.aftermath.set(true);
+            mc.execute(() -> com.foglurker.client.AftermathEffects.failed(1200));
+        }
+        if (t == 440) {
+            shot(mc, "foglurker_atmos_6_failed.png");
+        }
+        if (t == 460) {
             mc.stop();
         }
     }

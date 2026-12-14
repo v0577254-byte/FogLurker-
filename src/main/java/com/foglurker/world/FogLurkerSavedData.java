@@ -128,6 +128,24 @@ public final class FogLurkerSavedData extends SavedData {
     /** The day number of the night it last came on its night schedule (-1: never). */
     private long nightVisited = -1;
 
+    /** The midnight event (brain/MidnightEvent): the last night it was rolled for, and the game time then (-1: never). */
+    private long midnightNight = -1;
+    private long midnightAt = -1;
+
+    public long midnightNight() {
+        return midnightNight;
+    }
+
+    public long midnightAt() {
+        return midnightAt;
+    }
+
+    public void setMidnight(long night, long gameTime) {
+        midnightNight = night;
+        midnightAt = gameTime;
+        setDirty();
+    }
+
     public long nightVisited() {
         return nightVisited;
     }
@@ -312,6 +330,8 @@ public final class FogLurkerSavedData extends SavedData {
         tag.putInt("nextSpawn", nextSpawnTicks);
         tag.putBoolean("guaranteedNext", guaranteedNext);
         tag.putLong("nightVisited", nightVisited);
+        tag.putLong("midnightNight", midnightNight);
+        tag.putLong("midnightAt", midnightAt);
         tag.putBoolean("naturalSpawning", naturalSpawning);
         tag.putInt("alwaysFog", alwaysFog);
         tag.putBoolean("alwaysFogByMode", true); // (-1 above means "the mode's own")
@@ -342,6 +362,8 @@ public final class FogLurkerSavedData extends SavedData {
         d.nextSpawnTicks = tag.contains("nextSpawn") ? tag.getInt("nextSpawn") : -1;
         d.guaranteedNext = tag.getBoolean("guaranteedNext");
         d.nightVisited = tag.contains("nightVisited") ? tag.getLong("nightVisited") : -1;
+        d.midnightNight = tag.contains("midnightNight") ? tag.getLong("midnightNight") : -1;
+        d.midnightAt = tag.contains("midnightAt") ? tag.getLong("midnightAt") : -1;
         d.naturalSpawning = !tag.contains("naturalSpawning") || tag.getBoolean("naturalSpawning");
         if (tag.getBoolean("alwaysFogByMode")) {
             d.alwaysFog = Math.max(-1, Math.min(100, tag.getInt("alwaysFog")));

@@ -6732,6 +6732,240 @@ public final class FogLurkerGameTests {
         });
     }
 
+    // =================================================================== Christmas batch 4: atmosphere and aftermath
+
+    @GameTest(template = "empty", batch = "atmos1", timeoutTicks = 200)
+    public static void candlesOnlyGoOutOnTheirScreen(GameTestHelper h) {
+        logged(h, () -> {
+            var lit = net.minecraft.world.level.block.Blocks.CANDLE.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT, true)
+                    .setValue(net.minecraft.world.level.block.CandleBlock.CANDLES, 3);
+            var P = net.minecraft.world.level.block.state.properties.BlockStateProperties.class;
+            check(P != null && com.foglurker.util.CandleFlicker.canDim(lit), "a lit candle can go out");
+            var out = com.foglurker.util.CandleFlicker.dimmed(lit);
+            check(!out.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)
+                    && out.getValue(net.minecraft.world.level.block.CandleBlock.CANDLES) == 3, "out, still three candles");
+            check(!com.foglurker.util.CandleFlicker.canDim(out), "an unlit candle is left alone");
+            var wet = lit.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, true);
+            check(!com.foglurker.util.CandleFlicker.canDim(wet), "a waterlogged candle is left alone");
+            var cake = net.minecraft.world.level.block.Blocks.CANDLE_CAKE.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT, true);
+            check(com.foglurker.util.CandleFlicker.canDim(cake), "a candle cake too");
+            check(!com.foglurker.util.CandleFlicker.canDim(net.minecraft.world.level.block.Blocks.TORCH.defaultBlockState()),
+                    "never anything else");
+            // Lit again only if nobody changed it meanwhile: relit, another candle added, broken: left as it is.
+            check(com.foglurker.util.CandleFlicker.mayRestore(out, out), "unchanged: lit again");
+            check(!com.foglurker.util.CandleFlicker.mayRestore(lit, out), "relit by someone: left alone");
+            check(!com.foglurker.util.CandleFlicker.mayRestore(out.setValue(net.minecraft.world.level.block.CandleBlock.CANDLES, 4), out),
+                    "a candle added: left alone");
+            check(!com.foglurker.util.CandleFlicker.mayRestore(net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), out),
+                    "broken: left alone");
+            // Bounded, and never a strobe; no flicker at all with flashes off.
+            check(com.foglurker.util.CandleFlicker.MAX_OUT <= 8 && com.foglurker.util.CandleFlicker.RADIUS <= 12
+                    && com.foglurker.util.CandleFlicker.REST_TICKS >= 20 && com.foglurker.util.CandleFlicker.FLICKER_MIN >= 2,
+                    "bounded");
+            check(!com.foglurker.util.CandleFlicker.mayFlicker(false) && com.foglurker.util.CandleFlicker.mayFlicker(true),
+                    "flashes off: no flicker");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", batch = "atmos2", timeoutTicks = 200)
+    public static void theWrongReflectionNeedsStillWaterAhead(GameTestHelper h) {
+        logged(h, () -> {
+            signsOn();
+            flatten(h, 24);
+            ServerLevel level = h.getLevel();
+            MinecraftServer server = level.getServer();
+            ServerPlayer p = player(h, 0.5, 0.5);
+            ServerPlayer other = player(h, -18.5, -18.5);
+            kickOtherPlayers(server, p, other);
+            p.setYRot(0F); // (looking along +z)
+            p.setYHeadRot(0F);
+            other.setYRot(180F);
+            RandomSource r = RandomSource.create(17);
+            com.foglurker.brain.WaterOmens.openSkyForTests = true;
+            var water = net.minecraft.world.level.block.Blocks.WATER.defaultBlockState();
+            try {
+                level.setDayTime(18000);
+                // No water: nothing.
+                check(com.foglurker.brain.WaterOmens.spot(p, r) == null, "no water, no reflection");
+                // A still pool ahead.
+                for (int x = -9; x <= 9; x++) {
+                    for (int z = 6; z <= 21; z++) {
+                        level.setBlock(h.absolutePos(new net.minecraft.core.BlockPos(x, -1, z)), water, 2);
+                    }
+                }
+                for (int i = 0; i < 20; i++) {
+                    long[] s = com.foglurker.brain.WaterOmens.spot(p, r);
+                    check(s != null && s.length == 2, "a strip of water ahead");
+                    var far = net.minecraft.core.BlockPos.of(s[0]);
+                    var near = net.minecraft.core.BlockPos.of(s[1]);
+                    check(com.foglurker.brain.WaterOmens.stillSurface(level, far) && com.foglurker.brain.WaterOmens.stillSurface(level, near),
+                            "still water at both ends");
+                    check(far.distSqr(p.blockPosition()) > near.distSqr(p.blockPosition()), "its feet on the far side");
+                    double d = Math.sqrt(far.distSqr(p.blockPosition()));
+                    check(d >= 5 && d <= 21, "ahead, not too close: " + d);
+                }
+                // In daylight, no.
+                level.setDayTime(6000);
+                com.foglurker.brain.WaterOmens.clearWaitForTests(p);
+                check(!com.foglurker.brain.WaterOmens.reflection(p, r), "never in daylight");
+                // At night: once, then it waits.
+                level.setDayTime(18000);
+                check(com.foglurker.brain.WaterOmens.reflection(p, r), "at night it shows");
+                check(!com.foglurker.brain.WaterOmens.reflection(p, r), "not again within its wait");
+                // Nothing in the world: no entity, the water unchanged.
+                check(level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class,
+                        new net.minecraft.world.phys.AABB(p.blockPosition()).inflate(30), e -> !(e instanceof ServerPlayer)).isEmpty(),
+                        "no entity was made for it");
+                check(level.getBlockState(h.absolutePos(new net.minecraft.core.BlockPos(0, -1, 10))).is(net.minecraft.world.level.block.Blocks.WATER),
+                        "the water is untouched");
+                // Looking away from water (the other player faces a dry corner): nothing.
+                check(com.foglurker.brain.WaterOmens.spot(other, r) == null, "no water where they look");
+                // Flowing water is not still water.
+                var flowing = net.minecraft.world.level.material.Fluids.FLOWING_WATER.getFlowing(4, false).createLegacyBlock();
+                level.setBlock(h.absolutePos(new net.minecraft.core.BlockPos(0, -1, 10)), flowing, 2);
+                check(!com.foglurker.brain.WaterOmens.stillSurface(level, h.absolutePos(new net.minecraft.core.BlockPos(0, -1, 10))),
+                        "flowing water is not still");
+            } finally {
+                com.foglurker.brain.WaterOmens.openSkyForTests = false;
+                level.setDayTime(6000);
+            }
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", batch = "atmos3", timeoutTicks = 600)
+    public static void midnightComesOnceANightToThoseAwake(GameTestHelper h) {
+        logged(h, () -> {
+            signsOn();
+            flatten(h, 24);
+            ServerLevel level = h.getLevel();
+            MinecraftServer server = level.getServer();
+            FogLurkerSavedData data = FogLurkerSavedData.get(server);
+            ServerPlayer p = player(h, 0.5, 0.5);
+            ServerPlayer asleep = player(h, 6.5, 0.5);
+            ServerPlayer hunted = player(h, -6.5, 0.5);
+            kickOtherPlayers(server, p, asleep, hunted);
+            server.setDifficulty(Difficulty.NORMAL, true);
+            // The clock: midnight once a night, never twice, whatever /time does; never a night slept through.
+            data.setMidnight(-1, -1);
+            check(!com.foglurker.brain.MidnightEvent.due(6000, 100, data), "not at noon");
+            check(!com.foglurker.brain.MidnightEvent.due(13000, 200, data), "not at dusk");
+            check(com.foglurker.brain.MidnightEvent.due(18000, 1000, data), "midnight");
+            check(!com.foglurker.brain.MidnightEvent.due(18300, 1300, data), "not twice in a night");
+            check(!com.foglurker.brain.MidnightEvent.due(24000 + 6000, 1300 + 12000, data), "slept through: the next day has none");
+            check(com.foglurker.brain.MidnightEvent.due(24000 + 18000, 1000 + 24000, data), "the next midnight");
+            check(!com.foglurker.brain.MidnightEvent.due(18000, 1000 + 24000 + 200, data), "/time set back: not again so soon");
+            check(!com.foglurker.brain.MidnightEvent.due(48000 + 18000, 1000 + 24000 + 400, data), "/time set on: not again so soon");
+            check(com.foglurker.brain.MidnightEvent.due(48000 + 18000, 1000 + 24000 + 13000, data), "half a day of play later: yes");
+            // A restart keeps it.
+            var again = FogLurkerSavedData.load(data.save(new net.minecraft.nbt.CompoundTag()));
+            check(again.midnightNight() == data.midnightNight() && again.midnightAt() == data.midnightAt(), "saved and loaded");
+            check(!com.foglurker.brain.MidnightEvent.due(48000 + 18100, 1000 + 24000 + 13100, again), "not again after a restart");
+            // Peaceful: nothing.
+            data.endGrace();
+            data.setRestUntil(0);
+            server.setDifficulty(Difficulty.PEACEFUL, true);
+            check(com.foglurker.brain.MidnightEvent.start(server, data, RandomSource.create(3)) == 0, "never on Peaceful");
+            server.setDifficulty(Difficulty.NORMAL, true);
+            // Only the one awake and not being hunted.
+            level.setDayTime(18000);
+            asleep.startSleeping(asleep.blockPosition());
+            FogLurkerEntity l = hunter(h, hunted, -12.5, 0.5);
+            check(com.foglurker.brain.MidnightEvent.eligible(p) && !com.foglurker.brain.MidnightEvent.eligible(asleep)
+                    && !com.foglurker.brain.MidnightEvent.eligible(hunted), "awake and free only");
+            int n = com.foglurker.brain.MidnightEvent.start(server, data, RandomSource.create(5));
+            check(n == 1, "it came to one: " + n);
+            h.runAfterDelay(com.foglurker.brain.MidnightEvent.AFTER[1] + 20, () -> logged(h, () -> {
+                var got = com.foglurker.brain.MidnightEvent.gotForTests(p.getUUID());
+                check(!got.isEmpty() && got.size() <= 2 && got.stream().distinct().count() == got.size(),
+                        "a few omens together, never the same twice: " + got);
+                check(got.stream().allMatch(k -> com.foglurker.brain.MidnightEvent.omens().contains(k)),
+                        "from the midnight set: " + got);
+                check(com.foglurker.brain.MidnightEvent.gotForTests(asleep.getUUID()).isEmpty()
+                        && com.foglurker.brain.MidnightEvent.gotForTests(hunted.getUUID()).isEmpty(), "nothing for the others");
+                asleep.stopSleeping();
+                l.discard();
+                level.setDayTime(6000);
+                h.succeed();
+            }));
+        });
+    }
+
+    @GameTest(template = "empty", batch = "atmos4", timeoutTicks = 700)
+    public static void theAftermathFollowsEachPlayersOwnOutcome(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 24);
+            MinecraftServer server = h.getLevel().getServer();
+            server.setDifficulty(Difficulty.NORMAL, true);
+            ServerPlayer saved = player(h, 1.5, 1.5);
+            ServerPlayer doomed = player(h, 1.5, 14.5);
+            ServerPlayer bystander = player(h, 14.5, 1.5);
+            kickOtherPlayers(server, saved, doomed, bystander);
+            com.foglurker.brain.Aftermath.clearForTests();
+            h.runAfterDelay(80, () -> logged(h, () -> { // (after the 3 s a new player cannot be hurt)
+                // Two scenes at once: each player gets their own aftermath, the bystander none.
+                FogLurkerEntity a = hunter(h, saved, 6.5, 1.5);
+                FogLurkerEntity b = hunter(h, doomed, 6.5, 14.5);
+                a.brain().interveneForTests(saved, com.foglurker.brain.DivineIntervention.Outcome.BANISHED);
+                b.brain().interveneForTests(doomed, com.foglurker.brain.DivineIntervention.Outcome.ESCAPED);
+                check(com.foglurker.brain.Aftermath.lastSentForTests(saved.getUUID()) == -1, "nothing before the end");
+                for (int i = 0; i < 700 && (a.brain().inIntervention() || b.brain().inIntervention()); i++) {
+                    if (a.brain().inIntervention()) {
+                        a.brain().stepInterventionForTests(1);
+                    }
+                    if (b.brain().inIntervention()) {
+                        b.brain().stepInterventionForTests(1);
+                    }
+                }
+                check(com.foglurker.brain.Aftermath.lastSentForTests(saved.getUUID()) == com.foglurker.network.OmenPacket.DIVINE,
+                        "banished: the golden aftermath");
+                check(com.foglurker.brain.Aftermath.lastSentForTests(doomed.getUUID()) == com.foglurker.network.OmenPacket.FAILED,
+                        "broke free: the dark aftermath");
+                check(com.foglurker.brain.Aftermath.lastSentForTests(bystander.getUUID()) == -1, "nothing for anyone else");
+                // Gone before it ends: nothing is sent to them.
+                server.getPlayerList().remove(bystander);
+                com.foglurker.brain.Aftermath.divine(bystander);
+                check(com.foglurker.brain.Aftermath.lastSentForTests(bystander.getUUID()) == -1, "nothing for someone who left");
+                // How it mixes (util/AftermathMix): the chase's own fog is never made thicker or thinner...
+                var M = com.foglurker.util.AftermathMix.class;
+                check(M != null && com.foglurker.util.AftermathMix.fog(0.9F, 0.3F, 0F, 1F) == 0.9F, "the chase fog stays as it is");
+                // ...it broke free: a floor, never more, so the way out stays visible.
+                check(com.foglurker.util.AftermathMix.fog(0.1F, 0.2F, 0F, 1F) == com.foglurker.util.AftermathMix.FAILED_FOG, "a floor");
+                check(com.foglurker.util.FogCurve.far(com.foglurker.util.AftermathMix.FAILED_FOG, 192F) >= 40F
+                        && com.foglurker.util.FogCurve.far(com.foglurker.util.AftermathMix.FAILED_FOG, 32F) >= 14F,
+                        "still 40+ blocks of view (14+ at 2 chunks): " + com.foglurker.util.FogCurve.far(0.45F, 192F));
+                // ...banished: the mod's fog cleared, the winter fog too; ignored while it broke free (danger first).
+                check(Math.abs(com.foglurker.util.AftermathMix.fog(0F, 0.5F, 1F, 0F) - 0.1F) < 1e-6, "cleared");
+                check(Math.abs(com.foglurker.util.AftermathMix.winter(0.4F, 1F, 0F) - 0.08F) < 1e-6
+                        && com.foglurker.util.AftermathMix.winter(0.4F, 1F, 1F) == 0.4F, "winter cleared, not while it broke free");
+                check(com.foglurker.util.AftermathMix.fog(0.2F, 0F, 1F, 1F) == com.foglurker.util.AftermathMix.FAILED_FOG,
+                        "both at once: the danger wins");
+                // ...the colour: darker when it broke free, golden only under open sky.
+                check(com.foglurker.util.AftermathMix.brightness(0F) == 1F && com.foglurker.util.AftermathMix.brightness(1F) < 0.6F
+                        && com.foglurker.util.AftermathMix.brightness(1F) > 0.5F, "darker, never black");
+                check(com.foglurker.util.AftermathMix.gold(1F, 0F, false) == 0F && com.foglurker.util.AftermathMix.gold(1F, 0F, true) > 0F,
+                        "under a roof: no golden sky");
+                // ...and it blends in and out: never a jump, nothing left at the end.
+                int total = com.foglurker.brain.Aftermath.DIVINE_TICKS;
+                float prev = 0F;
+                for (int t = 0; t <= com.foglurker.util.AftermathMix.FADE_IN; t++) {
+                    float v = com.foglurker.util.AftermathMix.blend(t, total);
+                    check(v >= prev && v - prev <= 0.05F, "fades in smoothly");
+                    prev = v;
+                }
+                check(com.foglurker.util.AftermathMix.blend(total / 2, total) == 1F && com.foglurker.util.AftermathMix.blend(total, total) == 0F
+                        && com.foglurker.util.AftermathMix.blend(-1, total) == 0F, "holds, then nothing left");
+                check(com.foglurker.util.AftermathMix.fog(Float.NaN, Float.NaN, Float.NaN, Float.NaN) == 0F, "never NaN");
+                LurkerDirector.leaveAlone(saved, 0);
+                b.discard();
+                h.succeed();
+            }));
+        });
+    }
+
     // =================================================================== Santa is FURIOUS
 
     private static com.foglurker.learning.NiceList nice(ServerPlayer p) {

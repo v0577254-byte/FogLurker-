@@ -70,6 +70,7 @@ public final class DepthFog {
         com.mojang.blaze3d.vertex.PoseStack stack = new com.mojang.blaze3d.vertex.PoseStack();
         stack.last().pose().set(pose);
         TreeApparition.render(camera, stack);
+        WaterReflection.render(camera, pose, partialTick);
         // Minecraft's fog step ran with the creature's fog... and nothing changed it afterwards. Some mods skip that
         // step (Sodium Extra's or OptiFine-style fog switches), and Distant Horizons lets it run and then pushes the
         // fog out of sight: then the creature's fog is drawn here itself, from the depth of the finished world.

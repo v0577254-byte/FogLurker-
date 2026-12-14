@@ -22,6 +22,13 @@ public record OmenPacket(byte kind, int ticks, long[] positions) {
     public static final byte FROZEN = 3;
     /** A decorated tree far off at {@code positions[0]} (its foot), for at most {@code ticks}. */
     public static final byte TREE = 4;
+    /** Candles near them flicker and go out for {@code ticks} (on their screen only). */
+    public static final byte CANDLES = 5;
+    /** The wrong reflection on the water strip {@code positions} = [far end, near end], for {@code ticks}. */
+    public static final byte REFLECTION = 6;
+    /** After the Crucifix's scene: banished (golden, clearer) or broke free (darker), for at most {@code ticks}. */
+    public static final byte DIVINE = 7;
+    public static final byte FAILED = 8;
 
     public static OmenPacket fakeSave(int ticks) {
         return new OmenPacket(FAKE_SAVE, ticks, new long[0]);
@@ -41,6 +48,14 @@ public record OmenPacket(byte kind, int ticks, long[] positions) {
 
     public static OmenPacket tree(int ticks, long pos) {
         return new OmenPacket(TREE, ticks, new long[]{pos});
+    }
+
+    public static OmenPacket candles(int ticks) {
+        return new OmenPacket(CANDLES, ticks, new long[0]);
+    }
+
+    public static OmenPacket reflection(int ticks, long[] strip) {
+        return new OmenPacket(REFLECTION, ticks, strip);
     }
 
     public void encode(FriendlyByteBuf buf) {

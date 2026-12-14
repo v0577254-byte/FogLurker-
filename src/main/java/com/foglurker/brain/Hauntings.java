@@ -72,7 +72,9 @@ public final class Hauntings {
         // The winter omens (see WinterOmens): each also has its own wait per player, and some only fit in snow.
         BELL(10), FALSE_SALVATION(3), FOOTPRINTS(12), FROZEN(14),
         // Signs and paranoia (see SignsOmens): each also has its own wait per player. PRESENT's weight is a setting.
-        PRESENT(6), PROPHECY(8), TREE(6), FALSE_DEATH(8), DISTURB(10);
+        PRESENT(6), PROPHECY(8), TREE(6), FALSE_DEATH(8), DISTURB(10),
+        // Atmosphere (see WaterOmens): a wrong reflection on still water, at night.
+        REFLECTION(8);
 
         final int weight;
 
@@ -306,6 +308,7 @@ public final class Hauntings {
             case PRESENT -> SignsOmens.present(p, data, r);
             case PROPHECY -> SignsOmens.prophecy(p, data, r);
             case TREE -> SignsOmens.tree(p, data, r);
+            case REFLECTION -> WaterOmens.reflection(p, r);
             case FALSE_DEATH -> SignsOmens.falseDeath(p, data, r);
             case DISTURB -> SignsOmens.disturb(p, data, r);
         };

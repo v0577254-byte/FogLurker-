@@ -257,6 +257,7 @@ public final class DivineIntervention {
             }
         }
         cleanup();
+        Aftermath.divine(saved); // (golden light and a clearer sky, on their screen only)
         brain.banished(saved);
     }
 
@@ -267,6 +268,7 @@ public final class DivineIntervention {
         level.sendParticles(ParticleTypes.CLOUD, at.x, at.y + 1, at.z, 30, 2, 2, 2, 0.05);
         mob.scream(3.0F, 0.5F);
         cleanup();
+        Aftermath.failed(saved); // (a darker sky for the chase, on their screen only)
         brain.brokeFree(saved, landingSpot(level, saved));
     }
 

@@ -136,6 +136,24 @@ public final class FogLurkerSavedData extends SavedData {
     /** The day number of the night it last came on its night schedule (-1: never). */
     private long nightVisited = -1;
 
+    /** The midnight event (brain/MidnightEvent): the last night it was rolled for, and the game time then (-1: never). */
+    private long midnightNight = -1;
+    private long midnightAt = -1;
+
+    public long midnightNight() {
+        return midnightNight;
+    }
+
+    public long midnightAt() {
+        return midnightAt;
+    }
+
+    public void setMidnight(long night, long gameTime) {
+        midnightNight = night;
+        midnightAt = gameTime;
+        setDirty();
+    }
+
     public long nightVisited() {
         return nightVisited;
     }
@@ -319,6 +337,8 @@ public final class FogLurkerSavedData extends SavedData {
         tag.putInt("nextSpawn", nextSpawnTicks);
         tag.putBoolean("guaranteedNext", guaranteedNext);
         tag.putLong("nightVisited", nightVisited);
+        tag.putLong("midnightNight", midnightNight);
+        tag.putLong("midnightAt", midnightAt);
         tag.putBoolean("naturalSpawning", naturalSpawning);
         tag.putInt("alwaysFog", alwaysFog);
         tag.putBoolean("alwaysFogByMode", true); // (-1 above means "the mode's own")
@@ -349,6 +369,8 @@ public final class FogLurkerSavedData extends SavedData {
         d.nextSpawnTicks = tag.contains("nextSpawn") ? com.foglurker.util.Nbt.getIntOr(tag, "nextSpawn", 0) : -1;
         d.guaranteedNext = com.foglurker.util.Nbt.getBooleanOr(tag, "guaranteedNext", false);
         d.nightVisited = com.foglurker.util.Nbt.getLongOr(tag, "nightVisited", -1L);
+        d.midnightNight = com.foglurker.util.Nbt.getLongOr(tag, "midnightNight", -1L);
+        d.midnightAt = com.foglurker.util.Nbt.getLongOr(tag, "midnightAt", -1L);
         d.naturalSpawning = !tag.contains("naturalSpawning") || com.foglurker.util.Nbt.getBooleanOr(tag, "naturalSpawning", false);
         if (com.foglurker.util.Nbt.getBooleanOr(tag, "alwaysFogByMode", false)) {
             d.alwaysFog = Math.max(-1, Math.min(100, com.foglurker.util.Nbt.getIntOr(tag, "alwaysFog", 0)));

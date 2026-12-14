@@ -43,7 +43,17 @@ Batch 3/5 (features 11–15, "Signs and Paranoia"): see "Batch 3/5" near the end
 - [x] Owner's expansion "Santa Is FURIOUS": killstreaks, warning, fury, forgiveness, FogLurker bonus — Forge
 - [x] Santa Is FURIOUS: port to Fabric 1.21.1, game tests on both
 
-Batch 16–20 has not been started.
+Batch 4/5 (features 16–20, "Atmosphere and Aftermath"): see "Batch 4/5" at the end of this report.
+
+- [x] 16. Candle mechanic — Forge
+- [x] 17. Corrupted reflections — Forge
+- [x] 18. Midnight event — Forge
+- [x] 19. Divine aftermath — Forge
+- [x] 20. Failed intervention aftermath — Forge
+- [x] Forge game tests, Forge client showcase (`atmos`: screenshots and frames per second, effects on and off)
+- [x] Port 16–20 to Fabric 1.21.1, game tests
+
+Batch 21–25 has not been started.
 
 ## Status
 
@@ -67,6 +77,11 @@ Batch 16–20 has not been started.
 | + | Naughty or nice (owner's request) | IMPLEMENTED | IMPLEMENTED |
 | + | More detailed divine hands (owner's request) | IMPLEMENTED (procedural gestures; kit sent) | IMPLEMENTED |
 | + | Santa Is FURIOUS (owner's expansion) | IMPLEMENTED | IMPLEMENTED |
+| 16 | Candle mechanic | IMPLEMENTED (client-only, seen in game) | IMPLEMENTED (client drawing not seen) |
+| 17 | Corrupted reflections | IMPLEMENTED (a flat textured shape, seen in game) | IMPLEMENTED (client drawing not seen) |
+| 18 | Midnight event | IMPLEMENTED (reuses the hauntings) | IMPLEMENTED |
+| 19 | Divine aftermath | IMPLEMENTED (seen in game) | IMPLEMENTED (client drawing not seen) |
+| 20 | Failed intervention aftermath | IMPLEMENTED (seen in game) | IMPLEMENTED (client drawing not seen) |
 
 Nothing in 1–10 existed before these batches (8 extends the existing fog, 10 the existing apparitions, 6 and 9 the
 existing hauntings). No feature is DEFERRED or BLOCKED. The open items are listed under each batch's "Not verified".
@@ -1316,3 +1331,199 @@ The two earlier Santa tests still pass unchanged (presents, undoing a step befor
 | **Fabric 1.21.1, final** | **All 129 required tests passed** |
 
 The EULA was not accepted (`eula=false`). No jar was built or handed out.
+
+---
+
+# Batch 4/5 (features 16–20): Atmosphere and Aftermath
+
+Prerequisites checked: batch 3 is complete (its tests pass), and so are the Crucifix's outcomes (batch 1), the
+hauntings, the omen packet and the fog these features build on. Nothing new needed a second system: the screen effects
+use the existing omen packet (four new kinds, 5–8), the midnight event uses the existing hauntings and their queue, and
+the aftermath uses the existing fog and fog-colour hooks.
+
+## 16. Candle mechanic — IMPLEMENTED (`client/CandleOmens`, `util/CandleFlicker`)
+
+- **When:** while the creature is within 24 blocks, or the server says it is close (its fog), or at the midnight event
+  (the `CANDLES` omen).
+- **What:** lit candles and candle cakes within 10 blocks of the player go out with a puff of smoke and the vanilla
+  snuff sound, then light again 3–8 seconds later. With flashes on, some only flicker for 3–7 ticks.
+- **Only on that player's screen:** the client's copy of the block is put out and lit again.
+  - The server's candle never changes, so there is nothing to protect, save or restore after a crash, and another
+    player sees nothing.
+  - The opt-in server-side variant the prompt allows was not made. No real block ever changes.
+- **Lit again only if unchanged:** if anything changed the block meanwhile (relit, another candle added, broken, a
+  server update), it is left exactly as it now is.
+- **Bounded:**
+  - at most 8 out at once
+  - a scan of the area every 2 seconds, only while active (at most 32 candles kept)
+  - a candle never flickers again within 2 seconds (no strobe)
+  - client block updates without neighbour or shape updates (only what is drawn, and its light, changes)
+- **Accessibility:** `flashes` off = never a flicker, only a slow going out and coming back. New client setting
+  `candles` (off = never, and anything out is lit again at once).
+- **Waterlogged candles** are never touched (they cannot be lit anyway).
+
+## 17. Corrupted reflections — IMPLEMENTED (`brain/WaterOmens`, `client/WaterReflection`)
+
+- **A new haunting kind, `REFLECTION`** (weight 8), at night or in rain, in the overworld, at most once per player
+  every 25 minutes.
+- **Finding the water:** the server looks for still water 6–20 blocks ahead, within 40° of where they look. A strip of
+  3 blocks of water source, open to the sky, must point at them. The search is bounded: 40 samples of at most 13 blocks
+  each, never loading a chunk.
+- **The drawing:** for 7 seconds that player's screen shows the reflection.
+  - It is one flat textured quad lying on the water's surface: a tall, thin figure with arms past its knees, upside
+    down, its feet on the far side where nothing stands.
+  - It ripples, fades in and out, and goes at once if they come within 4 blocks or the water goes.
+- **What it is not:** no reflection rendering, no entity, no camera change. The texture is original:
+  `tools/textures/reflection_silhouette.py`.
+- **Skipped** with a shader pack (Iris or Oculus: it would not match their water), and with the new settings
+  `reflections` (server) or `reflections` (client) off.
+- **Performance:** it costs one quad a frame while it shows (see the measurements), so it is not tied to the graphics
+  setting.
+- **Full reflections:** DEFERRED. They are expensive, and nothing measured here justifies them.
+
+## 18. Midnight event — IMPLEMENTED (`brain/MidnightEvent`)
+
+- **When:** once a night at most, rolled at Minecraft midnight (day time 17800–18700, about 45 seconds).
+  - It goes by the overworld's clock, never the real one.
+  - Default chance 20% (`midnightChance`). `midnightEvent` switches it off.
+- **What:** for each player it can come to, the candles near them go out (feature 16), then two omens follow about 4
+  and 18 seconds later.
+  - They are picked at random from: bells, knocking, a whisper, its face in a window, footprints, a frozen figure, a
+    sound.
+  - Each must fit. If one does not, the next is tried, and never the same one twice.
+  - A few are combined. Never all at once.
+- **Who:** awake (not sleeping), playing (not spectating, not creative, not AFK), not being hunted, not left alone
+  after a banishment, and in the overworld when that is set.
+  - Each player gets their own picks.
+  - Someone who falls asleep, is hunted or leaves before an omen is due gets nothing more.
+- **Never:** on Peaceful, with hauntings off, with natural spawning off, during the grace period or while it rests
+  after being killed. The game tests' pause on natural spawns also pauses it.
+- **Duplicates:** the night it was rolled for is saved (`midnightNight`, `midnightAt` in the world's data). It is
+  marked rolled at once, whatever the roll gives.
+  - Two events are always at least 12,000 ticks of game time apart. So `/time set` back or forward, reloads and
+    restarts never bring a second one.
+  - A night slept through never reaches midnight, so it has none.
+
+## 19. Divine aftermath — IMPLEMENTED (`brain/Aftermath`, `client/AftermathEffects`, `util/AftermathMix`)
+
+- **Trigger:** only when the Crucifix banishes it, the saved player (and only they) get 20 seconds of aftermath on
+  their screen:
+  - golden motes round them
+  - a quiet amethyst chime
+  - under open sky in the overworld, the mod's fog thinned by up to 80% (the light fog, the winter fog, a leftover
+    chase fog) and a slight golden tint to the fog's colour
+- **Fallback under a roof or in another dimension:** only the motes and the chime.
+- **Fades:** in over 2 seconds, out over 5.
+- **Nothing is changed:**
+  - not the world's weather
+  - nobody else's screen or encounter
+  - no stored state, since the fog and colour are only adjusted while drawn
+  So when it ends there is nothing to restore and nothing later can be overwritten.
+
+## 20. Failed intervention aftermath — IMPLEMENTED (same classes)
+
+- **Trigger:** when it breaks free, the saved player's screen gets darker fog for the chase, and the creature's own
+  breath and creak sounds, slowed to half speed and far off, every 6–11 seconds.
+- **Ends:** when the chase music stops (after the chase began), or after a minute at most. Also on death, on leaving
+  the world, or when switched off.
+- **Never harder to escape:** the fog gets a floor of 0.45 (about 46 blocks of view at 12 chunks, 15 at 2 chunks). It is
+  never thicker than the chase's own, so it never reduces the view the chase leaves.
+- **The chase is unchanged:** the head start and the enraged chase are exactly as before.
+- **Accessibility:** the mod's sounds follow `scareVolume` and Minecraft's sliders. Nothing flashes or moves the camera.
+  The new client setting `aftermath` switches both aftermaths off, and `fogEffects` off leaves the fog alone.
+
+**Fog priority** (`util/AftermathMix`, highest first):
+1. the creature's own fog (its chase included): never thinned while it hunts, never thickened by this
+2. broke free: a floor of 0.45, darker colour
+3. banished: clears the mod's fogs, a warm tint; ignored while a broke-free aftermath runs (danger first)
+4. the winter fog
+5. the light fog that is always there
+
+Minecraft's own weather and fog are never touched. Two scenes at once (two creatures): each player gets only their
+own outcome.
+
+## Settings (new)
+
+| Setting | Side | Default |
+|---|---|---|
+| `midnightEvent`, `midnightChance` | server | on, 20% |
+| `reflections` | server | on |
+| `candles`, `reflections`, `aftermath` | client | on |
+
+## Tests (both builds)
+
+| Test | Checks |
+|---|---|
+| `candlesOnlyGoOutOnTheirScreen` | a lit candle and a candle cake can go out, an unlit or waterlogged candle or anything else never; out keeps the candle count; lit again only if unchanged (relit, a candle added or broken: left alone); bounded (8, 10 blocks, 2-second rest); flashes off = no flicker. (That the server's candle stays lit was checked in the showcase, not in a game test: the candle change is on the client.) |
+| `theWrongReflectionNeedsStillWaterAhead` | no water = none; 20 tries all find still water at both ends, the feet on the far side, 5–21 blocks ahead; none in daylight; at night once, then it waits; no entity, the water untouched; looking away from the water = none; flowing water is not still |
+| `midnightComesOnceANightToThoseAwake` | not at noon or dusk; midnight once; not twice a night; a night slept through has none; the next midnight yes; `/time set` back or on: not again within half a day of play; saved and loaded, not again after a restart; never on Peaceful; of three players only the one awake and not hunted gets it (asleep and hunted get nothing); 1–2 omens follow, never the same twice, all from the midnight set |
+| `theAftermathFollowsEachPlayersOwnOutcome` | two scenes at once: the banished player gets the golden one, the other the dark one, a bystander nothing; nothing before the end; nothing to someone who left; the mix: the chase fog unchanged, the 0.45 floor, 40+ blocks of view at 12 chunks and 14+ at 2, banished clears the mod's and winter fog, ignored while broke free, darker never black, no gold under a roof, smooth fade in, holds, nothing left at the end, never NaN |
+
+## Client showcase (Forge, `-PfoglurkerScene=atmos`)
+
+Night, a field with 7 candles, a candle cake and a pool. Screenshots in `run/screenshots/foglurker_atmos_*.png`:
+- **Candles:** lit, then 8 out on screen while the server's candle was still lit (logged). With the effects switched
+  off they were lit again at once.
+- **The reflection:** first too small and faint to see from the shore, so it was made longer, wider and darker. Seen
+  again: a dark figure lying on the water.
+- **Banished:** the fog thinned (the far trees showed) and the golden motes showed.
+- **Broke free:** darker fog. At night the change is small, since the fog is already dark.
+
+**Frames per second, the same view** (software rendering under xvfb, ~100 samples each):
+
+| Run | Effects on | Effects off |
+|---|---|---|
+| 1 | 10.16 | 10.63 |
+| 2 | 8.61 | 9.40 |
+
+- "On" was 8 candles out, the reflection and the golden motes; "off" was all three client settings off.
+- The difference (4–8%) is within this machine's run-to-run noise (the two "off" runs differ by 12%). It is not a
+  measurement of a real GPU.
+
+## Decisions and deviations (batch 4)
+
+- **Candles on the client only:** the prompt allows real block changes only if opt-in and protection-aware. Doing it
+  all on screen avoids every risk (protection, saves, other players, crashes mid-way) and looks the same to the player.
+- **The reflection is server-chosen** (a haunting kind, with its cooldown): the client only draws where it was told, so
+  rarity and fairness stay server-authoritative.
+- **The midnight window and the 20% chance** are this batch's choices: rare, but a player who plays several nights a
+  session will meet it.
+- **The failed aftermath follows the chase music** to know when the chase ends, rather than adding a new packet.
+
+## Not verified (batch 4)
+
+- **Fabric client drawing:** compile- and test-checked only (as for batch 3).
+- **Shader packs:** with Iris or Oculus the reflection is skipped by design. Candles and aftermath with a shader pack
+  were not seen.
+- **Real GPU performance:** measured only with software rendering (see above).
+- **Multiplayer:** with real clients not tested. Server-side isolation was tested with three test players.
+- **Dedicated server:** not started (the EULA is never accepted). The new client classes are only reached from the
+  omen packet's client handler, and the dedicated-server class-loading path was not separately run.
+
+## Files (batch 4)
+
+**New** (both builds):
+- `brain/MidnightEvent.java`, `brain/WaterOmens.java`, `brain/Aftermath.java`
+- `util/CandleFlicker.java`, `util/AftermathMix.java`
+- `client/CandleOmens.java`, `client/WaterReflection.java`, `client/AftermathEffects.java`
+- `textures/misc/reflection_silhouette.png` (`tools/textures/reflection_silhouette.py`)
+
+**Changed:**
+- `OmenPacket` (kinds 5–8), `ClientOmens`, `ClientEffects` (tick, fog, colour, reset), `DepthFog` (drawing)
+- `Hauntings` (`REFLECTION`), `Omens` (midnight tick), `DivineIntervention` (aftermath on both outcomes)
+- `FogLurkerSavedData` (midnight night and time), `FogLurkerConfig` (6 settings)
+- `LurkerBrain` (a test seam for the intervention's outcome)
+- the game tests, and the Forge showcase (`atmos`)
+
+## Test runs (batch 4)
+
+| Run | Result |
+|---|---|
+| Forge, first run | 129/133. Found two real bugs, now fixed: the reflection checked `isNight()`, which lags a tick behind `/time set` (it now reads the clock itself); and an aftermath could still be sent to a player who had just left (it now checks they are still in the player list). Also found: the midnight event could fire on its own while other tests set the time to night, disturbing them (it now pauses with the tests' natural-spawn pause). The 4th failure was a config file being re-read mid-write; the reflection test no longer changes a setting. |
+| Forge, second run | 132/133: the new tests all passed; the voice consent test failed once on a real-clock timing step it has nothing to do with (it passed in every run before and after) |
+| **Forge 1.20.1, final** | **All 133 required tests passed** |
+| Fabric 1.21.1 | **All 133 required tests passed** (before the reflection was made larger) |
+| **Fabric 1.21.1, final** | **All 133 required tests passed** |
+| Forge client showcase `atmos` | twice, exit 0 (screenshots and frames per second above) |
+
+The EULA was not accepted (`eula=false`). No jar was built or handed out: the jar waits for 24 Dec, 12:00 Budapest.

@@ -95,6 +95,9 @@ public final class FogLurkerConfig {
         public final ForgeConfigSpec.ConfigValue<String> disturbedBelongings;
         public final ForgeConfigSpec.IntValue disturbCooldownMinutes;
         public final ForgeConfigSpec.BooleanValue naughtyOrNice;
+        public final ForgeConfigSpec.BooleanValue midnightEvent;
+        public final ForgeConfigSpec.IntValue midnightChance;
+        public final ForgeConfigSpec.BooleanValue reflections;
         public final ForgeConfigSpec.IntValue santaWarningKills;
         public final ForgeConfigSpec.IntValue santaFuriousKills;
         public final ForgeConfigSpec.IntValue santaFuriousVillagers;
@@ -260,6 +263,15 @@ public final class FogLurkerConfig {
                             && java.util.List.of("rearrange", "visual", "off").contains(v.trim().toLowerCase(java.util.Locale.ROOT)));
             disturbCooldownMinutes = b.comment("At most one disturbed chest per player in this many minutes.")
                     .defineInRange("disturbCooldownMinutes", 60, 5, 10080);
+            midnightEvent = b.comment("The midnight event: now and then, at Minecraft midnight, a few omens come together for each player",
+                            "awake (the candles nearby go out, and two others: bells, knocking, footsteps in the snow...). Once a night",
+                            "at most, never for someone it is hunting or who is asleep, and never on Peaceful.")
+                    .define("midnightEvent", true);
+            midnightChance = b.comment("The chance, in percent, that a night has the midnight event.")
+                    .defineInRange("midnightChance", 20, 0, 100);
+            reflections = b.comment("Sign (a haunting, at night or in its fog): on still water nearby, for a few seconds, the reflection of",
+                            "something standing on the far side that is not there. Drawn on that player's screen only.")
+                    .define("reflections", true);
             naughtyOrNice = b.comment("Naughty or nice: every 40 minutes a player plays (two in-game days), Santa looks at what they did, from",
                             "their own game statistics. Good (trading with villagers, winning raids, breeding animals, killing zombies",
                             "and raiders): a present. Bad (killing villagers, traders, golems or pets): no present, and one thing gets",
@@ -334,6 +346,9 @@ public final class FogLurkerConfig {
         public final ForgeConfigSpec.BooleanValue flashes;
         public final ForgeConfigSpec.BooleanValue jumpscareFaces;
         public final ForgeConfigSpec.IntValue scareVolume;
+        public final ForgeConfigSpec.BooleanValue candles;
+        public final ForgeConfigSpec.BooleanValue reflections;
+        public final ForgeConfigSpec.BooleanValue aftermath;
 
         Client(ForgeConfigSpec.Builder b) {
             fogEffects = b.comment("Thick fog rolls in while the creature is hunting you.")
@@ -364,6 +379,14 @@ public final class FogLurkerConfig {
             scareVolume = b.comment("Volume of all of Fog Lurker's own sounds (screams, whispers, scares), in percent of",
                             "what Minecraft's sliders give them. 100 = unchanged, 0 = silent.")
                     .defineInRange("scareVolume", 100, 0, 100);
+            candles = b.comment("Candles near it flicker and go out for a moment (on this screen only: the real candles never change).",
+                            "With flashes off they only go out and come back slowly, never flicker.")
+                    .define("candles", true);
+            reflections = b.comment("The wrong reflection on still water. Off (or with a shader pack) it is never drawn.")
+                    .define("reflections", true);
+            aftermath = b.comment("After the Crucifix's scene: golden light and a clearer sky when it is banished; a darker sky and",
+                            "distorted sounds when it breaks free. Off: neither.")
+                    .define("aftermath", true);
             b.pop();
         }
     }

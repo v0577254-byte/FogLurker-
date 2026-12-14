@@ -46,6 +46,10 @@ public final class ClientEffects {
         return fog;
     }
 
+    public static float fogTargetNow() {
+        return fogTarget;
+    }
+
     public static void setFogTarget(float intensity, int heartbeatGap) {
         setFogTarget(intensity);
         beatGap = Mth.clamp(heartbeatGap, 0, 60);
@@ -106,6 +110,9 @@ public final class ClientEffects {
         ChaseMusic.stopNow(); // (a chase never follows you into the next world)
         Footprints.clear();
         TreeApparition.clear();
+        CandleOmens.clear();
+        WaterReflection.clear();
+        AftermathEffects.clear();
         winter = 0F;
         winterPrev = 0F;
         alwaysFog = com.foglurker.world.FogLurkerSavedData.DEFAULT_ALWAYS_FOG / 100F; // (each world sends its own)
@@ -154,7 +161,7 @@ public final class ClientEffects {
         ambient += (ambientWanted - ambient) * 0.02F;
         winterPrev = winter;
         winter = com.foglurker.util.WinterFog.step(winter, winterTarget(mc));
-        FogWisps.tick(mc, Math.max(fog, ambient));
+        FogWisps.tick(mc, fogAt(1.0)); // (the aftermath thins or thickens the mist too)
         fogPrev = fog;
         // Rolls in faster than it lifts: thick within ~2 s when it attacks, a slow clear when it leaves.
         // A jumpscare surge rushes in within about a second instead.
@@ -183,6 +190,9 @@ public final class ClientEffects {
         Apparitions.tick(mc);
         Footprints.tick(mc);
         TreeApparition.tick(mc);
+        CandleOmens.tick(mc);
+        WaterReflection.tick(mc);
+        AftermathEffects.tick(mc);
         UnderBed.tick(mc);
         ClientOmens.tick(mc);
         // A heartbeat that gets faster and louder the closer it gets (the fog level is how close it is).
@@ -250,12 +260,16 @@ public final class ClientEffects {
     }
 
     static float winterAt(double partialTick) {
-        return Mth.lerp((float) partialTick, winterPrev, winter);
+        float pt = (float) partialTick;
+        return com.foglurker.util.AftermathMix.winter(Mth.lerp(pt, winterPrev, winter), AftermathEffects.divine(pt),
+                AftermathEffects.failed(pt));
     }
 
     /** The fog to draw in the world: the creature's, or the light fog that is always there, whichever is thicker. */
     static float fogAt(double partialTick) {
-        return Math.max(fogNow(partialTick), Mth.lerp((float) partialTick, ambientPrev, ambient));
+        float pt = (float) partialTick;
+        return com.foglurker.util.AftermathMix.fog(fogNow(partialTick), Mth.lerp(pt, ambientPrev, ambient),
+                AftermathEffects.divine(pt), AftermathEffects.failed(pt));
     }
 
     private static float fogNow(double partialTick) {
@@ -332,6 +346,13 @@ public final class ClientEffects {
             c.x = Mth.lerp(w, c.x, top * 0.88F);
             c.y = Mth.lerp(w, c.y, top * 0.94F);
             c.z = Mth.lerp(w, c.z, top);
+        }
+        // After the Crucifix's scene: darker when it broke free, a touch golden when it was banished (adjusted only here).
+        if (FogLurkerConfig.CLIENT.fogEffects.get() && AftermathEffects.active()) {
+            float[] t = AftermathEffects.tint(Minecraft.getInstance(), c.x, c.y, c.z, partialTick);
+            c.x = t[0];
+            c.y = t[1];
+            c.z = t[2];
         }
         // Always remember the colour (also before the fog starts) so the screen veil matches the sky now.
         fogColor = ((int) (Mth.clamp(c.x, 0F, 1F) * 255) << 16) | ((int) (Mth.clamp(c.y, 0F, 1F) * 255) << 8)

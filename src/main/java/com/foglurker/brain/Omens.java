@@ -92,6 +92,7 @@ public final class Omens {
         }
         long now = server.overworld().getGameTime();
         NaughtyOrNice.tickSecond(server, data); // (Santa's list: play time, and a look every 40 minutes)
+        MidnightEvent.tick(server, data); // (now and then, at midnight, a few omens together)
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             if (Ver.fake(p)) {
                 continue;
