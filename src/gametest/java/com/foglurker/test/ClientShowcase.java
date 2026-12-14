@@ -216,6 +216,10 @@ public final class ClientShowcase {
             winterScene(mc, server);
             return;
         }
+        if (scene.startsWith("footprints")) {
+            footprintsScene(mc, server, scene.contains("snowing"));
+            return;
+        }
         if (scene.startsWith("false-salvation")) {
             falseSalvationScene(mc, server);
             return;
@@ -2334,6 +2338,85 @@ public final class ClientShowcase {
             shot(mc, "foglurker_winter_5_frozen_gone_when_near.png");
         }
         if (t == 310) {
+            mc.stop();
+        }
+    }
+
+    /** Close up on the footprints: a snowy field in daylight, the trail walking up to the camera. */
+    private static void footprintsScene(Minecraft mc, MinecraftServer server, boolean snowing) {
+        int t = ticks - 100;
+        if (t < 0) {
+            return;
+        }
+        if (t == 0) {
+            mc.options.hideGui = true;
+            mc.options.fov().set(70);
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                ServerLevel level = p.serverLevel();
+                com.foglurker.world.FogLurkerSavedData.get(server).setNaturalSpawning(false);
+                level.setDayTime(5000);
+                int x0 = p.getBlockX();
+                int z0 = p.getBlockZ();
+                int w = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x0, z0);
+                for (int x = x0 - 20; x <= x0 + 20; x++) {
+                    for (int z = z0 - 10; z <= z0 + 40; z++) {
+                        for (int y = w - 2; y <= w + 14; y++) {
+                            var st = y < w ? Blocks.GRASS_BLOCK.defaultBlockState() : y == w ? Blocks.SNOW.defaultBlockState()
+                                    : Blocks.AIR.defaultBlockState();
+                            level.setBlock(new BlockPos(x, y, z), st, 2);
+                        }
+                    }
+                }
+                for (int bx = x0 - 32; bx < x0 + 32; bx += 16) {
+                    for (int bz = z0 - 16; bz < z0 + 48; bz += 16) {
+                        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
+                                "fillbiome " + bx + " " + (w - 16) + " " + bz + " " + (bx + 15) + " " + (w + 47) + " " + (bz + 15)
+                                        + " minecraft:snowy_plains");
+                    }
+                }
+                if (snowing) {
+                    level.setWeatherParameters(0, 12000, true, false);
+                } else {
+                    level.setWeatherParameters(12000, 0, false, false);
+                }
+                p.setGameMode(GameType.SPECTATOR);
+                tx = x0;
+                tz = z0;
+                shipW = w;
+            });
+        }
+        int w = shipW;
+        if (t == 40) { // low, just beside where the trail ends, looking back along it
+            eye(server, tx + 2.0, w + 2.4, tz + 1.0, tx + 0.5, w, tz + 11);
+        }
+        if (t == 60) {
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                var trail = com.foglurker.world.FootprintTrails.compute(p.serverLevel(), new Vec3(tx + 0.5, w, tz + 30),
+                        new Vec3(tx + 0.5, w, tz + 3), w);
+                com.foglurker.util.Ver.send(p, com.foglurker.network.OmenPacket.footprints(1800,
+                        com.foglurker.world.FootprintTrails.encode(trail)));
+                FogLurkerMod.LOGGER.info("Showcase: footprints, {} prints", trail.size());
+            });
+        }
+        String k = snowing ? "snowing_" : "";
+        if (t == 120) {
+            shot(mc, "foglurker_footprints_" + k + "1_appearing.png");
+        }
+        if (t == 170) {
+            shot(mc, "foglurker_footprints_" + k + "2_coming_closer.png");
+        }
+        if (t == 220) {
+            shot(mc, "foglurker_footprints_" + k + "3_whole_trail.png");
+        }
+        if (t == 225) { // straight down over a few of them
+            eye(server, tx + 0.5, w + 2.6, tz + 6.5, tx + 0.5, w, tz + 9.0);
+        }
+        if (t == 245) {
+            shot(mc, "foglurker_footprints_" + k + "4_close_up.png");
+        }
+        if (t == 255) {
             mc.stop();
         }
     }
