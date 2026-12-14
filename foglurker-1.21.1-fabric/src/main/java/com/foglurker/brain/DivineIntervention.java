@@ -63,6 +63,10 @@ public final class DivineIntervention {
     static final int LIFT_AT = 185;
     static final int BREAK_AT = 225;
     static final int END_AT = 265;
+    /** Escaping: it twists free of the hand and drops for this long, then lands far away (see {@link #escape}). */
+    public static final int BREAK_TICKS = 20;
+    /** Banished: its last ticks in the hand, gone limp. */
+    static final int LIMP_TICKS = 30;
     /** Without open sky: the light pulls at it for this long, then the outcome. */
     static final int FALLBACK_END = 120;
     /** How often the displays get a new pose (they glide there by themselves meanwhile). */
@@ -161,7 +165,21 @@ public final class DivineIntervention {
         ServerPlayer saved = level.getServer().getPlayerList().getPlayer(savedId);
         age++;
         mob.getNavigation().stop();
-        mob.setDeltaMovement(Vec3.ZERO);
+        int breakAt = sky ? BREAK_AT : FALLBACK_END;
+        boolean breaking = outcome == Outcome.ESCAPED && age >= breakAt;
+        if (!breaking) {
+            mob.setDeltaMovement(Vec3.ZERO); // (breaking free it drops: gravity has it again)
+        }
+        int grabAt = sky ? GRAB_AT : 40;
+        int limpFrom = (sky ? END_AT : FALLBACK_END) - LIMP_TICKS;
+        mob.setAct(age < grabAt ? FogLurkerEntity.ACT_SKY_DREAD
+                : breaking ? FogLurkerEntity.ACT_BREAK_FREE
+                : outcome == Outcome.BANISHED && age >= limpFrom ? FogLurkerEntity.ACT_HELD_LIMP
+                : FogLurkerEntity.ACT_HELD);
+        if (breaking && age == breakAt) {
+            mob.setNoGravity(false);
+            mob.fallDistance = 0;
+        }
         if (!sky) {
             fallbackTick(level, saved);
             return;
@@ -178,13 +196,13 @@ public final class DivineIntervention {
         if (age >= PART_AT && age < LIFT_AT && age % 3 == 0) {
             level.sendParticles(ParticleTypes.END_ROD, base.x, base.y + CLOUD_Y - 2, base.z, 6, 2.5, 4, 2.5, 0.01);
         }
-        if (age >= LIFT_AT) {
+        if (age >= LIFT_AT && !(outcome == Outcome.ESCAPED && age >= BREAK_AT)) {
             float y = handY(age);
             mob.setNoGravity(true);
             mob.setPos(base.x, base.y + Math.max(0F, y - 6.5F), base.z); // (held in the closed hand as it rises)
             mob.fallDistance = 0;
         }
-        if (outcome == Outcome.ESCAPED && age >= BREAK_AT) {
+        if (outcome == Outcome.ESCAPED && age >= BREAK_AT + BREAK_TICKS) {
             escape(level, saved);
         } else if (outcome == Outcome.BANISHED && age >= END_AT) {
             banish(level, saved);
@@ -196,18 +214,17 @@ public final class DivineIntervention {
         if (age % 2 == 0) {
             level.sendParticles(ParticleTypes.END_ROD, base.x, base.y + 1.5, base.z, 8, 0.6, 1.5, 0.6, 0.02);
         }
+        boolean breaking = outcome == Outcome.ESCAPED && age >= FALLBACK_END;
         if (age < 40) {
             rumble(level);
-        } else if (level.noCollision(mob, mob.getBoundingBox().move(0, 0.03, 0))) {
+        } else if (!breaking && level.noCollision(mob, mob.getBoundingBox().move(0, 0.03, 0))) {
             mob.setNoGravity(true);
             mob.setPos(mob.getX(), mob.getY() + 0.03, mob.getZ());
         }
-        if (age >= FALLBACK_END) {
-            if (outcome == Outcome.BANISHED) {
-                banish(level, saved);
-            } else {
-                escape(level, saved);
-            }
+        if (outcome == Outcome.BANISHED && age >= FALLBACK_END) {
+            banish(level, saved);
+        } else if (outcome == Outcome.ESCAPED && age >= FALLBACK_END + BREAK_TICKS) {
+            escape(level, saved);
         }
     }
 
@@ -432,6 +449,7 @@ public final class DivineIntervention {
     void cleanup() {
         done = true;
         mob.setNoGravity(false);
+        mob.setAct(FogLurkerEntity.ACT_NONE);
         for (List<Display.BlockDisplay> list : List.of(clouds, left, right)) {
             discardAll(list);
         }

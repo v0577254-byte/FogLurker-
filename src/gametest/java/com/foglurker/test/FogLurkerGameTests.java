@@ -4167,6 +4167,11 @@ public final class FogLurkerGameTests {
                 check(taggedDisplays(h) > 0 && com.foglurker.brain.DivineIntervention.liveParts() == taggedDisplays(h),
                         "the clouds and hands are out: " + taggedDisplays(h));
                 check(l.brain().interventionUnderSkyForTests() && l.brain().inIntervention(), "the full scene runs");
+                check(l.getAct() == FogLurkerEntity.ACT_SKY_DREAD, "it cowers as the sky parts: act " + l.getAct());
+                l.brain().stepInterventionForTests(30); // (past the grab)
+                check(l.getAct() == FogLurkerEntity.ACT_HELD, "it struggles in the closed hand: act " + l.getAct());
+                l.brain().stepInterventionForTests(60); // (the last moments before it is carried off)
+                check(l.getAct() == FogLurkerEntity.ACT_HELD_LIMP, "it goes limp as it is carried off: act " + l.getAct());
                 l.brain().stepInterventionForTests(400);
                 check(l.brain().isEnded(), "carried away: it must be gone");
                 check(com.foglurker.brain.DivineIntervention.liveParts() == 0 && taggedDisplays(h) == 0, "the hands and clouds are gone too");
@@ -4194,6 +4199,10 @@ public final class FogLurkerGameTests {
                 var speed = l.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
                 double before = speed.getValue();
                 l.brain().interveneForTests(p, com.foglurker.brain.DivineIntervention.Outcome.ESCAPED);
+                l.brain().stepInterventionForTests(60);
+                check(l.getAct() == FogLurkerEntity.ACT_HELD, "held by the light: act " + l.getAct());
+                l.brain().stepInterventionForTests(65); // (into the tearing free)
+                check(l.getAct() == FogLurkerEntity.ACT_BREAK_FREE && l.brain().inIntervention(), "it tears itself free: act " + l.getAct());
                 l.brain().stepInterventionForTests(400);
                 check(!l.isRemoved() && l.brain().isEnraged() && l.isEnraged(), "it broke free, enraged");
                 check(com.foglurker.brain.DivineIntervention.liveParts() == 0 && taggedDisplays(h) == 0, "no hand left behind");
@@ -4266,9 +4275,11 @@ public final class FogLurkerGameTests {
                 Vec3 was = l.position();
                 l.brain().tick();
                 check(l.position().distanceTo(was) < 0.5, "it waits out the head start");
+                check(l.getAct() == FogLurkerEntity.ACT_GLARE, "it glares through the head start: act " + l.getAct());
                 l.brain().setEnragedAgeForTests(10_000);
                 l.brain().tick(); // past the end of the chase: they survived
                 check(l.brain().isEnded() && !l.brain().isEnraged() && !l.isEnraged(), "the chase ends");
+                check(l.getAct() != FogLurkerEntity.ACT_GLARE, "and the glare with it");
                 check(speed.getModifier(com.foglurker.brain.LurkerBrain.ENRAGED_SPEED) == null, "its speed is back to normal");
                 check(l.brain().musicForTests() == null, "the music is stopped");
                 check(LurkerDirector.leftAloneTicks(p) > 0, "they earned their peace");
@@ -5814,7 +5825,7 @@ public final class FogLurkerGameTests {
                     "climb_up is played by how far it climbs, so it needs its cycle distance");
             for (String a : java.util.List.of("maul", "fall", "peek_left", "peek_right", "drop_from_hang", "stare", "stare_tilt",
                     "leap_wiggle", "feed",
-                    "stand_stare")) {
+                    "stand_stare", "sky_dread", "held_struggle", "held_limp", "enraged_glare", "frozen_stand")) {
                 check(anims.has("animation.big_lurker." + a), "the big one should have " + a);
             }
             for (String a : java.util.List.of("ceiling_crawl", "turn_in_place", "flee", "leap_back_up", "swim",
@@ -5823,6 +5834,8 @@ public final class FogLurkerGameTests {
                 check(c != null && c.has("foglurker:cycle_distance") && c.get("foglurker:cycle_distance").getAsFloat() > 1F,
                         a + " is played by how far it moves (or turns), so it needs its cycle distance");
             }
+            check(Math.abs(anims.getAsJsonObject("animation.big_lurker.break_free").get("animation_length").getAsFloat()
+                    - com.foglurker.brain.DivineIntervention.BREAK_TICKS / 20F) < 1e-3F, "break_free should last as long as it takes to tear free");
             var spin = anims.getAsJsonObject("animation.big_lurker.head_spin");
             check(spin != null && Math.abs(spin.get("animation_length").getAsFloat() - FogLurkerEntity.HEAD_SPIN_TICKS / 20F) < 1e-3F,
                     "head_spin should last as long as its head takes to turn right round");

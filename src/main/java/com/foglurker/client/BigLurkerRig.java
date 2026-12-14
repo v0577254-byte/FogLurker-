@@ -145,6 +145,7 @@ public final class BigLurkerRig {
         public float danceTime;
         public boolean aggressive;
         public boolean hanging;
+        public boolean frozen;         // a frozen figure in the snow (client only): held in one still pose
         public boolean lying;
         public boolean dancing;
         public boolean detail = true; // close enough for fingers to matter
@@ -207,6 +208,12 @@ public final class BigLurkerRig {
         float descend;        // climbing down rather than up, eased
         float downPhase;
         float feed;           // feeding on a kill, eased
+        float dread;          // the Crucifix's scene: cowering under the opening sky, eased
+        float held;           // ...thrashing in the hand, eased
+        float limp;           // ...gone limp in it, eased
+        float breakW;         // ...tearing free (weight), eased
+        float breakTime;      // ...and how far into it (seconds)
+        float glare;          // enraged, glaring through the head start, eased
     }
 
     public final ModelPart root;
@@ -672,6 +679,36 @@ public final class BigLurkerRig {
                 over("crouch", seconds, sm.feed * onGround);
                 overlay("sniff", seconds * 2F, sm.feed * onGround);
             }
+        }
+        // The Crucifix's scene (Christmas): it cowers as the sky opens, thrashes in the hand, goes limp as it is carried
+        // away, or tears itself free and drops. (In the hand it is off the ground: those are not held to it.)
+        byte act = in.act;
+        sm.dread = approach(sm.dread, act == com.foglurker.entity.FogLurkerEntity.ACT_SKY_DREAD ? 1F : 0F, dt, 0.15F);
+        if (sm.dread > 1e-3F && hasAnim("sky_dread")) {
+            over("sky_dread", seconds, sm.dread * onGround);
+        }
+        sm.held = approach(sm.held, act == com.foglurker.entity.FogLurkerEntity.ACT_HELD ? 1F : 0F, dt, 0.25F);
+        if (sm.held > 1e-3F && hasAnim("held_struggle")) {
+            over("held_struggle", seconds, sm.held);
+        }
+        sm.limp = approach(sm.limp, act == com.foglurker.entity.FogLurkerEntity.ACT_HELD_LIMP ? 1F : 0F, dt, 0.06F);
+        if (sm.limp > 1e-3F && hasAnim("held_limp")) {
+            over("held_limp", seconds, sm.limp);
+        }
+        boolean breaking = act == com.foglurker.entity.FogLurkerEntity.ACT_BREAK_FREE;
+        sm.breakTime = breaking ? sm.breakTime + dt / 20F : 0F;
+        sm.breakW = approach(sm.breakW, breaking ? 1F : 0F, dt, 0.4F);
+        if (sm.breakW > 1e-3F && hasAnim("break_free")) {
+            over("break_free", Math.min(sm.breakTime, length("break_free")), sm.breakW); // (then held on its last frame)
+        }
+        // Enraged, through the head start: heaving, gouging the ground, glaring (the head follows you, below).
+        sm.glare = approach(sm.glare, act == com.foglurker.entity.FogLurkerEntity.ACT_GLARE ? 1F : 0F, dt, 0.12F);
+        if (sm.glare > 1e-3F && hasAnim("enraged_glare")) {
+            over("enraged_glare", seconds, sm.glare * onGround);
+        }
+        // A frozen figure in the snow: one still pose (the clock is stopped too: see BigLurkerBody).
+        if (in.frozen && hasAnim("frozen_stand")) {
+            over("frozen_stand", 0F, 1F);
         }
         if (in.hurt >= 0F) {
             float w = Math.min(1F, Math.min(in.hurt / 0.1F, (1F - in.hurt) / 0.3F)) * onGround;

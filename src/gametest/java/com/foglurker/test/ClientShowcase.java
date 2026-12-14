@@ -2247,7 +2247,10 @@ public final class ClientShowcase {
             });
         }
         String k = escape ? "escape" : "banish";
-        for (int[] at : new int[][]{{100, 1}, {160, 2}, {210, 3}, {240, 4}, {275, 5}, {310, 6}}) {
+        // (scene ticks are t - 60: banished it cowers, is held, then goes limp; escaping it tears free, then glares)
+        int[][] shots = escape ? new int[][]{{100, 1}, {160, 2}, {240, 3}, {290, 4}, {300, 5}, {320, 6}}
+                : new int[][]{{100, 1}, {160, 2}, {210, 3}, {240, 4}, {300, 5}, {310, 6}};
+        for (int[] at : shots) {
             if (t == at[0]) {
                 shot(mc, "foglurker_crucifix_" + k + "_" + at[1] + ".png");
             }

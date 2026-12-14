@@ -716,3 +716,80 @@ Client-side cost (the footprint quads and the winter fog) was not measured in fr
 quads, and two fog distances.
 
 The EULA was not accepted (`eula=false`).
+
+---
+
+# Christmas animations (returned kit)
+
+The animation kit sent on 14 Dec (`FogLurker_Christmas_Animations_Kit.zip`) came back with the 6 requested
+animations. They are wired into both active builds (Forge 1.20.1 and Fabric 1.21.1).
+
+## What came back, and how it was checked
+
+- `big_lurker_anims.py` (the generator), `big_lurker.animation.json`, `ANIMATIONS.md`, `check.txt` and previews.
+- The generator's new code (the 6 animations only) was read before it was run: it is pose maths only, with no file
+  or network access.
+- It was regenerated here from our own model file. The returned JSON matched the regenerated one exactly.
+- The kit's checker gave `RESULT: OK`:
+  - 53 animations: the 47 existing ones are unchanged, and there are 6 new ones.
+  - Every loop joins up.
+  - `frozen_stand` is still.
+- The shipped file goes through the same key de-duplication as before (`tools/geckolib/dedup_keys.py`).
+  - 129,214 keys became 83,067.
+  - The file is 5.18 MB.
+  - The largest difference in the curves is 4e-14.
+
+## When each one plays
+
+| Animation | Length | Plays when | Server act |
+|---|---|---|---|
+| `sky_dread` | 2.0 s loop | Crucifix scene, before the hand closes (full scene: tick 0–169; fallback: 0–39) | `ACT_SKY_DREAD` (9) |
+| `held_struggle` | 1.2 s loop | Held in the hand, or by the column of light | `ACT_HELD` (10) |
+| `held_limp` | 2.0 s loop | Banished: the last 30 ticks before it is carried off | `ACT_HELD_LIMP` (11) |
+| `break_free` | 1.0 s, holds its last frame | Escape: from the break to the escape, 20 ticks | `ACT_BREAK_FREE` (12) |
+| `enraged_glare` | 3.0 s loop | Enraged: through the head start, before the chase | `ACT_GLARE` (13) |
+| `frozen_stand` | 2.0 s, still | The frozen figure (feature 10) | client only (the figure's frozen clock) |
+
+- The acts are synced with the creature's existing act byte. The client blends each one in and out with the same
+  easing as the other acts.
+  - `sky_dread` and `enraged_glare` only show when it is on the ground.
+  - `frozen_stand` replaces the old frozen-clock pose of the idle animation when the figure is frozen.
+- **One timing change in the escape.**
+  - Before, it escaped at the break tick. Now it drops (gravity on) at the break tick, plays `break_free` for 20
+    ticks (its length), then escapes.
+  - The escape is therefore 1 s later: full scene tick 245 instead of 225; fallback tick 140 instead of 120.
+  - The hand no longer lifts it during those 20 ticks.
+  - A banishment's timing is unchanged.
+- When the scene is cleaned up (ended, unloaded or killed) its act goes back to none. The glare is cleared when the
+  head start ends and when the enraged chase ends.
+
+## Tests
+
+The existing crucifix and enraged tests now also check the act in each phase:
+- `banishmentCarriesItAwayAndCleansUp`: dread, then held, then limp.
+- `escapeEnragesItOnceAndTheChaseEnds`: held, then breaking free (still in the scene), then enraged.
+- `survivingTheEnragedChaseEndsItCleanly`: glaring through the head start, and the glare gone when the chase ends.
+
+The animation-file test checks:
+- the 6 names are in the shipped file
+- `break_free` is exactly as long as the break (`DivineIntervention.BREAK_TICKS`)
+
+`tools/check_jar.py` now requires the 6 names.
+
+## Not verified
+
+- The Forge crucifix scenes were seen in game (see "Test runs (animations)"). The glare and the frozen stand were
+  not photographed.
+- How the blends look when it changes act quickly (for example, killed while held) has only been reasoned about, not
+  seen.
+
+## Test runs (animations)
+
+| Run | Result |
+|---|---|
+| Forge 1.20.1 | **All 114 required tests passed** |
+| Fabric 1.21.1 | **All 114 required tests passed** |
+| Forge client showcases `crucifix`, `crucifix-escape` | exit 0, no exceptions (only the usual headless ones: no sound device). In the screenshots: cowering under the parting sky, struggling in the hand, hanging limp as it is carried off, and falling as it tears free. |
+
+The client showcase is Forge only (a dev tool). On Fabric, the animations were checked only by its game tests and by
+the shared animation file.

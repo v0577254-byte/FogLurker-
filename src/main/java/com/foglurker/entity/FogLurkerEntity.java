@@ -88,6 +88,16 @@ public class FogLurkerEntity extends PathfinderMob {
     public static final byte ACT_STARE = 7;
     /** Crouched over an animal it has killed, feeding. */
     public static final byte ACT_FEED = 8;
+    /** The Crucifix's scene: cowering under the opening sky, before the hand reaches it. */
+    public static final byte ACT_SKY_DREAD = 9;
+    /** ...thrashing in the hand that holds it. */
+    public static final byte ACT_HELD = 10;
+    /** ...gone limp, carried up into the clouds. */
+    public static final byte ACT_HELD_LIMP = 11;
+    /** ...tearing itself free of the hand, and falling. */
+    public static final byte ACT_BREAK_FREE = 12;
+    /** Enraged, glaring at you through the head start before it charges. */
+    public static final byte ACT_GLARE = 13;
     public static final byte CLING_NONE = 0;
     public static final byte CLING_WALL = 1;
     public static final byte CLING_CEILING = 2;

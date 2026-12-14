@@ -1704,6 +1704,246 @@ ANIMS += [
 ]
 
 
+# ------------------------------------------------------------------ Christmas: dread, the divine grip, escape and the snow figure
+# New clips only. All timing functions are periodic or return explicit endpoint
+# poses; the existing 47 clips and their sampling remain untouched.
+
+
+def christmas_contacts(P, t, gouge=0.0):
+    """Fixed wrists/ankles; only the claw joints scrape and re-grip."""
+    for side, s in SIDES:
+        ground_grip(P, side, s, True, (s * 14, 20.8, -39), (s, -0.75, 0.12))
+        ground_grip(P, side, s, False, (s * 11, 22, 32), (s, -0.64, -0.4))
+        for f in range(4):
+            rake = gouge * (0.65 + 0.35 * math.sin(TAU * t + f * 0.65 + s * 0.4))
+            level_limb(P, I("finger_%s%d" % (side, f)),
+                       (s * (1.45 - f) * (0.18 + 0.025 * rake), -0.20 - 0.10 * rake, -1))
+            level_limb(P, I("finger_%s%d_end" % (side, f)),
+                       (s * (1.45 - f) * 0.06, 0.85 + 0.40 * rake, -0.85 + 0.25 * rake))
+
+
+def sky_dread(t):
+    """2 s: two unequal skyward recoils over locked, widely braced paws."""
+    t %= 2.0
+    a = TAU * t / 2.0
+    look = env(t, 0.10, 0.28, 0.43, 0.74) + env(t, 1.16, 1.25, 1.32, 1.48)
+    flinch = env(t, 0.44, 0.60, 0.67, 0.94) + env(t, 1.32, 1.43, 1.49, 1.69)
+    shiver = 0.23 * math.sin(13 * a) + 0.12 * math.sin(19 * a)
+    P = Pose()
+    P.pos[I("pelvis")] = [0.18 * math.sin(17 * a), 19.0 + shiver, 12]
+    P.rot[I("pelvis")] = [0.015, 0.008 * math.sin(11 * a), 0.008 * math.sin(17 * a)]
+    P.rot[I("belly")] = [-0.055, 0, -0.012 * math.sin(13 * a)]
+    P.pos[I("chest")][1] -= 0.8 + 0.25 * flinch
+    P.rot[I("chest")] = [-0.19 - 0.03 * flinch, 0, 0.012 * math.sin(17 * a)]
+    P.aim_z(I("neck"), (0, -0.22 - 0.85 * look, -1))
+    P.aim_z(I("neck2"), (0, -0.12 - 1.0 * look, -1))
+    P.aim_z(I("head"), (0.12 * flinch, -0.10 - 1.10 * look, -1), roll=-0.08 * flinch)
+    P.rot[I("jaw")][0] = 0.10 + 0.16 * flinch
+    P.rot[I("upper_jaw")][0] = -0.015
+    christmas_contacts(P, t / 2, 0.55 + 0.20 * math.sin(7 * a))
+    # Curl back along the flank and under the belly, instead of sticking out
+    # behind. A near-horizontal coil keeps the entire tail above the floor.
+    for k, i in enumerate(TAIL):
+        angle = (0.8, 1.65, 2.40, 2.92, 3.20, 3.48, 3.80)[k]
+        angle += (0.004 + 0.025 * (k / 6) ** 3) * math.sin(17 * a - k * 0.6)
+        P.aim_back(i, (math.sin(angle), 0.0, math.cos(angle)))
+    keep_head_up(P)
+    return P
+
+
+def christmas_grip(roll=0.0, arch=0.0, yaw=0.0):
+    """Keep the midpoint of the belly fixed inside the external stone hand."""
+    P = Pose()
+    P.rot[I("pelvis")] = [0.025 + 0.035 * arch, -0.10 * yaw, -0.40 * roll]
+    P.rot[I("belly")] = [-0.04 - 0.07 * arch, 0.07 * yaw, 0.55 * roll]
+    P.rot[I("chest")] = [-0.025 - 0.10 * arch, 0.16 * yaw, 0.65 * roll]
+    P.pos[I("pelvis")] += np.array([0, 4.5, 5.5]) - P.world_point(I("belly"), (0, 0, -5.5))
+    return P
+
+
+def christmas_loose_fingers(P, n, s, curl=0.20, spread=0.05):
+    for f in range(4):
+        P.rot[I("finger_%s%d" % (n, f))] += [curl, 0, s * (f - 1.5) * spread]
+        P.rot[I("finger_%s%d_end" % (n, f))][0] += 0.65 * curl
+    for f in range(3):
+        P.rot[I("toe_%s%d" % (n, f))][0] += 0.16 + 0.15 * curl
+
+
+def held_struggle(t):
+    """1.2 s: two unequal attempts to claw upward, with dangling bicycle kicks."""
+    t %= 1.2
+    a = TAU * t / 1.2
+    first = env(t, 0.06, 0.20, 0.24, 0.55)
+    second = env(t, 0.66, 0.76, 0.81, 1.10)
+    effort = first + 0.68 * second
+    twist = first - 0.70 * second
+    P = christmas_grip(0.30 * twist, effort, twist)
+    # The neutral hanging frame also gives the limp clip a nearby entry pose.
+    P.aim_z(I("neck"), (0.30 * twist, 0.65 - 1.7 * effort, -1))
+    P.aim_z(I("neck2"), (0.50 * twist, 0.85 - 2.1 * effort, -1))
+    P.aim_z(I("head"), (0.90 * twist, 1.1 - 2.3 * effort, -1), roll=0.22 - 0.48 * twist)
+    P.rot[I("jaw")][0] = 0.70 + 0.60 * effort
+    P.rot[I("upper_jaw")][0] = -0.08 - 0.18 * effort
+    for k, (n, s) in enumerate(SIDES):
+        claw = effort * (0.88 + 0.12 * s * math.sin(a))
+        pedal = effort * math.sin(2 * a + k * math.pi + 0.42 * math.sin(a))
+        level_limb(P, I("arm_" + n), (s * (0.09 + 0.70 * claw), 1 - 0.45 * claw, 0.08 + 0.15 * claw))
+        level_limb(P, I("forearm_" + n), (-s * 0.10 * claw, 1 - 2.05 * claw, 0.06 + 0.80 * claw))
+        level_limb(P, I("hand_" + n), (-s * 0.20 * claw, 1 - 2.4 * claw, 0.15 + 0.65 * claw))
+        level_limb(P, I("leg_" + n), (s * (0.08 + 0.24 * effort), 1 - 0.28 * effort, -0.07 + 0.95 * pedal))
+        level_limb(P, I("shin_" + n), (s * 0.04, 1, 0.08 - 1.25 * pedal))
+        level_limb(P, I("foot_" + n), (s * 0.03, 1, 0.18 - 0.65 * pedal))
+        christmas_loose_fingers(P, n, s, 0.20 + 0.65 * claw, 0.06 + 0.14 * claw)
+    for k, i in enumerate(TAIL):
+        wave = 1.55 * effort * math.sin(2 * a - k * 0.53 + 0.3 * math.sin(a))
+        P.aim_back(i, (wave, 1 - 1.65 * effort * (0.6 + 0.4 * math.sin(a - k * 0.45)), 0.08 + 0.70 * effort))
+    return P
+
+
+def held_limp(t):
+    """2 s: shared six-degree pendulum, drooped head, one tiny late hand twitch."""
+    t %= 2.0
+    a = TAU * t / 2
+    sway = math.tan(math.radians(6)) * math.sin(a)
+    P = christmas_grip()
+    P.aim_z(I("neck"), (0, 0.65, -1))
+    P.aim_z(I("neck2"), (0, 0.85, -1))
+    P.aim_z(I("head"), (0, 1.1, -1), roll=0.22)
+    P.rot[I("jaw")][0] = 0.70
+    P.rot[I("upper_jaw")][0] = -0.08
+    for n, s in SIDES:
+        for part, x, z in (("arm", 0.09, 0.08), ("forearm", 0, 0.06), ("hand", 0, 0.15),
+                           ("leg", 0.08, -0.07), ("shin", 0.04, 0.08), ("foot", 0.03, 0.18)):
+            level_limb(P, I(part + "_" + n), (s * x + sway, 1, z))
+        christmas_loose_fingers(P, n, s, 0.20, 0.06)
+    for i in TAIL:
+        P.aim_back(i, (sway, 1, 0.08))
+    # 0.067 seconds = four samples at 60 fps, with eased rise and fall.
+    twitch = env(t, 1.700, 1.725, 1.733, 1.767)
+    P.turn(I("hand_l"), z=math.radians(4) * twitch)
+    return P
+
+
+def christmas_pry():
+    """Peak escape effort: pelvis and ribcage corkscrew against one another."""
+    P = christmas_grip(1.05, 1.3, 1.7)
+    P.aim_z(I("neck"), (-0.5, -0.9, -1), roll=0.25)
+    P.aim_z(I("neck2"), (-0.7, -0.75, -1), roll=0.15)
+    P.aim_z(I("head"), (-0.5, -0.55, -1), roll=-0.4)
+    P.rot[I("jaw")][0] = 1.35
+    P.rot[I("upper_jaw")][0] = -0.30
+    for n, s in SIDES:
+        swing_limb(P, I("arm_" + n), (s * 1.5, -0.15, 0.25))
+        swing_limb(P, I("forearm_" + n), (s * 1.0, 0.12, -0.35))
+        swing_limb(P, I("hand_" + n), (s * 0.8, -0.2, -0.6))
+        level_limb(P, I("leg_" + n), (s * 0.30, 1, -0.1))
+        level_limb(P, I("shin_" + n), (s * 0.13, 1, 0.18))
+        level_limb(P, I("foot_" + n), (s * 0.05, 1, 0.2))
+        christmas_loose_fingers(P, n, s, 0.5, 0.24)
+    for k, i in enumerate(TAIL):
+        P.aim_back(i, (0.65 * math.sin(k * 0.65), -0.6, 1))
+    return P
+
+
+def break_free(t):
+    """1 s: tear wide, recoil head-down, and hand off exactly to fall(0)."""
+    if t <= 0:
+        return held_struggle(0)
+    if t >= 1:
+        return fall(0)
+    peak = christmas_pry()
+    if t < 0.43:
+        P = between(held_struggle(0), peak, smooth(t / 0.43))
+        # Fold the knees briefly before the downward kick at peak effort.
+        gather = env(t, 0, 0.14, 0.19, 0.40)
+        for n, s in SIDES:
+            P.turn(I("leg_" + n), x=-0.55 * gather)
+            P.turn(I("shin_" + n), x=0.9 * gather)
+        return P
+    released = flight_pose("reach")
+    released.rot[I("pelvis")][0] = 0.27
+    released.rot[I("chest")][0] = 0.08
+    released.rot[I("jaw")][0] = 1.05
+    for k, i in enumerate(TAIL):
+        released.aim_back(i, (0.20 * math.sin(k * 0.6), -0.75, 1))
+    if t < 0.68:
+        return between(peak, released, smooth((t - 0.43) / 0.25))
+    return between(released, fall(0), smooth((t - 0.68) / 0.32))
+
+
+def enraged_glare(t):
+    """3 s: three ragged breaths, fixed gaze, claw gouges and a whipping tail."""
+    t %= 3.0
+    a = TAU * t / 3
+    breath = (env(t, 0.08, 0.24, 0.30, 0.74)
+              + 0.82 * env(t, 0.96, 1.09, 1.16, 1.61)
+              + 1.12 * env(t, 1.97, 2.19, 2.30, 2.87))
+    P = Pose()
+    P.pos[I("pelvis")] = [0, 14.4 + 0.25 * breath, 12 + 0.75 * math.sin(a)]
+    P.rot[I("pelvis")] = [0.025, 0, 0]
+    P.rot[I("belly")] = [-0.12 - 0.045 * breath, 0, 0]
+    P.pos[I("chest")] += [0, -0.9 * breath, -0.55 * breath]
+    P.rot[I("chest")] = [-0.20 - 0.075 * breath, 0, 0]
+    P.aim_z(I("neck"), (0, -0.75, -1))
+    # Same counter-rotation as stare: world-forward head, zero animation
+    # offset on the head bone, leaving the game's player-tracking free.
+    P.set_world(I("neck2"), euler(REST_ROT[I("head")]).T)
+    P.rot[I("jaw")][0] = 0.10 + 0.48 * breath
+    P.rot[I("upper_jaw")][0] = -0.025 - 0.06 * breath
+    christmas_contacts(P, t, 0.20 + 0.75 * breath)
+    tail_pose(P, 4 * t / 3 + 0.035 * math.sin(a), sway=1.45, droop=0.9, clearance=0.85)
+    return P
+
+
+def frozen_stand(t):
+    """Clock-independent listening silhouette; preserve the standing lower body."""
+    P = stand_idle(0)
+    P.rot[I("belly")][0] = 0.20
+    P.rot[I("chest")][0] = 0.68
+    P.pos[I("arm_r")][1] -= 0.65
+    P.pos[I("arm_l")][1] += 0.45
+    P.aim_z(I("neck"), (0, -0.60, -1))
+    P.aim_z(I("neck2"), (0, 0.16, -1))
+    P.set_world(I("head"), G.rx(0.12) @ G.rz(math.radians(25)))
+    P.rot[I("jaw")][0] = 0.15
+    P.rot[I("upper_jaw")][0] = -0.015
+    for n, s in SIDES:
+        level_limb(P, I("arm_" + n), (s * 0.09, 1, 0.01))
+        level_limb(P, I("forearm_" + n), (s * 0.025, 1, 0.025))
+        level_limb(P, I("hand_" + n), (s * 0.02, 1, 0.08))
+        for f in range(4):
+            level_limb(P, I("finger_%s%d" % (n, f)), (s * (f - 1.5) * 0.065, 1, 0.07))
+            level_limb(P, I("finger_%s%d_end" % (n, f)), (s * (f - 1.5) * 0.035, 1, 0.20))
+    tail_pose(P, 0, sway=0.03, droop=5.0, clearance=2.0)
+    for n, s in SIDES:
+        level_limb(P, I("foot_" + n), (0, 0, -1))
+        for f in range(3):
+            level_limb(P, I("toe_%s%d" % (n, f)), (s * (1 - f) * 0.20, 0.10, -1))
+    return P
+
+
+def christmas_key_all(clip):
+    """Explicit rest keys on unchanged bones make every new clip full-body."""
+    name, animation = clip
+    end = ("%.3f" % animation["animation_length"]).rstrip("0").rstrip(".")
+    for bone in BONES:
+        if bone.name not in animation["bones"]:
+            animation["bones"][bone.name] = {"rotation": {
+                t: {"vector": [0.0, 0.0, 0.0], "lerp_mode": "catmullrom"}
+                for t in ("0", end)}}
+    return name, animation
+
+
+ANIMS += [
+    christmas_key_all(sample("sky_dread", sky_dread, 2.0, 120, True)),
+    christmas_key_all(sample("held_struggle", held_struggle, 1.2, 72, True)),
+    christmas_key_all(sample("held_limp", held_limp, 2.0, 120, True)),
+    christmas_key_all(sample("break_free", break_free, 1.0, 60, False)),
+    christmas_key_all(sample("enraged_glare", enraged_glare, 3.0, 180, True)),
+    christmas_key_all(sample("frozen_stand", frozen_stand, 2.0, 120, True)),
+]
+
+
 def report():
     """Numbers worth checking: hands and feet on the ground, how tall it stands, where its hands reach standing up."""
     P = stand(0, 0)

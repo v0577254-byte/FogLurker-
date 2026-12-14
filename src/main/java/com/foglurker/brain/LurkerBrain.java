@@ -1572,7 +1572,11 @@ public final class LurkerBrain {
             fog(t, 0.85F);
             halt();
             stare(t); // the head start: it glares, red-eyed, and waits
+            mob.setAct(FogLurkerEntity.ACT_GLARE);
             return;
+        }
+        if (mob.getAct() == FogLurkerEntity.ACT_GLARE) {
+            mob.setAct(FogLurkerEntity.ACT_NONE); // (the head start is over: it charges)
         }
         ServerPlayer easier = enraged ? null : easierPrey(t, dist); // (enraged, it wants only the one who held the cross)
         if (easier != null) {
@@ -2306,6 +2310,9 @@ public final class LurkerBrain {
 
     /** Ends the enraged state on every way out: the speed, the red eyes and the music. */
     private void endEnraged() {
+        if (mob.getAct() == FogLurkerEntity.ACT_GLARE) {
+            mob.setAct(FogLurkerEntity.ACT_NONE);
+        }
         if (enraged) {
             enraged = false;
             mob.setEnraged(false);

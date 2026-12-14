@@ -154,7 +154,8 @@ def main():
                          "jump_start", "jump_air", "jump_land", "climb_up", "swipe_up", "maul", "ceiling_crawl",
                          "fall", "peek_left", "peek_right", "turn_in_place", "flee", "drop_from_hang",
                          "stare", "stare_tilt", "head_spin", "leap_back_up", "leap_wiggle",
-                         "swim", "climb_down", "feed", "stand_stare"):
+                         "swim", "climb_down", "feed", "stand_stare",
+                         "sky_dread", "held_struggle", "held_limp", "break_free", "enraged_glare", "frozen_stand"):
                 if "animation.big_lurker." + want not in anims:
                     problems.append(f"the big one has no {want} animation")
         for tex in ("big_lurker_geo.png", "big_lurker_geo_eyes.png"):
