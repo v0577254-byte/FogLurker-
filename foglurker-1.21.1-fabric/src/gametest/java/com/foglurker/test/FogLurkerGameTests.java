@@ -6724,6 +6724,30 @@ public final class FogLurkerGameTests implements FabricGameTest {
                 check(said.size() == 1 && said.get(0).getString().startsWith("Santa didn't like that you've been bad. No present for you.")
                         && (said.get(0).getString().contains("1x → 1.25x") || said.get(0).getString().contains("1x → 0.75x")),
                         "told what got worse, and by how much: " + said);
+                // Only one goes up each time, picked among those not yet at the worst: the others are never touched.
+                for (int i = 0; i < 50; i++) {
+                    list.spawnLevel = 3;
+                    list.speedLevel = 3;
+                    list.damageLevel = 3;
+                    list.crucifixLevel = 0;
+                    check(com.foglurker.brain.NaughtyOrNice.punish(p, list, r) == com.foglurker.brain.NaughtyOrNice.Worse.CRUCIFIX
+                            && list.crucifixLevel == 1 && list.spawnLevel == 3 && list.speedLevel == 3 && list.damageLevel == 3,
+                            "only the one not at its worst can go up");
+                    list.spawnLevel = 3;
+                    list.speedLevel = 1;
+                    list.damageLevel = 3;
+                    list.crucifixLevel = 2;
+                    check(com.foglurker.brain.NaughtyOrNice.punish(p, list, r) == com.foglurker.brain.NaughtyOrNice.Worse.SPEED
+                            && list.speedLevel == 2 && list.spawnLevel == 3 && list.damageLevel == 3 && list.crucifixLevel == 2,
+                            "speed was the only one left");
+                    list.spawnLevel = 1;
+                    list.speedLevel = 0;
+                    list.damageLevel = 2;
+                    list.crucifixLevel = 1;
+                    com.foglurker.brain.NaughtyOrNice.punish(p, list, r);
+                    check(list.spawnLevel + list.speedLevel + list.damageLevel + list.crucifixLevel == 5, "exactly one step, never more");
+                }
+                list.spawnLevel = list.speedLevel = list.damageLevel = list.crucifixLevel = 0;
                 // Step by step to the worst: 1x, 1.25x, 1.5x, 2x (the crucifix 1x, 0.75x, 0.5x), then no further.
                 for (int i = 0; i < 20; i++) {
                     com.foglurker.brain.NaughtyOrNice.punish(p, list, r);

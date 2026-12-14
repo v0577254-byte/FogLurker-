@@ -1008,7 +1008,10 @@ factors.
 
 - "Helped villagers or something" was turned into the statistics above, because they work the same on both builds and
   need no new tracking. Curing a zombie villager has no statistic, so it does not count yet.
-- A naughty look raises one thing, not all four, like the owner's example message.
+- **Owner's clarification (14 Dec), as implemented:** each 40-minute naughty look raises exactly ONE penalty by one
+  step, picked at random among those not yet at their worst (the others are never touched). A nice look gives one
+  present and leaves every multiplier as it is. `santaMakesItWorseAStepAtATimeForBadDeeds` checks both: with three
+  at their worst, only the fourth can go up, and a look is never more than one step.
 - Nothing ever lowers a step. That is what "being good doesn't alter them" was taken to mean, so the steps are
   permanent per player. Switching the setting off removes every effect.
 
