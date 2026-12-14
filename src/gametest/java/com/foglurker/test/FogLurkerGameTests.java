@@ -81,6 +81,9 @@ public final class FogLurkerGameTests {
     }
 
     private static int playerCounter;
+    /** The system chat lines each test player was sent (by name), for the tests that check who saw what. */
+    private static final java.util.Map<String, List<net.minecraft.network.chat.Component>> SYSTEM_CHAT =
+            new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
      * A logged-in survival player with a real (discarding) network channel. Forge 1.20.1's own
@@ -97,12 +100,16 @@ public final class FogLurkerGameTests {
             com.foglurker.config.FogLurkerConfig.COMMON.jumpscares.set(true);
         }
         ServerLevel level = h.getLevel();
-        ServerPlayer p = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "fogtest" + (++playerCounter)));
+        String name = "fogtest" + (++playerCounter);
+        ServerPlayer p = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), name));
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         EmbeddedChannel channel = new EmbeddedChannel(connection);
         channel.pipeline().addFirst("discard", new ChannelOutboundHandlerAdapter() {
             @Override
             public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) {
+                if (msg instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket chat) {
+                    SYSTEM_CHAT.computeIfAbsent(name, k -> new ArrayList<>()).add(chat.content());
+                }
                 ReferenceCountUtil.release(msg);
                 promise.setSuccess();
             }
@@ -4457,7 +4464,7 @@ public final class FogLurkerGameTests {
             FogLurkerEntity l = hunter(h, p, 6.5, 1.5);
             l.brain().interveneUnderSkyForTests(p, com.foglurker.brain.DivineIntervention.Outcome.BANISHED);
             check(com.foglurker.brain.FalseSalvation.active() == 0, "the real one ends the false one");
-            check(com.foglurker.brain.DivineIntervention.liveParts() == taggedDisplays(h) && taggedDisplays(h) == 22,
+            check(com.foglurker.brain.DivineIntervention.liveParts() == taggedDisplays(h) && taggedDisplays(h) == 10 + 2 * com.foglurker.brain.DivineHand.BONES.size(),
                     "only the real scene is left: " + taggedDisplays(h));
             // ...and none starts while a real one is on.
             check(!com.foglurker.brain.FalseSalvation.startForTests(p, true), "never over a real one");
@@ -5961,6 +5968,877 @@ public final class FogLurkerGameTests {
                 p.invulnerableTime = 0;
                 p.hurt(level.damageSources().fall(), 4F);
                 check(p.getHealth() == 16F, "a later fall should hurt as usual, health " + p.getHealth());
+                h.succeed();
+            }));
+        });
+    }
+
+    // =================================================================== Christmas batch 3: signs and paranoia
+
+    /**
+     * The signs' switches at their defaults. (Each test turns its own off and on again; a config file reload in the
+     * background can bring an old "off" back into a later test, so each test starts from the defaults.)
+     */
+    private static void signsOn() {
+        var c = com.foglurker.config.FogLurkerConfig.COMMON;
+        if (!c.corruptedPresents.get()) {
+            c.corruptedPresents.set(true);
+        }
+        if (c.presentWeight.get() != 6) {
+            c.presentWeight.set(6);
+        }
+        if (!c.prophecies.get()) {
+            c.prophecies.set(true);
+        }
+        if (!c.christmasTree.get()) {
+            c.christmasTree.set(true);
+        }
+        if (!c.falseDeathMessages.get()) {
+            c.falseDeathMessages.set(true);
+        }
+        if (!"rearrange".equals(c.disturbedBelongings.get())) {
+            c.disturbedBelongings.set("rearrange");
+        }
+        if (!c.churchBells.get()) {
+            c.churchBells.set(true);
+        }
+        if (!c.naughtyOrNice.get()) {
+            c.naughtyOrNice.set(true);
+        }
+    }
+
+    /** Every one of the player's waits for the signs cleared. */
+    private static void clearSigns(FogLurkerSavedData data, ServerPlayer p) {
+        var o = data.profile(p.getUUID()).omens;
+        o.signsAt.clear();
+        o.presents.clear();
+        o.prophecies.clear();
+        data.profile(p.getUUID()).lastBookAt = Long.MIN_VALUE / 2;
+    }
+
+    /** Every item in a container, as copies (count and tags kept), in slot order. */
+    private static List<ItemStack> contents(net.minecraft.world.Container c) {
+        List<ItemStack> out = new ArrayList<>();
+        for (int i = 0; i < c.getContainerSize(); i++) {
+            out.add(c.getItem(i).copy());
+        }
+        return out;
+    }
+
+    /** {@code after} holds exactly the stacks in {@code before} (same counts, same tags), plus only what {@code extra} allows. */
+    private static void checkConserved(List<ItemStack> before, net.minecraft.world.Container after,
+                                       java.util.function.Predicate<ItemStack> extra, String what) {
+        List<ItemStack> left = new ArrayList<>();
+        for (int i = 0; i < after.getContainerSize(); i++) {
+            if (!after.getItem(i).isEmpty()) {
+                left.add(after.getItem(i).copy());
+            }
+        }
+        for (ItemStack s : before) {
+            if (s.isEmpty()) {
+                continue;
+            }
+            boolean found = false;
+            for (int i = 0; i < left.size(); i++) {
+                if (ItemStack.matches(left.get(i), s)) {
+                    left.remove(i);
+                    found = true;
+                    break;
+                }
+            }
+            check(found, what + ": " + s + " (with its tags) is missing or changed");
+        }
+        for (ItemStack s : left) {
+            check(extra.test(s), what + ": something new appeared: " + s);
+        }
+    }
+
+    @GameTest(template = "empty", batch = "signs1", timeoutTicks = 200)
+    public static void corruptedPresentsLandAwayFromBuildsAndOpenOnlyOnce(GameTestHelper h) {
+        logged(h, () -> {
+            signsOn();
+            flatten(h, 30);
+            ServerLevel level = h.getLevel();
+            MinecraftServer server = level.getServer();
+            ServerPlayer p = player(h, 0.5, 0.5);
+            ServerPlayer p2 = player(h, 2.5, 0.5);
+            kickOtherPlayers(server, p, p2);
+            FogLurkerSavedData data = FogLurkerSavedData.get(server);
+            Runnable restore = keepProfile(data.profile(p.getUUID()));
+            var c = com.foglurker.config.FogLurkerConfig.COMMON;
+            var present = com.foglurker.registry.ModBlocks.CORRUPTED_PRESENT.get();
+            RandomSource r = RandomSource.create(25);
+            com.foglurker.brain.SignsOmens.openSkyForTests = true;
+            try {
+                data.profile(p.getUUID()).homeKnown = false;
+                clearSigns(data, p);
+                Vec3 look = p.getViewVector(1F).multiply(1, 0, 1).normalize();
+                for (int i = 0; i < 25; i++) {
+                    var spot = com.foglurker.brain.SignsOmens.presentSpot(p, null, r);
+                    check(spot != null, "a spot in an open field");
+                    Vec3 at = Vec3.atBottomCenterOf(spot);
+                    double d = flatDistance(at, p.position());
+                    check(d >= 7 && d <= 21.5, "8 to 20 blocks off: " + d);
+                    Vec3 to = new Vec3(at.x - p.getX(), 0, at.z - p.getZ()).normalize();
+                    check(to.dot(look) < -0.3, "behind them, where it is found by turning round");
+                    check(level.getBlockState(spot).isAir() && level.getBlockState(spot.below()).is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK),
+                            "in the air, on natural ground");
+                }
+                // Not next to a build (a chest here), not on a floor (planks), not in a block.
+                var base = h.absolutePos(new net.minecraft.core.BlockPos(10, 0, 10));
+                level.setBlock(base, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+                check(!com.foglurker.brain.SignsOmens.presentFits(level, p, null, base.east(3)), "never next to a chest");
+                level.removeBlock(base, false);
+                check(com.foglurker.brain.SignsOmens.presentFits(level, p, null, base.east(3)), "fine once the chest is gone");
+                level.setBlock(base.east(3).below(), net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState(), 3);
+                check(!com.foglurker.brain.SignsOmens.presentFits(level, p, null, base.east(3)), "never on planks");
+                level.setBlock(base.east(3).below(), net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState(), 3);
+                level.setBlock(base.east(3), net.minecraft.world.level.block.Blocks.TALL_GRASS.defaultBlockState(), 3);
+                check(!com.foglurker.brain.SignsOmens.presentFits(level, p, null, base.east(3)), "never replacing a block");
+                level.removeBlock(base.east(3), false);
+                // Someone's home nearby: nothing (a fake profile with a home here).
+                var other = data.profile(UUID.randomUUID());
+                other.homeKnown = true;
+                other.homeDim = com.foglurker.util.Ver.dim(level);
+                other.homeX = base.getX();
+                other.homeY = base.getY();
+                other.homeZ = base.getZ();
+                check(!com.foglurker.brain.SignsOmens.presentFits(level, p, data, base.east(3)), "never near anyone's home");
+                other.homeKnown = false;
+
+                // Left as a haunting: once per wait, at most two unopened.
+                check(com.foglurker.brain.SignsOmens.present(p, data, r), "a present for them");
+                var o = data.profile(p.getUUID()).omens;
+                check(o.presents.size() == 1, "it is remembered");
+                var pos = net.minecraft.core.BlockPos.of(o.presents.get(0).pos());
+                check(level.getBlockState(pos).is(present), "and it is there");
+                check(!com.foglurker.brain.SignsOmens.present(p, data, r), "not again within its wait");
+                o.signsAt.clear();
+                check(com.foglurker.brain.SignsOmens.present(p, data, r), "a second one");
+                o.signsAt.clear();
+                check(!com.foglurker.brain.SignsOmens.present(p, data, r), "never more than two unopened");
+
+                // Opened once: whoever clicks, however fast.
+                var box = new net.minecraft.world.phys.AABB(pos).inflate(2);
+                check(com.foglurker.brain.SignsOmens.unwrap(level, pos, p, true), "it unwraps");
+                check(level.getBlockState(pos).isAir(), "and the box is gone");
+                int items = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).size();
+                check(items >= 1, "something dropped (at least the note)");
+                check(!com.foglurker.brain.SignsOmens.unwrap(level, pos, p2, true), "the second player finds nothing");
+                check(!com.foglurker.brain.SignsOmens.unwrap(level, pos, p, true), "nor a second click");
+                check(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).size() == items, "nothing more dropped");
+                for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box)) {
+                    e.discard();
+                }
+                com.foglurker.brain.SignsOmens.prunePresents(server, o, level.getGameTime());
+                check(o.presents.size() == 1, "an opened present is forgotten, the other kept");
+                // Unopened too long: quietly gone, nothing dropped.
+                var second = net.minecraft.core.BlockPos.of(o.presents.get(0).pos());
+                com.foglurker.brain.SignsOmens.prunePresents(server, o,
+                        level.getGameTime() + com.foglurker.brain.SignsOmens.PRESENT_LIFE + 1);
+                check(o.presents.isEmpty() && level.getBlockState(second).isAir(), "an old present is taken away");
+                check(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                        new net.minecraft.world.phys.AABB(second).inflate(2)).isEmpty(), "and nothing drops from it");
+
+                // What is inside: ordinary things, never more than two stacks, sometimes nothing.
+                var table = server.getLootData().getLootTable(fid("gameplay/corrupted_present"));
+                check(table != net.minecraft.world.level.storage.loot.LootTable.EMPTY, "the present's loot table is missing");
+                int empty = 0;
+                for (int seed = 0; seed < 300; seed++) {
+                    var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                            .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.ZERO)
+                            .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+                    var got = table.getRandomItems(params, seed);
+                    check(got.size() <= 2, "at most two things: " + got);
+                    for (ItemStack st : got) {
+                        check(!(st.getItem() instanceof net.minecraft.world.item.SwordItem) && !st.is(Items.TNT) && st.getCount() <= 8,
+                                "ordinary things only: " + st);
+                    }
+                    if (got.isEmpty()) {
+                        empty++;
+                    }
+                }
+                check(empty < 150, "mostly something inside: " + empty + "/300 empty");
+                // Breaking it drops what is inside too (the block's loot table points at the same one).
+                var blockTable = server.getLootData().getLootTable(fid("blocks/corrupted_present"));
+                check(blockTable != net.minecraft.world.level.storage.loot.LootTable.EMPTY, "the block's loot table is missing");
+                // Churches sometimes hold one.
+                int inChurch = 0;
+                var church = server.getLootData().getLootTable(fid("chests/corrupted_church"));
+                for (int seed = 0; seed < 400; seed++) {
+                    var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                            .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.ZERO)
+                            .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+                    for (ItemStack st : church.getRandomItems(params, seed)) {
+                        if (st.is(com.foglurker.registry.ModBlocks.CORRUPTED_PRESENT_ITEM.get())) {
+                            inChurch++;
+                        }
+                    }
+                }
+                check(inChurch > 0 && inChurch < 120, "a present in some church chests: " + inChurch + "/400");
+
+                // Switched off, or a weight of 0: never.
+                clearSigns(data, p);
+                c.corruptedPresents.set(false);
+                check(!com.foglurker.brain.SignsOmens.present(p, data, r), "switched off: none");
+                c.corruptedPresents.set(true);
+                c.presentWeight.set(0);
+                check(!com.foglurker.brain.SignsOmens.present(p, data, r), "weight 0: none");
+            } finally {
+                c.corruptedPresents.set(true);
+                c.presentWeight.set(6);
+                com.foglurker.brain.SignsOmens.openSkyForTests = false;
+                restore.run();
+            }
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", batch = "signs2", timeoutTicks = 200)
+    public static void booksOfProphecyFitTheirPagesAndMakeOmensLikelierNotCertain(GameTestHelper h) {
+        logged(h, () -> {
+            signsOn();
+            flatten(h, 24);
+            ServerLevel level = h.getLevel();
+            MinecraftServer server = level.getServer();
+            ServerPlayer p = player(h, 0.5, 0.5);
+            kickOtherPlayers(server, p);
+            FogLurkerSavedData data = FogLurkerSavedData.get(server);
+            Runnable restore = keepProfile(data.profile(p.getUUID()));
+            var c = com.foglurker.config.FogLurkerConfig.COMMON;
+            RandomSource r = RandomSource.create(12);
+            try {
+                // Every page fits a book page: at most 19 characters a line and 14 lines.
+                List<String> pages = new ArrayList<>();
+                com.foglurker.brain.SignsOmens.FORETOLD.values().forEach(v -> pages.addAll(List.of(v)));
+                pages.add(com.foglurker.brain.SignsOmens.PROPHECY_COVER);
+                pages.addAll(List.of(com.foglurker.brain.SignsOmens.PROPHECY_LAST));
+                pages.addAll(List.of(com.foglurker.brain.SignsOmens.PRESENT_NOTES));
+                for (String page : pages) {
+                    String[] lines = page.split("\n", -1);
+                    check(lines.length <= 14, "too many lines: " + page);
+                    for (String line : lines) {
+                        check(line.length() <= 19, "a line too long for a book page: \"" + line + "\"");
+                    }
+                    check(!page.toLowerCase(java.util.Locale.ROOT).contains("certain") || page.contains("none of this"),
+                            "never promises anything for certain: " + page);
+                }
+                // The book: by ???, the cover, two or three prophecies, a last page; nothing about them.
+                for (int i = 0; i < 20; i++) {
+                    var foretold = com.foglurker.brain.SignsOmens.pickForetold(r);
+                    check(foretold.size() >= 2 && foretold.size() <= 3, "two or three prophecies: " + foretold);
+                    for (var k : foretold) {
+                        check(com.foglurker.brain.SignsOmens.canComeTrue(k), k + " foretold while it cannot happen");
+                    }
+                    ItemStack book = com.foglurker.brain.SignsOmens.prophecyBook(foretold, r);
+                    var tag = book.getTag();
+                    check(book.is(Items.WRITTEN_BOOK) && tag.getString("title").equals(com.foglurker.brain.SignsOmens.PROPHECY_TITLE)
+                            && tag.getString("author").equals("???"), "a Book of Prophecies by ???");
+                    int n = tag.getList("pages", 8).size();
+                    check(n == foretold.size() + 2 && n <= 5, "pages: " + n);
+                    check(!tag.toString().contains(p.getGameProfile().getName()), "no player's name in it");
+                }
+                // Only what can happen: the bells switched off are never foretold.
+                c.churchBells.set(false);
+                for (int i = 0; i < 100; i++) {
+                    check(!com.foglurker.brain.SignsOmens.pickForetold(r).contains(com.foglurker.brain.Hauntings.Kind.BELL),
+                            "a bell foretold while bells are off");
+                }
+                c.churchBells.set(true);
+
+                // Left where a haunted book goes, once per wait, under the books' own limit.
+                clearSigns(data, p);
+                check(com.foglurker.brain.SignsOmens.prophecy(p, data, r), "a book of prophecies is left");
+                var prof = data.profile(p.getUUID());
+                var o = prof.omens;
+                check(!o.prophecies.isEmpty() && o.prophecies.size() <= com.foglurker.learning.OmenNotes.MAX_PROPHECIES,
+                        "what it foretold is remembered: " + o.prophecies);
+                check(!com.foglurker.brain.SignsOmens.prophecy(p, data, r), "not again within its wait");
+                o.signsAt.clear();
+                check(!com.foglurker.brain.SignsOmens.prophecy(p, data, r), "nor within the haunted books' 4 minutes");
+                // Likelier while it waits, never certain, and not for ever.
+                long now = server.overworld().getGameTime();
+                var foretoldKind = com.foglurker.brain.Hauntings.Kind.valueOf(o.prophecies.keySet().iterator().next());
+                check(com.foglurker.brain.SignsOmens.boost(foretoldKind, prof, now) == com.foglurker.brain.SignsOmens.PROPHECY_BOOST,
+                        "a foretold haunting is likelier");
+                var notForetold = java.util.Arrays.stream(com.foglurker.brain.Hauntings.Kind.values())
+                        .filter(k -> !o.prophecies.containsKey(k.name())).findFirst().orElseThrow();
+                check(com.foglurker.brain.SignsOmens.boost(notForetold, prof, now) == 1, "the others are not");
+                check(com.foglurker.brain.SignsOmens.boost(foretoldKind, prof, now + com.foglurker.brain.SignsOmens.PROPHECY_LIFE + 1) == 1,
+                        "and it wears off");
+                // When it happens, the journal says it was written, and that prophecy is used up.
+                int notes = o.notes.size();
+                com.foglurker.brain.SignsOmens.cameTrue(p, data, foretoldKind);
+                check(!o.prophecies.containsKey(foretoldKind.name()) && o.notes.size() == notes + 1
+                        && o.notes.peekLast().contains("it was written"), "it came true and the journal knows");
+                com.foglurker.brain.SignsOmens.cameTrue(p, data, foretoldKind);
+                check(o.notes.size() == notes + 1, "only once");
+
+                // A restart: every wait, present and prophecy comes back as it was.
+                o.signsAt.put("PRESENT", 1234L);
+                o.presents.add(new com.foglurker.learning.OmenNotes.Present("minecraft:overworld", 42L, 77L));
+                o.prophecies.put("BELL", 9999L);
+                var copy = new com.foglurker.learning.OmenNotes();
+                copy.load(o.save());
+                check(copy.signsAt.equals(o.signsAt) && copy.presents.equals(o.presents) && copy.prophecies.equals(o.prophecies),
+                        "saved and loaded unchanged");
+                var old = new com.foglurker.learning.OmenNotes();
+                old.load(new net.minecraft.nbt.CompoundTag());
+                check(old.signsAt.isEmpty() && old.presents.isEmpty() && old.prophecies.isEmpty(), "an older save loads empty");
+                // Off: never.
+                clearSigns(data, p);
+                c.prophecies.set(false);
+                check(!com.foglurker.brain.SignsOmens.prophecy(p, data, r), "switched off: no book");
+            } finally {
+                c.prophecies.set(true);
+                c.churchBells.set(true);
+                restore.run();
+            }
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", batch = "signs3", timeoutTicks = 300)
+    public static void theChristmasTreeStandsFarOffInSightAndOnlyInTheDark(GameTestHelper h) {
+        logged(h, () -> {
+            signsOn();
+            flatten(h, 58);
+            ServerLevel level = h.getLevel();
+            MinecraftServer server = level.getServer();
+            ServerPlayer p = player(h, 0.5, 0.5);
+            kickOtherPlayers(server, p);
+            FogLurkerSavedData data = FogLurkerSavedData.get(server);
+            Runnable restore = keepProfile(data.profile(p.getUUID()));
+            RandomSource r = RandomSource.create(13);
+            com.foglurker.brain.SignsOmens.openSkyForTests = true;
+            com.foglurker.brain.WinterOmens.everyoneHasModForTests = true;
+            try {
+                clearSigns(data, p);
+                Vec3 look = p.getViewVector(1F).multiply(1, 0, 1).normalize();
+                for (int i = 0; i < 25; i++) {
+                    var spot = com.foglurker.brain.SignsOmens.treeSpot(p, r);
+                    check(spot != null, "a clearing far off");
+                    Vec3 at = Vec3.atBottomCenterOf(spot);
+                    double d = flatDistance(at, p.position());
+                    check(d >= 29 && d <= 47, "far off: " + d);
+                    Vec3 to = new Vec3(at.x - p.getX(), 0, at.z - p.getZ()).normalize();
+                    double angle = Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, to.dot(look)))));
+                    check(angle >= 8 && angle <= 47, "to one side of where they look: " + angle);
+                    check(level.noCollision(new net.minecraft.world.phys.AABB(spot).inflate(2, 0, 2).expandTowards(0, 7, 0)),
+                            "room for the tree");
+                }
+                check(!com.foglurker.brain.SignsOmens.tree(p, data, r, false), "never in daylight without snow");
+                check(com.foglurker.brain.SignsOmens.tree(p, data, r, true), "in the dark it stands there");
+                check(!com.foglurker.brain.SignsOmens.tree(p, data, r, true), "not again within its wait");
+                // Nothing in the world changed: it is drawn on their game only.
+                check(level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class,
+                        new net.minecraft.world.phys.AABB(p.blockPosition()).inflate(60), e -> !(e instanceof ServerPlayer)).isEmpty(),
+                        "no entity was made for it");
+                // Walled in: nowhere it could be seen.
+                var cp = p.blockPosition();
+                for (int x = -3; x <= 3; x++) {
+                    for (int z = -3; z <= 3; z++) {
+                        if (Math.max(Math.abs(x), Math.abs(z)) == 3) {
+                            for (int yy = 0; yy < 4; yy++) {
+                                level.setBlock(cp.offset(x, yy, z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+                            }
+                        }
+                    }
+                }
+                check(com.foglurker.brain.SignsOmens.treeSpot(p, r) == null, "walled in: no place in sight");
+                clearSigns(data, p);
+                com.foglurker.config.FogLurkerConfig.COMMON.christmasTree.set(false);
+                check(!com.foglurker.brain.SignsOmens.tree(p, data, r, true), "switched off: nothing");
+            } finally {
+                com.foglurker.config.FogLurkerConfig.COMMON.christmasTree.set(true);
+                com.foglurker.brain.SignsOmens.openSkyForTests = false;
+                com.foglurker.brain.WinterOmens.everyoneHasModForTests = false;
+                restore.run();
+            }
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", batch = "signs4", timeoutTicks = 200)
+    public static void falseDeathMessagesAreMarkedPrivateAndChangeNothingReal(GameTestHelper h) {
+        logged(h, () -> {
+            signsOn();
+            flatten(h, 24);
+            ServerLevel level = h.getLevel();
+            MinecraftServer server = level.getServer();
+            ServerPlayer p = player(h, 0.5, 0.5);
+            ServerPlayer other = player(h, 3.5, 0.5);
+            kickOtherPlayers(server, p, other);
+            FogLurkerSavedData data = FogLurkerSavedData.get(server);
+            Runnable restore = keepProfile(data.profile(p.getUUID()));
+            RandomSource r = RandomSource.create(14);
+            var scoreboard = server.getScoreboard();
+            var deaths = scoreboard.addObjective("fl_test_deaths", net.minecraft.world.scores.criteria.ObjectiveCriteria.DEATH_COUNT,
+                    net.minecraft.network.chat.Component.literal("deaths"), net.minecraft.world.scores.criteria.ObjectiveCriteria.RenderType.INTEGER);
+            try {
+                // The message itself: marked, grey and italic, nobody real in it, and it says so on hover.
+                for (int i = 0; i < 40; i++) {
+                    var msg = com.foglurker.brain.SignsOmens.falseDeathMessage(r);
+                    String text = msg.getString();
+                    check(text.startsWith(com.foglurker.brain.SignsOmens.FALSE_DEATH_MARK), "it starts with its mark: " + text);
+                    check(msg.getStyle().getColor() != null
+                            && msg.getStyle().getColor().equals(net.minecraft.network.chat.TextColor.fromLegacyFormat(net.minecraft.ChatFormatting.DARK_PURPLE)),
+                            "the mark is purple");
+                    var line = msg.getSiblings().get(0);
+                    check(line.getStyle().isItalic() && line.getStyle().getColor() != null
+                            && line.getStyle().getColor().equals(net.minecraft.network.chat.TextColor.fromLegacyFormat(net.minecraft.ChatFormatting.GRAY)),
+                            "grey italics, unlike a real death message");
+                    var hover = line.getStyle().getHoverEvent();
+                    check(hover != null && hover.getValue(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT).getString()
+                            .equals(com.foglurker.brain.SignsOmens.FALSE_DEATH_HOVER), "it says it is an omen on hover");
+                    for (ServerPlayer real : server.getPlayerList().getPlayers()) {
+                        check(!text.contains(real.getGameProfile().getName()), "a real player named: " + text);
+                    }
+                    boolean alias = false;
+                    for (String a : com.foglurker.brain.SignsOmens.ALIASES) {
+                        alias |= text.contains(a);
+                    }
+                    check(alias, "about one of the faces it wears: " + text);
+                }
+                // Sent to them alone; nothing real changes.
+                clearSigns(data, p);
+                SYSTEM_CHAT.clear();
+                int statBefore = p.getStats().getValue(net.minecraft.stats.Stats.CUSTOM.get(net.minecraft.stats.Stats.DEATHS));
+                check(com.foglurker.brain.SignsOmens.falseDeath(p, data, r), "a false death message");
+                var mine = SYSTEM_CHAT.getOrDefault(p.getGameProfile().getName(), List.of());
+                check(mine.size() == 1 && mine.get(0).getString().startsWith(com.foglurker.brain.SignsOmens.FALSE_DEATH_MARK),
+                        "they got it: " + mine);
+                check(SYSTEM_CHAT.getOrDefault(other.getGameProfile().getName(), List.of()).isEmpty(), "nobody else did");
+                check(p.isAlive() && p.getHealth() > 0, "they are fine");
+                check(p.getStats().getValue(net.minecraft.stats.Stats.CUSTOM.get(net.minecraft.stats.Stats.DEATHS)) == statBefore,
+                        "no death counted in their stats");
+                check(scoreboard.getOrCreatePlayerScore(p.getScoreboardName(), deaths).getScore() == 0
+                        && scoreboard.getOrCreatePlayerScore(other.getScoreboardName(), deaths).getScore() == 0,
+                        "no death on the scoreboard");
+                check(!com.foglurker.brain.SignsOmens.falseDeath(p, data, r), "not again within its wait");
+                clearSigns(data, p);
+                com.foglurker.config.FogLurkerConfig.COMMON.falseDeathMessages.set(false);
+                check(!com.foglurker.brain.SignsOmens.falseDeath(p, data, r), "switched off: none");
+            } finally {
+                com.foglurker.config.FogLurkerConfig.COMMON.falseDeathMessages.set(true);
+                scoreboard.removeObjective(deaths);
+                restore.run();
+            }
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", batch = "signs5", timeoutTicks = 200)
+    public static void disturbedBelongingsAreMovedButNeverLostCopiedOrChanged(GameTestHelper h) {
+        logged(h, () -> {
+            signsOn();
+            flatten(h, 30);
+            ServerLevel level = h.getLevel();
+            MinecraftServer server = level.getServer();
+            ServerPlayer p = player(h, 20.5, 0.5);
+            kickOtherPlayers(server, p);
+            FogLurkerSavedData data = FogLurkerSavedData.get(server);
+            var prof = data.profile(p.getUUID());
+            Runnable restore = keepProfile(prof);
+            var c = com.foglurker.config.FogLurkerConfig.COMMON;
+            RandomSource r = RandomSource.create(15);
+            try {
+                var chestPos = h.absolutePos(new net.minecraft.core.BlockPos(0, 0, 0));
+                level.setBlock(chestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+                var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(chestPos);
+                // Full stacks, a named enchanted sword, a written book, a filled shulker box, a potion, single items.
+                chest.setItem(0, new ItemStack(Items.COBBLESTONE, 64));
+                chest.setItem(1, new ItemStack(Items.COBBLESTONE, 64));
+                ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+                sword.enchant(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS, 5);
+                sword.setHoverName(net.minecraft.network.chat.Component.literal("Old Friend"));
+                sword.setDamageValue(17);
+                chest.setItem(4, sword);
+                chest.setItem(9, com.foglurker.util.Ver.writtenBook("Mine", "me", List.of("do not touch")));
+                ItemStack shulker = new ItemStack(Items.SHULKER_BOX);
+                var inside = new net.minecraft.nbt.CompoundTag();
+                var list = new net.minecraft.nbt.ListTag();
+                var slot = new ItemStack(Items.DIAMOND, 7).save(new net.minecraft.nbt.CompoundTag());
+                slot.putByte("Slot", (byte) 0);
+                list.add(slot);
+                inside.put("Items", list);
+                shulker.addTagElement("BlockEntityTag", inside);
+                chest.setItem(13, shulker);
+                chest.setItem(20, net.minecraft.world.item.alchemy.PotionUtils.setPotion(new ItemStack(Items.POTION),
+                        net.minecraft.world.item.alchemy.Potions.STRONG_HEALING));
+                chest.setItem(26, new ItemStack(Items.DIRT, 1));
+                List<ItemStack> before = contents(chest);
+                // Every way of moving them: exactly the same stacks afterwards, nothing more, nothing less.
+                for (var how : com.foglurker.brain.SignsOmens.Arrangement.values()) {
+                    List<ItemStack> was = contents(chest);
+                    boolean moved = com.foglurker.brain.SignsOmens.rearrange(chest, how, r);
+                    checkConserved(before, chest, s -> false, how.name());
+                    if (moved) {
+                        boolean differs = false;
+                        for (int i = 0; i < was.size(); i++) {
+                            differs |= !ItemStack.matches(was.get(i), chest.getItem(i));
+                        }
+                        check(differs, how + " said it moved things but nothing moved");
+                    }
+                }
+                // A chest with one stack has nothing to move.
+                var lonely = new net.minecraft.world.SimpleContainer(27);
+                lonely.setItem(3, new ItemStack(Items.STICK, 5));
+                check(!com.foglurker.brain.SignsOmens.rearrange(lonely, com.foglurker.brain.SignsOmens.Arrangement.REVERSE, r),
+                        "one stack: nothing to move");
+
+                // As a haunting: only their own chest at home, with nobody near.
+                prof.homeKnown = true;
+                prof.homeDim = com.foglurker.util.Ver.dim(level);
+                prof.homeX = chestPos.getX();
+                prof.homeY = chestPos.getY();
+                prof.homeZ = chestPos.getZ();
+                prof.openedContainers.clear();
+                clearSigns(data, p);
+                check(com.foglurker.brain.SignsOmens.disturbable(p, data, true).isEmpty(), "a chest they never opened: never");
+                prof.openedContainer(chestPos);
+                check(com.foglurker.brain.SignsOmens.disturbable(p, data, true).equals(List.of(chestPos)), "their own chest, nobody near");
+                // Not while open.
+                chest.startOpen(p);
+                check(com.foglurker.brain.SignsOmens.disturbable(p, data, true).isEmpty(), "never while it is open");
+                chest.stopOpen(p);
+                // Not with a hopper at it.
+                level.setBlock(chestPos.above(), net.minecraft.world.level.block.Blocks.HOPPER.defaultBlockState(), 3);
+                check(com.foglurker.brain.SignsOmens.disturbable(p, data, true).isEmpty(), "never with a hopper on it");
+                level.removeBlock(chestPos.above(), false);
+                // Not someone else's (opened by another player too).
+                var stranger = data.profile(UUID.randomUUID());
+                stranger.openedContainer(chestPos);
+                check(com.foglurker.brain.SignsOmens.disturbable(p, data, true).isEmpty(), "never a chest someone else opens");
+                stranger.openedContainers.clear();
+                // Not with anyone close by.
+                p.teleportTo(chestPos.getX() + 3.5, chestPos.getY(), chestPos.getZ() + 0.5);
+                check(com.foglurker.brain.SignsOmens.disturbable(p, data, true).isEmpty(), "never while anyone is near");
+                p.teleportTo(chestPos.getX() + 20.5, chestPos.getY(), chestPos.getZ() + 0.5);
+                // Never an ender chest, a shulker box or a barrel's lookalike.
+                var ender = chestPos.east(2);
+                level.setBlock(ender, net.minecraft.world.level.block.Blocks.ENDER_CHEST.defaultBlockState(), 3);
+                prof.openedContainer(ender);
+                var box = chestPos.west(2);
+                level.setBlock(box, net.minecraft.world.level.block.Blocks.SHULKER_BOX.defaultBlockState(), 3);
+                prof.openedContainer(box);
+                check(com.foglurker.brain.SignsOmens.disturbable(p, data, true).equals(List.of(chestPos)), "only the plain chest");
+
+                List<ItemStack> beforeHaunt = contents(chest);
+                check(com.foglurker.brain.SignsOmens.disturb(p, data, r), "their things are disturbed");
+                checkConserved(beforeHaunt, chest, s -> s.is(Items.WRITTEN_BOOK) && s.getTag() != null
+                        && s.getTag().getString("title").equals("A Note"), "the haunting");
+                check(!com.foglurker.brain.SignsOmens.disturb(p, data, r), "not again within its wait");
+                // The note, if one was left, is the only thing added: take it out again for the next checks.
+                for (int i = 0; i < chest.getContainerSize(); i++) {
+                    if (chest.getItem(i).is(Items.WRITTEN_BOOK) && chest.getItem(i).getTag().getString("title").equals("A Note")) {
+                        chest.setItem(i, ItemStack.EMPTY);
+                    }
+                }
+
+                // Visual only: the lid lifts while they are near; nothing inside moves.
+                c.disturbedBelongings.set("visual");
+                clearSigns(data, p);
+                p.teleportTo(chestPos.getX() + 6.5, chestPos.getY(), chestPos.getZ() + 0.5);
+                List<ItemStack> beforeLid = contents(chest);
+                check(com.foglurker.brain.SignsOmens.disturb(p, data, r), "the lid lifts");
+                for (int i = 0; i < chest.getContainerSize(); i++) {
+                    check(ItemStack.matches(beforeLid.get(i), chest.getItem(i)), "visual only, yet slot " + i + " changed");
+                }
+                // Off: nothing.
+                c.disturbedBelongings.set("off");
+                clearSigns(data, p);
+                check(!com.foglurker.brain.SignsOmens.disturb(p, data, r), "switched off: nothing");
+            } finally {
+                c.disturbedBelongings.set("rearrange");
+                restore.run();
+            }
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", batch = "signs6", timeoutTicks = 100)
+    public static void signsAreRegisteredAsHauntingsAndRespectTheirSwitches(GameTestHelper h) {
+        logged(h, () -> {
+            signsOn();
+            flatten(h, 24);
+            ServerLevel level = h.getLevel();
+            MinecraftServer server = level.getServer();
+            ServerPlayer p = player(h, 0.5, 0.5);
+            kickOtherPlayers(server, p);
+            FogLurkerSavedData data = FogLurkerSavedData.get(server);
+            Runnable restore = keepProfile(data.profile(p.getUUID()));
+            var c = com.foglurker.config.FogLurkerConfig.COMMON;
+            RandomSource r = RandomSource.create(16);
+            try {
+                check(net.minecraftforge.registries.ForgeRegistries.BLOCKS.containsKey(fid("corrupted_present")), "the present block is registered");
+                check(net.minecraftforge.registries.ForgeRegistries.ITEMS.containsKey(fid("corrupted_present")), "and its item");
+                // (Each one's own switch is checked in its own test.)
+                // A present's weight is its setting.
+                c.corruptedPresents.set(true);
+                c.presentWeight.set(0);
+                check(com.foglurker.brain.Hauntings.varied(com.foglurker.brain.Hauntings.Kind.PRESENT, p, data.profile(p.getUUID())) <= 1,
+                        "weight 0: (almost) never picked");
+                c.presentWeight.set(30);
+                check(com.foglurker.brain.Hauntings.varied(com.foglurker.brain.Hauntings.Kind.PRESENT, p, new com.foglurker.learning.PlayerBehaviorProfile()) == 120,
+                        "weight 30 is 30 (times 4)");
+            } finally {
+                c.presentWeight.set(6);
+                restore.run();
+            }
+            h.succeed();
+        });
+    }
+
+    // =================================================================== naughty or nice, and the hands
+
+    @GameTest(template = "empty", batch = "santa1", timeoutTicks = 200)
+    public static void santaGivesPresentsForGoodDeedsAtTheOwnersOdds(GameTestHelper h) {
+        logged(h, () -> {
+            signsOn();
+            flatten(h, 24);
+            ServerLevel level = h.getLevel();
+            MinecraftServer server = level.getServer();
+            ServerPlayer p = player(h, 0.5, 0.5);
+            kickOtherPlayers(server, p);
+            FogLurkerSavedData data = FogLurkerSavedData.get(server);
+            Runnable restore = keepProfile(data.profile(p.getUUID()));
+            RandomSource r = RandomSource.create(24);
+            var list = data.profile(p.getUUID()).omens.nice;
+            try {
+                // The odds, as the owner set them: 25 / 25 / 10 / 30 / 5 / 5, and the amounts.
+                java.util.Map<net.minecraft.world.item.Item, Integer> seen = new java.util.HashMap<>();
+                int n = 40_000;
+                for (int i = 0; i < n; i++) {
+                    ItemStack gift = com.foglurker.brain.NaughtyOrNice.roll(r, i % 2 == 0);
+                    seen.merge(gift.getItem(), 1, Integer::sum);
+                    var it = gift.getItem();
+                    int c = gift.getCount();
+                    if (it == com.foglurker.registry.ModItems.FOGGY_STICK.get()) {
+                        check(c >= 1 && c <= 3, "foggy stick: at most 3, got " + c);
+                    } else if (it == Items.DIAMOND) {
+                        check(c >= 1 && c <= 2, "diamonds: 1 or 2, got " + c);
+                    } else if (it == com.foglurker.registry.ModItems.FOG_OF_THE_DAY.get() || it == com.foglurker.registry.ModItems.FOG_OF_THE_NIGHT.get()) {
+                        check(c >= 1 && c <= 2, "fog: at most 2, got " + c);
+                        check((it == com.foglurker.registry.ModItems.FOG_OF_THE_NIGHT.get()) == (i % 2 == 0), "night gives Fog of the Night");
+                    } else if (it == Items.IRON_INGOT) {
+                        check(c >= 1 && c <= 3, "iron: at most 3, got " + c);
+                    } else {
+                        check(c == 1 && (it == com.foglurker.registry.ModItems.INGOT_OF_THE_FOG.get()
+                                || it == com.foglurker.registry.ModItems.ASCENSION_FROM_THE_FOG_SMITHING_TEMPLATE.get()), "unexpected present: " + gift);
+                    }
+                }
+                double fog = seen.getOrDefault(com.foglurker.registry.ModItems.FOG_OF_THE_DAY.get(), 0)
+                        + seen.getOrDefault(com.foglurker.registry.ModItems.FOG_OF_THE_NIGHT.get(), 0);
+                double[][] want = {
+                        {seen.getOrDefault(com.foglurker.registry.ModItems.FOGGY_STICK.get(), 0), 25},
+                        {seen.getOrDefault(Items.DIAMOND, 0), 25}, {fog, 10}, {seen.getOrDefault(Items.IRON_INGOT, 0), 30},
+                        {seen.getOrDefault(com.foglurker.registry.ModItems.INGOT_OF_THE_FOG.get(), 0), 5},
+                        {seen.getOrDefault(com.foglurker.registry.ModItems.ASCENSION_FROM_THE_FOG_SMITHING_TEMPLATE.get(), 0), 5}};
+                for (double[] w : want) {
+                    check(Math.abs(w[0] * 100.0 / n - w[1]) < 1.2, "odds off: " + (w[0] * 100.0 / n) + "% for " + w[1] + "%");
+                }
+                // Good deeds since the last look: a present, straight into the inventory.
+                com.foglurker.brain.NaughtyOrNice.takeSnapshot(p, list);
+                p.awardStat(net.minecraft.stats.Stats.TRADED_WITH_VILLAGER, 3);
+                p.awardStat(net.minecraft.stats.Stats.ENTITY_KILLED.get(net.minecraft.world.entity.EntityType.PILLAGER), 2);
+                check(com.foglurker.brain.NaughtyOrNice.score(p, list) == 5, "3 trades and 2 pillagers: 5 points");
+                int[] levels = {1, 2, 0, 1};
+                list.spawnLevel = levels[0];
+                list.speedLevel = levels[1];
+                list.damageLevel = levels[2];
+                list.crucifixLevel = levels[3];
+                SYSTEM_CHAT.clear();
+                int before = p.getInventory().items.stream().mapToInt(ItemStack::getCount).sum();
+                check(com.foglurker.brain.NaughtyOrNice.check(p, list, r) == 1, "nice");
+                int after = p.getInventory().items.stream().mapToInt(ItemStack::getCount).sum();
+                check(after > before, "the present is in their inventory");
+                var said = SYSTEM_CHAT.getOrDefault(p.getGameProfile().getName(), List.of());
+                check(said.size() == 1 && said.get(0).getString().contains("Happy holidays"), "and they are told: " + said);
+                check(list.spawnLevel == 1 && list.speedLevel == 2 && list.damageLevel == 0 && list.crucifixLevel == 1,
+                        "being good changes none of the steps");
+                check(list.playedTicks == 0 && list.checks == 1, "the next period starts");
+                // Inventory full: at their feet, and they are told so.
+                for (int i = 0; i < p.getInventory().items.size(); i++) {
+                    p.getInventory().items.set(i, new ItemStack(Items.BEDROCK, 64));
+                }
+                p.getInventory().offhand.set(0, new ItemStack(Items.BEDROCK, 64));
+                SYSTEM_CHAT.clear();
+                var box = new net.minecraft.world.phys.AABB(p.blockPosition()).inflate(3);
+                int dropped = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).size();
+                com.foglurker.brain.NaughtyOrNice.givePresent(p, new ItemStack(Items.DIAMOND, 2));
+                check(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).size() == dropped + 1,
+                        "dropped at their feet");
+                said = SYSTEM_CHAT.getOrDefault(p.getGameProfile().getName(), List.of());
+                check(said.size() == 1 && said.get(0).getString().contains("inventory was full")
+                        && said.get(0).getString().contains("2 × Diamond"), "told it was full: " + said);
+                p.getInventory().clearContent();
+                for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box)) {
+                    e.discard();
+                }
+                // Neither good nor bad: nothing at all.
+                SYSTEM_CHAT.clear();
+                check(com.foglurker.brain.NaughtyOrNice.check(p, list, r) == 0, "neither");
+                check(SYSTEM_CHAT.getOrDefault(p.getGameProfile().getName(), List.of()).isEmpty() && p.getInventory().isEmpty(),
+                        "nothing given, nothing said");
+                // Saved with them, and clamped on loading.
+                var copy = new com.foglurker.learning.NiceList();
+                copy.load(list.save());
+                check(copy.spawnLevel == 1 && copy.speedLevel == 2 && copy.crucifixLevel == 1 && copy.snapshot.equals(list.snapshot),
+                        "saved and loaded unchanged");
+                var bad = list.save();
+                bad.putInt("spawn", 99);
+                bad.putInt("crucifix", -5);
+                copy.load(bad);
+                check(copy.spawnLevel == 3 && copy.crucifixLevel == 0, "a hand-edited save is clamped");
+                // The period: 40 minutes of play.
+                check(com.foglurker.brain.NaughtyOrNice.PERIOD_TICKS == 48000, "every 40 minutes (two in-game days)");
+            } finally {
+                p.getInventory().clearContent();
+                restore.run();
+            }
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", batch = "santa2", timeoutTicks = 200)
+    public static void santaMakesItWorseAStepAtATimeForBadDeeds(GameTestHelper h) {
+        logged(h, () -> {
+            signsOn();
+            flatten(h, 24);
+            ServerLevel level = h.getLevel();
+            MinecraftServer server = level.getServer();
+            ServerPlayer p = player(h, 0.5, 0.5);
+            kickOtherPlayers(server, p);
+            FogLurkerSavedData data = FogLurkerSavedData.get(server);
+            Runnable restore = keepProfile(data.profile(p.getUUID()));
+            RandomSource r = RandomSource.create(31);
+            var list = data.profile(p.getUUID()).omens.nice;
+            var c = com.foglurker.config.FogLurkerConfig.COMMON;
+            try {
+                list.spawnLevel = list.speedLevel = list.damageLevel = list.crucifixLevel = 0;
+                com.foglurker.brain.NaughtyOrNice.takeSnapshot(p, list);
+                p.awardStat(net.minecraft.stats.Stats.ENTITY_KILLED.get(net.minecraft.world.entity.EntityType.VILLAGER), 1);
+                p.awardStat(net.minecraft.stats.Stats.TRADED_WITH_VILLAGER, 3);
+                check(com.foglurker.brain.NaughtyOrNice.score(p, list) == -7, "a villager killed outweighs 3 trades");
+                SYSTEM_CHAT.clear();
+                int before = p.getInventory().items.stream().mapToInt(ItemStack::getCount).sum();
+                check(com.foglurker.brain.NaughtyOrNice.check(p, list, r) == -1, "naughty");
+                check(p.getInventory().items.stream().mapToInt(ItemStack::getCount).sum() == before, "no present");
+                int steps = list.spawnLevel + list.speedLevel + list.damageLevel + list.crucifixLevel;
+                check(steps == 1, "exactly one thing a step worse");
+                var said = SYSTEM_CHAT.getOrDefault(p.getGameProfile().getName(), List.of());
+                check(said.size() == 1 && said.get(0).getString().startsWith("Santa didn't like that you've been bad. No present for you.")
+                        && (said.get(0).getString().contains("1x → 1.25x") || said.get(0).getString().contains("1x → 0.75x")),
+                        "told what got worse, and by how much: " + said);
+                // Step by step to the worst: 1x, 1.25x, 1.5x, 2x (the crucifix 1x, 0.75x, 0.5x), then no further.
+                for (int i = 0; i < 20; i++) {
+                    com.foglurker.brain.NaughtyOrNice.punish(p, list, r);
+                }
+                check(list.spawnLevel == 3 && list.speedLevel == 3 && list.damageLevel == 3 && list.crucifixLevel == 2, "all at the worst");
+                check(com.foglurker.brain.NaughtyOrNice.punish(p, list, r) == null, "it can't get worse");
+                for (var w : List.of(com.foglurker.brain.NaughtyOrNice.Worse.SPAWNS, com.foglurker.brain.NaughtyOrNice.Worse.SPEED,
+                        com.foglurker.brain.NaughtyOrNice.Worse.DAMAGE)) {
+                    check(com.foglurker.brain.NaughtyOrNice.factor(p, w) == 2.0, w + " at 2x");
+                }
+                check(com.foglurker.brain.NaughtyOrNice.factor(p, com.foglurker.brain.NaughtyOrNice.Worse.CRUCIFIX) == 0.5, "crucifix at 0.5x");
+                check(com.foglurker.brain.NaughtyOrNice.x(1.25).equals("1.25x") && com.foglurker.brain.NaughtyOrNice.x(2.0).equals("2x")
+                        && com.foglurker.brain.NaughtyOrNice.x(0.5).equals("0.5x"), "written as 1.25x, 2x, 0.5x");
+                // What it changes: its speed while it hunts them (and only them).
+                FogLurkerEntity l = hunter(h, p, 8.5, 0.5);
+                var speed = l.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+                double plain = speed.getBaseValue();
+                l.brain().naughtySpeed(p);
+                check(Math.abs(speed.getValue() - plain * 2) < 1e-6, "twice as fast hunting them: " + speed.getValue());
+                l.brain().naughtySpeed(p);
+                check(Math.abs(speed.getValue() - plain * 2) < 1e-6, "the modifier never stacks");
+                l.brain().naughtySpeed(null);
+                check(Math.abs(speed.getValue() - plain) < 1e-6, "normal speed for anyone else");
+                l.discard();
+                // How often it comes: a roll's chance goes up with them (never above 1).
+                double base = c.spawnChance.get();
+                double chance = LurkerDirector.spawnChance(server);
+                check(chance <= 1.0 && chance >= base, "the chance only goes up: " + chance);
+                if (LurkerDirector.freeCandidates(server).contains(p)) {
+                    check(Math.abs(chance - Math.min(1.0, base * 2)) < 1e-9 || LurkerDirector.inHotspotAtNight(p), "2x for them: " + chance);
+                }
+                // Switched off: nothing worse at all.
+                c.naughtyOrNice.set(false);
+                check(com.foglurker.brain.NaughtyOrNice.factor(p, com.foglurker.brain.NaughtyOrNice.Worse.DAMAGE) == 1.0
+                        && com.foglurker.brain.NaughtyOrNice.factor(p, com.foglurker.brain.NaughtyOrNice.Worse.CRUCIFIX) == 1.0,
+                        "off: everything as normal");
+                int played = list.playedTicks;
+                com.foglurker.brain.NaughtyOrNice.tickSecond(server, data);
+                check(list.playedTicks == played, "off: Santa is not counting");
+            } finally {
+                c.naughtyOrNice.set(true);
+                list.spawnLevel = list.speedLevel = list.damageLevel = list.crucifixLevel = 0;
+                restore.run();
+            }
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", batch = "hands", timeoutTicks = 300)
+    public static void theHandsAreJointedAndTheirFingersReallyClose(GameTestHelper h) {
+        logged(h, () -> {
+            var bones = com.foglurker.brain.DivineHand.BONES;
+            check(bones.size() == 28, "28 parts a hand: " + bones.size());
+            java.util.Set<String> names = new java.util.HashSet<>();
+            for (var b : bones) {
+                check(names.add(b.name()), "two bones called " + b.name());
+            }
+            for (String n : List.of("sleeve", "cuff", "palm", "index_1", "index_3", "pinky_nail", "thumb_3", "thumb_nail", "middle_knuckle")) {
+                check(names.contains(n), "no bone " + n);
+            }
+            // Open, the fingertips point down; closed, they come round to the palm side (+z) and up.
+            var open = com.foglurker.brain.DivineHand.place(com.foglurker.brain.DivineHand.open(16F), 0F, 0F, 0F);
+            var fist = com.foglurker.brain.DivineHand.place(com.foglurker.brain.DivineHand.fist(), 0F, 0F, 0F);
+            for (String tip : List.of("pinky_3", "ring_3", "middle_3", "index_3")) {
+                int i = java.util.stream.IntStream.range(0, bones.size()).filter(k -> bones.get(k).name().equals(tip)).findFirst().orElseThrow();
+                var o = open.get(i);
+                var f = fist.get(i);
+                check(Float.isFinite(f.corner().x()) && Float.isFinite(f.rot().w()), "a finite pose");
+                check(f.corner().y() > o.corner().y() + 1.0F, tip + " curls up into the fist");
+                check(f.corner().z() > o.corner().z() + 0.5F, tip + " curls towards the palm");
+            }
+            // The joints hold together: each bone starts where its parent's joint chain puts it, whatever the pose.
+            for (var pose : List.of(com.foglurker.brain.DivineHand.open(16F), com.foglurker.brain.DivineHand.fist())) {
+                var placed = com.foglurker.brain.DivineHand.place(pose, 12F, 30F, -8F);
+                for (int i = 0; i < bones.size(); i++) {
+                    var s = placed.get(i).size();
+                    check(Math.abs(s.x() - bones.get(i).size().x()) < 1e-5 && Math.abs(s.y() - bones.get(i).size().y()) < 1e-5,
+                            "a bone changed size: " + bones.get(i).name());
+                    check(Math.abs(placed.get(i).rot().lengthSquared() - 1F) < 1e-4, "a turn that is not a turn: " + bones.get(i).name());
+                }
+            }
+            // The left hand is the mirror image of the right: every box's middle reflected across x.
+            var rightHand = com.foglurker.brain.DivineHand.place(com.foglurker.brain.DivineHand.fist(), 10F, 20F, 5F, false);
+            var leftHand = com.foglurker.brain.DivineHand.place(com.foglurker.brain.DivineHand.fist(), 10F, 20F, 5F, true);
+            for (int i = 0; i < bones.size(); i++) {
+                var a = rightHand.get(i);
+                var b = leftHand.get(i);
+                var ca = a.rot().transform(new org.joml.Vector3f(a.size()).mul(0.5F)).add(a.corner());
+                var cb = b.rot().transform(new org.joml.Vector3f(b.size()).mul(0.5F)).add(b.corner());
+                check(Math.abs(ca.x() + cb.x()) < 1e-3F && Math.abs(ca.y() - cb.y()) < 1e-3F && Math.abs(ca.z() - cb.z()) < 1e-3F,
+                        "the left hand is not the mirror image at " + bones.get(i).name());
+            }
+            int thumb = java.util.stream.IntStream.range(0, bones.size()).filter(k -> bones.get(k).name().equals("thumb_2")).findFirst().orElseThrow();
+            var t0 = com.foglurker.brain.DivineHand.place(com.foglurker.brain.DivineHand.open(16F), 0F, 0F, 0F, true).get(thumb);
+            check(t0.rot().transform(new org.joml.Vector3f(t0.size()).mul(0.5F)).add(t0.corner()).x() < 0F, "the left thumb is on the other side");
+            // In the scene: every part of both hands is out, and all of it is gone afterwards.
+            flatten(h, 24);
+            MinecraftServer server = h.getLevel().getServer();
+            server.setDifficulty(Difficulty.NORMAL, true);
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            h.runAfterDelay(80, () -> logged(h, () -> {
+                FogLurkerEntity l = hunter(h, p, 6.5, 1.5);
+                l.brain().interveneUnderSkyForTests(p, com.foglurker.brain.DivineIntervention.Outcome.ESCAPED);
+                l.brain().stepInterventionForTests(10);
+                check(taggedDisplays(h) == 10 + 2 * bones.size(), "10 clouds and two hands of 28: " + taggedDisplays(h));
+                l.brain().stepInterventionForTests(400);
+                check(taggedDisplays(h) == 0 && com.foglurker.brain.DivineIntervention.liveParts() == 0, "nothing left behind");
                 h.succeed();
             }));
         });

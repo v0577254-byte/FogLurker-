@@ -118,6 +118,7 @@ public final class ClientEffects {
         SleepVision.clear(); // (a sleep picture sent while in bed never shows in the next world)
         ChaseMusic.stopNow(); // (a chase never follows you into the next world)
         Footprints.clear();
+        TreeApparition.clear();
         winter = 0F;
         winterPrev = 0F;
         alwaysFog = com.foglurker.world.FogLurkerSavedData.DEFAULT_ALWAYS_FOG / 100F; // (each world sends its own)
@@ -197,6 +198,7 @@ public final class ClientEffects {
         }
         Apparitions.tick(mc);
         Footprints.tick(mc);
+        TreeApparition.tick(mc);
         UnderBed.tick(mc);
         ClientOmens.tick(mc);
         // A heartbeat that gets faster and louder the closer it gets (the fog level is how close it is).

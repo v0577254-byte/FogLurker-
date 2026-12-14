@@ -29,6 +29,7 @@ public final class FogLurkerMod {
         ModEntities.ENTITIES.register(modBus);
         ModSounds.SOUNDS.register(modBus);
         com.foglurker.registry.ModEffects.EFFECTS.register(modBus);
+        com.foglurker.registry.ModBlocks.BLOCKS.register(modBus); // (first: it also adds its block item to ITEMS)
         com.foglurker.registry.ModItems.ITEMS.register(modBus);
         com.foglurker.registry.ModItems.RECIPES.register(modBus);
         com.foglurker.world.DryLandStructure.TYPES.register(modBus);

@@ -20,6 +20,8 @@ public record OmenPacket(byte kind, int ticks, long[] positions) {
     public static final byte FOOTPRINTS = 2;
     /** A frozen figure standing still at {@code positions[0]} for at most {@code ticks}. */
     public static final byte FROZEN = 3;
+    /** A decorated tree far off at {@code positions[0]} (its foot), for at most {@code ticks}. */
+    public static final byte TREE = 4;
 
     public static OmenPacket fakeSave(int ticks) {
         return new OmenPacket(FAKE_SAVE, ticks, new long[0]);
@@ -35,6 +37,10 @@ public record OmenPacket(byte kind, int ticks, long[] positions) {
 
     public static OmenPacket frozen(int ticks, long pos) {
         return new OmenPacket(FROZEN, ticks, new long[]{pos});
+    }
+
+    public static OmenPacket tree(int ticks, long pos) {
+        return new OmenPacket(TREE, ticks, new long[]{pos});
     }
 
     public void encode(FriendlyByteBuf buf) {

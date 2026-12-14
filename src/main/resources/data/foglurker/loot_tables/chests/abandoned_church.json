@@ -139,6 +139,20 @@
           "weight": 92
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "foglurker:corrupted_present",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:empty",
+          "weight": 18
+        }
+      ]
     }
   ]
 }

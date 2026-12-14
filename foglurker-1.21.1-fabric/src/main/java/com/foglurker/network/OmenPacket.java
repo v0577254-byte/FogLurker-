@@ -19,6 +19,8 @@ public record OmenPacket(byte kind, int ticks, long[] positions) implements Cust
     /** A frozen figure standing still at {@code positions[0]} for at most {@code ticks}. */
     public static final byte FROZEN = 3;
     public static final Type<OmenPacket> TYPE = new Type<>(FogLurkerMod.id("omen"));
+    /** A decorated tree far off at {@code positions[0]} (its foot), for at most {@code ticks}. */
+    public static final byte TREE = 4;
     public static final StreamCodec<RegistryFriendlyByteBuf, OmenPacket> CODEC =
             CustomPacketPayload.codec(OmenPacket::write, OmenPacket::read);
 
@@ -36,6 +38,10 @@ public record OmenPacket(byte kind, int ticks, long[] positions) implements Cust
 
     public static OmenPacket frozen(int ticks, long pos) {
         return new OmenPacket(FROZEN, ticks, new long[]{pos});
+    }
+
+    public static OmenPacket tree(int ticks, long pos) {
+        return new OmenPacket(TREE, ticks, new long[]{pos});
     }
 
     private void write(FriendlyByteBuf buf) {

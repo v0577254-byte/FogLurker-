@@ -607,12 +607,13 @@ public final class LurkerDirector {
     /** The chance a roll brings it: half again as likely while someone it could visit is in one of its hotspots at night. */
     public static double spawnChance(MinecraftServer server) {
         double base = FogLurkerConfig.COMMON.spawnChance.get();
+        double naughty = 1.0; // (someone it could visit has been bad: Santa made it come more often)
+        boolean hotspot = false;
         for (ServerPlayer p : freeCandidates(server, false)) {
-            if (inHotspotAtNight(p)) {
-                return Math.min(1.0, base * 1.5);
-            }
+            hotspot |= inHotspotAtNight(p);
+            naughty = Math.max(naughty, NaughtyOrNice.factor(p, NaughtyOrNice.Worse.SPAWNS));
         }
-        return base;
+        return Math.min(1.0, base * (hotspot ? 1.5 : 1.0) * naughty);
     }
 
     /** At night, inside a lookout tower, an abandoned castle or a hunters' bunker. */

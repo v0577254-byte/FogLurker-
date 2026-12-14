@@ -51,6 +51,8 @@ public final class ClientOmens {
             Footprints.add(positions, ticks);
         } else if (kind == OmenPacket.FROZEN && positions.length > 0) {
             Apparitions.spawnFrozen(net.minecraft.core.BlockPos.of(positions[0]), ticks);
+        } else if (kind == OmenPacket.TREE && positions.length > 0) {
+            TreeApparition.show(net.minecraft.core.BlockPos.of(positions[0]), ticks);
         }
     }
 

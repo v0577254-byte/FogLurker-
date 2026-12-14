@@ -58,6 +58,7 @@ import java.util.UUID;
  *       your screen, a shriek beside you, someone screaming far off, sniffing at your neck, a low giggle, something
  *       slamming into the wall, glass breaking, a rising hum and then a scream</li>
  *   <li>BELL, FALSE_SALVATION, FOOTPRINTS, FROZEN: the winter omens, see {@link WinterOmens}</li>
+ *   <li>PRESENT, PROPHECY, TREE, FALSE_DEATH, DISTURB: signs and paranoia, see {@link SignsOmens}</li>
  * </ul>
  */
 public final class Hauntings {
@@ -66,7 +67,9 @@ public final class Hauntings {
         SOUND(40), APPARITION(22), TORCH(16), GHOST_FRIEND(12), BOOK(30), FOG_SURGE(14), JUMPSCARE(18), KNOCK(16), WHISPER(18),
         FAKE_SAVE(6), WINDOW_FACE(12), TAKE(8), GIVE_BACK(20), JOURNAL(25),
         // The winter omens (see WinterOmens): each also has its own wait per player, and some only fit in snow.
-        BELL(10), FALSE_SALVATION(3), FOOTPRINTS(12), FROZEN(14);
+        BELL(10), FALSE_SALVATION(3), FOOTPRINTS(12), FROZEN(14),
+        // Signs and paranoia (see SignsOmens): each also has its own wait per player. PRESENT's weight is a setting.
+        PRESENT(6), PROPHECY(8), TREE(6), FALSE_DEATH(8), DISTURB(10);
 
         final int weight;
 
@@ -246,6 +249,7 @@ public final class Hauntings {
             }
             remaining.remove(pick);
             if (run(pick, p, data, r)) {
+                SignsOmens.cameTrue(p, data, pick); // (a Book of Prophecies foretold it: the journal says so)
                 prof.noteScare(pick.name());
                 data.setDirty();
                 return pick;
@@ -259,7 +263,8 @@ public final class Hauntings {
      * half as often (never ruled out: it may be the only one that fits right now).
      */
     public static int varied(Kind k, ServerPlayer p, PlayerBehaviorProfile prof) {
-        int w = weight(k, p) * 4;
+        // (A kind a Book of Prophecies foretold comes more often for a while: likelier, never certain.)
+        int w = weight(k, p) * 4 * SignsOmens.boost(k, prof, p.server.overworld().getGameTime());
         return switch (prof.scareRecency(k.name())) {
             case 1 -> Math.max(1, w / 4);
             case 2 -> Math.max(1, w / 2);
@@ -269,6 +274,9 @@ public final class Hauntings {
 
     /** Its whispers come three times as often at night. */
     private static int weight(Kind k, ServerPlayer p) {
+        if (k == Kind.PRESENT) {
+            return Math.max(0, FogLurkerConfig.COMMON.presentWeight.get()); // (its rarity is a setting; 0 = never)
+        }
         return k == Kind.WHISPER && p.serverLevel().isNight() ? k.weight * 3 : k.weight;
     }
 
@@ -292,6 +300,11 @@ public final class Hauntings {
             case FALSE_SALVATION -> WinterOmens.falseSalvation(p);
             case FOOTPRINTS -> WinterOmens.footprints(p, data, r);
             case FROZEN -> WinterOmens.frozen(p, r);
+            case PRESENT -> SignsOmens.present(p, data, r);
+            case PROPHECY -> SignsOmens.prophecy(p, data, r);
+            case TREE -> SignsOmens.tree(p, data, r);
+            case FALSE_DEATH -> SignsOmens.falseDeath(p, data, r);
+            case DISTURB -> SignsOmens.disturb(p, data, r);
         };
     }
 
@@ -720,7 +733,7 @@ public final class Hauntings {
 
     /** A book in one of your chests, in a furnace, on a lectern, or on the floor behind you. */
     public static boolean leaveBook(ServerPlayer p, FogLurkerSavedData data, RandomSource r) {
-        return leaveBook(p, data, r, null);
+        return leaveBook(p, data, r, (BookSpot) null);
     }
 
     /** @param only a spot for the game tests; null = wherever fits */
@@ -796,6 +809,26 @@ public final class Hauntings {
                 return false;
             }
         }
+        return true;
+    }
+
+    /**
+     * Leaves this book (already written: a Book of Prophecies) where a haunted book would go, under the haunted books'
+     * own limit of one every {@link #BOOK_GAP_TICKS}. Nothing is sent anywhere to write it.
+     */
+    public static boolean leaveBook(ServerPlayer p, FogLurkerSavedData data, RandomSource r, ItemStack book) {
+        ServerLevel level = p.serverLevel();
+        PlayerBehaviorProfile prof = data.profile(p.getUUID());
+        long now = level.getGameTime();
+        if (now - prof.lastBookAt < BOOK_GAP_TICKS) {
+            return false;
+        }
+        Placement where = pickBookSpot(level, p, data, prof, r, null);
+        if (where == null || !putBook(level, p, where, book)) {
+            return false;
+        }
+        prof.lastBookAt = now;
+        data.setDirty();
         return true;
     }
 

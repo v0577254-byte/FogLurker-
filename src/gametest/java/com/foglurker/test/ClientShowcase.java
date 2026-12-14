@@ -212,6 +212,10 @@ public final class ClientShowcase {
             crucifixScene(mc, server, scene.contains("escape"));
             return;
         }
+        if (scene.startsWith("signs")) {
+            signsScene(mc, server);
+            return;
+        }
         if (scene.startsWith("winter")) {
             winterScene(mc, server);
             return;
@@ -2256,6 +2260,64 @@ public final class ClientShowcase {
             }
         }
         if (t == 330) {
+            mc.stop();
+        }
+    }
+
+    /** Signs (Christmas features 11 and 13): a Corrupted Present close up, then the decorated tree far off at dusk. */
+    private static void signsScene(Minecraft mc, MinecraftServer server) {
+        int t = ticks - 100;
+        if (t < 0) {
+            return;
+        }
+        if (t == 0) {
+            mc.options.hideGui = true;
+            mc.options.fov().set(70);
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                ServerLevel level = p.serverLevel();
+                com.foglurker.world.FogLurkerSavedData.get(server).setNaturalSpawning(false);
+                level.setDayTime(12600); // (dusk: light enough to see the present, dark enough for the tree's lights)
+                int x0 = p.getBlockX();
+                int z0 = p.getBlockZ();
+                int w = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x0, z0);
+                for (int x = x0 - 12; x <= x0 + 12; x++) {
+                    for (int z = z0 - 8; z <= z0 + 60; z++) {
+                        for (int y = w - 2; y <= w + 14; y++) {
+                            var st = y < w ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.AIR.defaultBlockState();
+                            level.setBlock(new BlockPos(x, y, z), st, 2);
+                        }
+                    }
+                }
+                level.setBlock(new BlockPos(x0, w, z0 + 4), com.foglurker.registry.ModBlocks.CORRUPTED_PRESENT.get().defaultBlockState(), 3);
+                level.setBlock(new BlockPos(x0 + 2, w, z0 + 5), com.foglurker.registry.ModBlocks.CORRUPTED_PRESENT.get().defaultBlockState(), 3);
+                p.setGameMode(GameType.SPECTATOR);
+                tx = x0;
+                tz = z0;
+                shipW = w;
+            });
+        }
+        int w = shipW;
+        if (t == 40) {
+            eye(server, tx + 2.5, w + 1.6, tz + 1.5, tx + 0.5, w + 0.3, tz + 4.5);
+        }
+        if (t == 60) {
+            shot(mc, "foglurker_signs_1_present.png");
+        }
+        if (t == 70) {
+            mc.execute(() -> com.foglurker.client.TreeApparition.show(new BlockPos(tx, w, tz + 34), 1200));
+            eye(server, tx + 0.5, w + 2.5, tz - 4, tx + 0.5, w + 4, tz + 34);
+        }
+        if (t == 100) {
+            shot(mc, "foglurker_signs_2_tree.png");
+        }
+        if (t == 110) {
+            server.execute(() -> server.overworld().setDayTime(18000)); // (night: only its lights)
+        }
+        if (t == 150) {
+            shot(mc, "foglurker_signs_3_tree_night.png");
+        }
+        if (t == 160) {
             mc.stop();
         }
     }

@@ -32,6 +32,9 @@ public final class ClientSetup implements ClientModInitializer {
         EntityModelLayerRegistry.registerModelLayer(CrawlerModel.LAYER, CrawlerModel::createBodyLayer);
         EntityModelLayerRegistry.registerModelLayer(BigLurkerModel.LAYER, BigLurkerModel::createBodyLayer);
         EntityRendererRegistry.register(ModEntities.FOG_LURKER.get(), FogLurkerRenderer::new);
+        // (The present's bow has see-through pixels.)
+        net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE.putBlock(
+                com.foglurker.registry.ModBlocks.CORRUPTED_PRESENT.get(), net.minecraft.client.renderer.RenderType.cutout());
 
         // Under everything (so "RUN!" and the chat stay readable): the fog veil and the dark edges (GuiMixin).
         // Over the darkening sleep screen, the faint picture after sleep paralysis; over everything, the dark red pulse

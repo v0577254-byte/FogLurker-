@@ -91,6 +91,7 @@ public final class Omens {
             return;
         }
         long now = server.overworld().getGameTime();
+        NaughtyOrNice.tickSecond(server, data); // (Santa's list: play time, and a look every 40 minutes)
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             if (Ver.fake(p)) {
                 continue;
@@ -130,7 +131,7 @@ public final class Omens {
     // =================================================================== the journal
 
     /** "day 12, night." */
-    private static String day(Level level) {
+    static String day(Level level) {
         long time = level.getDayTime();
         long day = Math.floorDiv(time, 24000L) + 1;
         long tod = Math.floorMod(time, 24000L);
@@ -139,7 +140,7 @@ public final class Omens {
     }
 
     /** "120, -340" (to the nearest ten: it was there, it does not need to be exact). */
-    private static String near(BlockPos pos) {
+    static String near(BlockPos pos) {
         return Math.round(pos.getX() / 10.0) * 10 + ", " + Math.round(pos.getZ() / 10.0) * 10;
     }
 

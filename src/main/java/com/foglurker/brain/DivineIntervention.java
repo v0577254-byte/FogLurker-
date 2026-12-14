@@ -70,7 +70,7 @@ public final class DivineIntervention {
     /** Without open sky: the light pulls at it for this long, then the outcome. */
     static final int FALLBACK_END = 120;
     /** How often the displays get a new pose (they glide there by themselves meanwhile). */
-    private static final int STEP = 4;
+    private static final int STEP = 2;
 
     private static final float CLOUD_Y = 30F;
     private static final float HAND_START_Y = 46F;
@@ -141,7 +141,9 @@ public final class DivineIntervention {
         held.shrink(1); // (one, even from a stack made by commands)
         victim.level().playSound(null, victim.getX(), victim.getY(), victim.getZ(), SoundEvents.TOTEM_USE,
                 SoundSource.PLAYERS, 0.6F, 0.6F);
-        brain.startIntervention(victim, chooseOutcome(FogLurkerConfig.COMMON.crucifixBanishChance.get(), lurker.getRandom()));
+        double chance = FogLurkerConfig.COMMON.crucifixBanishChance.get()
+                * NaughtyOrNice.factor(victim, NaughtyOrNice.Worse.CRUCIFIX); // (less for someone who has been bad)
+        brain.startIntervention(victim, chooseOutcome(chance, lurker.getRandom()));
         return true;
     }
 
@@ -292,8 +294,8 @@ public final class DivineIntervention {
     private void spawnScene(ServerLevel level) {
         clouds.addAll(spawnClouds(level, base));
         for (List<Display.BlockDisplay> hand : List.of(left, right)) {
-            for (int i = 0; i < HAND_PARTS.length; i++) {
-                Display.BlockDisplay d = spawn(level, Blocks.SMOOTH_QUARTZ.defaultBlockState());
+            for (DivineHand.Bone bone : DivineHand.BONES) {
+                Display.BlockDisplay d = spawn(level, bone.block());
                 if (d != null) {
                     hand.add(d);
                 }
@@ -332,19 +334,6 @@ public final class DivineIntervention {
         return d;
     }
 
-    /** One part of a hand: offset (from the wrist, fingers pointing down) and size, before {@link #HAND_SCALE}. */
-    private record Part(float x, float y, float z, float sx, float sy, float sz) {
-    }
-
-    private static final Part[] HAND_PARTS = {
-            new Part(-1.5F, 0F, -0.5F, 3.0F, 3.4F, 1.0F),     // palm
-            new Part(-1.45F, -2.3F, -0.4F, 0.6F, 2.3F, 0.8F), // fingers
-            new Part(-0.7F, -2.6F, -0.4F, 0.6F, 2.6F, 0.8F),
-            new Part(0.05F, -2.5F, -0.4F, 0.6F, 2.5F, 0.8F),
-            new Part(0.8F, -2.0F, -0.4F, 0.6F, 2.0F, 0.8F),
-            new Part(1.5F, 0.4F, -0.4F, 1.6F, 0.7F, 0.8F),    // thumb
-    };
-
     /** Height of the reaching hand's wrist above the base at this point in the scene. */
     static float handY(int t) {
         if (t < PART_AT) {
@@ -372,8 +361,103 @@ public final class DivineIntervention {
         // Clouds: a closed ring overhead that opens when the hands come through.
         poseClouds(clouds, t < PART_AT ? 0F : Math.min(1F, (t - PART_AT) / 30F));
         // The left hand only comes down through the clouds and waits there; the right one reaches down for it.
-        poseHand(left, -9F, t < DESCEND_AT ? handY(t) : HAND_SEEN_Y + 2F, 0F);
-        poseHand(right, 0F, handY(t), 0F);
+        poseHand(left, -9F, t < DESCEND_AT ? handY(t) : HAND_SEEN_Y + 2F, 0F, leftPose(t), -12F, 28F, 0F, true);
+        float[] wrist = rightWrist(t);
+        poseHand(right, 0F, handY(t), 0F, rightPose(t), wrist[0], wrist[1], wrist[2], false);
+    }
+
+    // ---- the gestures (see DivineHand; the animation kit's clips replace these when they come back)
+
+    /** A hand at rest: fingers loosely curled, each breathing a little on its own. */
+    private static DivineHand.Pose relaxed(int t, float base) {
+        float[] curl = new float[4];
+        for (int f = 0; f < 4; f++) {
+            curl[f] = base + 6F * (float) Math.sin(t * 0.12 + f * 0.9);
+        }
+        return DivineHand.gesture(curl, 6F, 15F, 10F);
+    }
+
+    /**
+     * The reaching hand: loose as it comes down, opening wide as it reaches, a breath of a curl just before, then the
+     * fingers close one after another from the little finger, the thumb last. Banished, the fist tightens now and then
+     * as it carries it off; escaping, the fingers are forced open bit by bit, then fly open as it tears free.
+     */
+    DivineHand.Pose rightPose(int t) {
+        if (t < DESCEND_AT) {
+            return relaxed(t, 18F);
+        }
+        if (t < GRAB_AT - 12) {
+            float k = (t - DESCEND_AT) / 15F;
+            DivineHand.Pose open = DivineHand.open(16F);
+            for (int f = 0; f < 4; f++) { // (the fingers flex a little as it reaches)
+                open.rot[DivineHand.FINGER_BASE[f]][0] += 4F * (float) Math.sin(t * 0.3 + f);
+            }
+            return DivineHand.mix(relaxed(t, 18F), open, k);
+        }
+        if (t < GRAB_AT) {
+            return DivineHand.mix(DivineHand.open(16F), DivineHand.gesture(new float[]{30, 30, 30, 30}, 10F, 20F, 15F),
+                    (t - (GRAB_AT - 12)) / 12F);
+        }
+        DivineHand.Pose fist = DivineHand.fist();
+        if (t < GRAB_AT + 12) {
+            DivineHand.Pose from = DivineHand.gesture(new float[]{30, 30, 30, 30}, 10F, 20F, 15F);
+            float[] curl = new float[4];
+            for (int f = 0; f < 4; f++) {
+                float k = Math.max(0F, Math.min(1F, (t - GRAB_AT - f * 1.5F) / 6F)); // little finger first
+                curl[f] = 30F + 70F * k;
+            }
+            float kt = Math.max(0F, Math.min(1F, (t - GRAB_AT - 5) / 6F));
+            DivineHand.Pose closing = DivineHand.gesture(curl, 10F * (1 - kt), 20F + 55F * kt, 15F + 40F * kt);
+            return closing;
+        }
+        if (outcome == Outcome.ESCAPED && t >= BREAK_AT) {
+            // Torn open: the fingers fly back past straight, spread wide.
+            float k = (t - BREAK_AT) / 4F;
+            return DivineHand.mix(fist, DivineHand.gesture(new float[]{-22, -18, -18, -22}, 24F, -10F, -5F), k);
+        }
+        if (outcome == Outcome.ESCAPED && t >= BREAK_AT - 30) {
+            // It fights the grip: the fingers are pushed open, a little more each time, and snap shut again.
+            float k = (t - (BREAK_AT - 30)) / 30F;
+            float[] curl = new float[4];
+            for (int f = 0; f < 4; f++) {
+                curl[f] = 100F - 35F * k * (0.5F + 0.5F * (float) Math.sin(t * 1.3 + f * 1.7));
+            }
+            return DivineHand.gesture(curl, 4F * k, 75F - 20F * k, 55F);
+        }
+        float squeeze = 4F * (float) Math.sin(t * 0.25);
+        return DivineHand.gesture(new float[]{100 + squeeze, 100 + squeeze, 100 + squeeze, 100 + squeeze}, 0F, 75F, 55F);
+    }
+
+    /** The reaching hand's own turn (pitch, yaw, roll): a slow sway, a shake while it fights, a jolt as it tears free. */
+    float[] rightWrist(int t) {
+        float pitch = t < DESCEND_AT ? 8F : t < GRAB_AT ? 8F - 14F * Math.min(1F, (t - DESCEND_AT) / 30F) : -6F;
+        float roll = 3F * (float) Math.sin(t * 0.07);
+        float yaw = 0F;
+        if (outcome == Outcome.ESCAPED && t >= BREAK_AT - 30 && t < BREAK_AT) {
+            float k = (t - (BREAK_AT - 30)) / 30F;
+            roll += 7F * k * (float) Math.sin(t * 2.1);
+            pitch += 5F * k * (float) Math.sin(t * 1.7);
+        } else if (outcome == Outcome.ESCAPED && t >= BREAK_AT) {
+            pitch -= 18F * Math.min(1F, (t - BREAK_AT) / 4F); // recoils
+        } else if (outcome == Outcome.BANISHED && t >= GRAB_AT) {
+            yaw = 6F * (float) Math.sin(t * 0.05); // carried off, turning slowly
+        }
+        return new float[]{pitch, yaw, roll};
+    }
+
+    /** The waiting hand: open, breathing; it tenses as the other closes, flinches as it breaks free, opens wide at the end. */
+    DivineHand.Pose leftPose(int t) {
+        if (t < GRAB_AT) {
+            return relaxed(t, 12F);
+        }
+        if (outcome == Outcome.ESCAPED && t >= BREAK_AT) {
+            float k = Math.min(1F, (t - BREAK_AT) / 6F);
+            return DivineHand.mix(relaxed(t, 25F), DivineHand.gesture(new float[]{55, 55, 50, 45}, 2F, 40F, 30F), k);
+        }
+        if (outcome == Outcome.BANISHED && t >= END_AT - LIMP_TICKS) {
+            return DivineHand.mix(relaxed(t, 25F), DivineHand.open(18F), (t - (END_AT - LIMP_TICKS)) / 15F);
+        }
+        return DivineHand.mix(relaxed(t, 12F), relaxed(t, 25F), (t - GRAB_AT) / 10F);
     }
 
     /** The ring of clouds overhead, from closed ({@code open} 0) to wide open (1). Shared with {@link FalseSalvation}. */
@@ -411,22 +495,29 @@ public final class DivineIntervention {
         displays.clear();
     }
 
-    private void poseHand(List<Display.BlockDisplay> hand, float wx, float wy, float wz) {
-        for (int i = 0; i < hand.size() && i < HAND_PARTS.length; i++) {
-            Part p = HAND_PARTS[i];
-            setPose(hand.get(i), wx + p.x * HAND_SCALE, wy + p.y * HAND_SCALE, wz + p.z * HAND_SCALE,
-                    p.sx * HAND_SCALE, p.sy * HAND_SCALE, p.sz * HAND_SCALE);
+    /** Puts every bone of a hand where this pose and turn put it, with its wrist at (wx, wy, wz) from the base. */
+    private void poseHand(List<Display.BlockDisplay> hand, float wx, float wy, float wz, DivineHand.Pose pose,
+                          float pitch, float yaw, float roll, boolean leftHand) {
+        List<DivineHand.Placed> placed = DivineHand.place(pose, pitch, yaw, roll, leftHand);
+        for (int i = 0; i < hand.size() && i < placed.size(); i++) {
+            DivineHand.Placed p = placed.get(i);
+            setPose(hand.get(i), wx + p.corner().x() * HAND_SCALE, wy + p.corner().y() * HAND_SCALE, wz + p.corner().z() * HAND_SCALE,
+                    p.rot(), p.size().x() * HAND_SCALE, p.size().y() * HAND_SCALE, p.size().z() * HAND_SCALE);
         }
     }
 
     private static void setPose(Display.BlockDisplay d, float x, float y, float z, float sx, float sy, float sz) {
+        setPose(d, x, y, z, new org.joml.Quaternionf(), sx, sy, sz);
+    }
+
+    private static void setPose(Display.BlockDisplay d, float x, float y, float z, org.joml.Quaternionf rot, float sx, float sy, float sz) {
         if (d.isRemoved()) {
             return;
         }
         CompoundTag tag = d.saveWithoutId(new CompoundTag());
         CompoundTag tf = new CompoundTag();
         tf.put("translation", floats(x, y, z));
-        tf.put("left_rotation", floats(0, 0, 0, 1));
+        tf.put("left_rotation", floats(rot.x(), rot.y(), rot.z(), rot.w()));
         tf.put("scale", floats(sx, sy, sz));
         tf.put("right_rotation", floats(0, 0, 0, 1));
         tag.put("transformation", tf);

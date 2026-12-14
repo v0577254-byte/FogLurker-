@@ -1570,6 +1570,9 @@ public class FogLurkerEntity extends PathfinderMob {
                 damage = Math.max(damage, 8.0F);
             }
         }
+        if (!enraged && target instanceof net.minecraft.server.level.ServerPlayer sp) {
+            damage *= (float) com.foglurker.brain.NaughtyOrNice.factor(sp, com.foglurker.brain.NaughtyOrNice.Worse.DAMAGE); // (Santa's list)
+        }
         if (this.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS)) {
             damage *= 0.6F; // weakened by a scare burst: 40% less, the Deathwish bite too
         }

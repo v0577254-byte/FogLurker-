@@ -34,6 +34,7 @@ public final class FogLurkerMod implements ModInitializer {
         ModEffects.register();
         ModEntities.register();
         com.foglurker.world.DryLandStructure.register();
+        com.foglurker.registry.ModBlocks.register(); // (before the items: the present's item goes with its block)
         ModItems.register();
         ModNetwork.register();
         ServerLifecycleEvents.SERVER_STARTING.register(s -> server = s);

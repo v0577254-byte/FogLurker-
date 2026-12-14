@@ -1,4 +1,4 @@
-# Fog Lurker Christmas update — report (batch 1/5: features 1–5; batch 2/5: features 6–10)
+# Fog Lurker Christmas update — report (batches 1–3: features 1–15, plus the owner's additions)
 
 Private development toward the release handed out on 24 Dec 2026 at 12:00 Budapest time. Nothing here is published or released; the version stays
 2.11.0 until the owner decides the release version (CLAUDE.md, "Release plan").
@@ -29,7 +29,18 @@ Batch 2/5 (features 6–10, "Winter Omens"): see the second half of this report,
 - [x] Port 6–10 to Fabric 1.21.1, game tests
 - [x] Owner playtest checklist for 6–10 written
 
-Batch 11–15 has not been started.
+Batch 3/5 (features 11–15, "Signs and Paranoia"): see "Batch 3/5" near the end of this report.
+
+- [x] 11. Corrupted Presents — Forge
+- [x] 12. Book of Prophecies — Forge
+- [x] 13. Christmas Tree Apparition — Forge
+- [x] 14. False Player Death Messages — Forge
+- [x] 15. Disturbed Belongings — Forge
+- [x] Forge game tests
+- [x] Port 11–15 to Fabric 1.21.1, game tests
+- [x] Owner's additions during batch 3: naughty or nice, more detailed hands, hand animation kit
+
+Batch 16–20 has not been started.
 
 ## Status
 
@@ -45,6 +56,13 @@ Batch 11–15 has not been started.
 | 8 | Winter fog | IMPLEMENTED | IMPLEMENTED |
 | 9 | Mysterious footprints | IMPLEMENTED | IMPLEMENTED |
 | 10 | Frozen apparitions | IMPLEMENTED | IMPLEMENTED |
+| 11 | Corrupted Presents | IMPLEMENTED | IMPLEMENTED |
+| 12 | Book of Prophecies | IMPLEMENTED (extends the haunted books) | IMPLEMENTED |
+| 13 | Christmas Tree Apparition | IMPLEMENTED (client drawing seen on Forge only) | IMPLEMENTED (client drawing not seen) |
+| 14 | False Player Death Messages | IMPLEMENTED | IMPLEMENTED |
+| 15 | Disturbed Belongings | IMPLEMENTED (new kind beside the existing TAKE) | IMPLEMENTED |
+| + | Naughty or nice (owner's request) | IMPLEMENTED | IMPLEMENTED |
+| + | More detailed divine hands (owner's request) | IMPLEMENTED (procedural gestures; kit sent) | IMPLEMENTED |
 
 Nothing in 1–10 existed before these batches (8 extends the existing fog, 10 the existing apparitions, 6 and 9 the
 existing hauntings). No feature is DEFERRED or BLOCKED. The open items are listed under each batch's "Not verified".
@@ -793,3 +811,311 @@ The animation-file test checks:
 
 The client showcase is Forge only (a dev tool). On Fabric, the animations were checked only by its game tests and by
 the shared animation file.
+
+---
+
+# Batch 3/5 (features 11–15): Signs and Paranoia
+
+All five run as hauntings, like the winter omens: `brain/SignsOmens.java` (new), started from `Hauntings.run` with
+the new kinds `PRESENT`, `PROPHECY`, `TREE`, `FALSE_DEATH` and `DISTURB`.
+
+Each one:
+- can be switched off on its own
+- has its own wait per player, **saved with the player** (`OmenNotes.signsAt`), so a restart never resets it
+- also keeps the usual haunting rules: not while hunted, AFK, in creative or spectator, during grace, or with natural
+  spawning off
+
+Prerequisites: batch 2 was checked complete (report and 114/114 on both builds), and its APIs were reused:
+`WinterOmens.snowingOn`, `everyoneHasModForTests`, `OmenPacket`, and the client render stage of the footprints.
+
+## 11. Corrupted Presents — IMPLEMENTED
+
+- **The block:** `foglurker:corrupted_present` (`block/CorruptedPresentBlock`, `registry/ModBlocks`), the mod's first
+  block.
+  - Original 16×16 textures from `tools/textures/corrupted_present.py`: faded red paper with little pale "eyes", grey
+    stains, and a black ribbon fraying into grey.
+  - A smaller box with a bow on top.
+  - Wool sound. Pistons break it.
+- **Opening:** a click unwraps it. The block is removed *first* (`destroyBlock`), and only then do its contents drop, so
+  it opens exactly once, whoever clicks and however fast. Breaking it drops the same contents.
+- **What is inside:**
+  - The block's loot table points at `gameplay/corrupted_present`: 1–2 ordinary things (coal, cookies, torches, bread,
+    iron nuggets, string, snowballs, berries, sticks, bones, candles, pie, a lantern, iron, rarely a Foggy Stick), and
+    sometimes nothing.
+  - Half the time, also a note ("A Note" by ???).
+  - Never a trap, never anything taken from anyone.
+- **As a haunting:**
+  - Behind the player (they turn round and it is there), 8–20 blocks off, in the open only.
+  - Only in air, never replacing a block, and only on natural ground: dirt, grass, sand, snow, gravel or stone.
+  - Never on a floor or a roof, never within 32 blocks of anyone's home, never within 6 of any block entity (someone's
+    build), never in unloaded chunks, and never where the player could not build themselves (`mayInteract`: spawn
+    protection and the world border).
+  - A faint chime behind them, and a journal note.
+- **Limits:**
+  - At most 2 unopened per player.
+  - An unopened one is quietly taken away (nothing drops) after 3 in-game days.
+  - Rarity is a setting (`presentWeight`, 0 = never), and the wait is `presentCooldownMinutes`.
+- **Existing loot systems:** the churches' chests sometimes hold one (abandoned 2/20, corrupted 3/20).
+
+## 12. Book of Prophecies — IMPLEMENTED (extends the haunted books)
+
+- **The book:** "Book of Prophecies" by ???. A cover page, 2–3 things foretold, and a last page (at most 5 pages).
+- **The templates are curated and local.**
+  - No Gemini, no chat, no names, no real-world events.
+  - Every page fits a book page (at most 19 characters a line, 14 lines; tested).
+  - It foretells only hauntings that are switched on: the bell, the clouds opening for nothing, footprints, the frozen
+    figure, a present, the tree, a knock, a false death message, disturbed belongings.
+  - It never promises: the cover says "some of it may not", and the last pages say "none of this is certain" or speak
+    of ???.
+- **Deterministic event tags:**
+  - What it foretold is saved (`OmenNotes.prophecies`, at most 4, each for 2 in-game days).
+  - While a tag waits, that haunting's weight is ×3: likelier, never certain.
+  - When it happens, the tag is used up and the journal writes "it was written".
+- **Limits:**
+  - It goes where haunted books go, under their own limit of one book every 4 minutes (saved).
+  - Its own wait is `prophecyCooldownMinutes`.
+  - It needs `sabotage` on, like the other books.
+
+## 13. Christmas Tree Apparition — IMPLEMENTED
+
+- **On the server:** at night, or in falling snow, it picks a clearing 30–46 blocks off and sends its spot to that
+  player only (`OmenPacket.TREE`).
+  - The clearing is to one side of where they look, open to the sky, with room for a tree 5 wide and 8 tall, and in
+    plain sight.
+  - Nothing else is sent, placed or spawned.
+- **On the client** (`client/TreeApparition`): a dark spruce drawn with block models, with a few small lights and a
+  cold blue lantern on top.
+  - Its leaves are as dark as the night round it.
+  - The lights flicker slowly, or glow steadily with the `flashes` accessibility setting off.
+  - No collision and no entity: nothing to touch.
+  - One at a time. Gone when they come within 20 blocks, after a minute, or when they change world.
+  - Never drawn from further than 128 blocks.
+
+## 14. False Player Death Messages — IMPLEMENTED
+
+- **Who it is about:** nobody real. It names one of the faces it wears ("The Shepherd", "The Wandering Trader",
+  "A Lost Traveller"...), never a player name, so there is nothing to opt out of and no private data.
+- **How it looks:** it starts with a purple "~", the line is grey italics (real death messages are plain white), and
+  hovering says "A Fog Lurker omen. Nobody died." It cannot be taken for a real death or a moderation notice.
+- **Where it goes:** sent to that one player only, as a system message. It is never broadcast and never logged.
+  - Nothing real changes: no death, no stat, no scoreboard (all tested).
+- **Limits:** a setting and a wait per player.
+
+## 15. Disturbed Belongings — IMPLEMENTED (beside the existing TAKE)
+
+The existing TAKE omen (2.3.0, an owner feature) still takes one common item and gives it back later; it is
+unchanged. DISTURB is new, and never takes anything.
+
+- **`rearrange` (default):** the stacks in one container are moved round *inside that container*, in one go on the
+  server thread.
+  - Every stack goes to exactly one slot, and it is the same object, so its count and every tag stay exactly as they
+    were. Nothing is copied, split, merged or dropped.
+  - Three ways: reversed, a few swaps, or pulled into a "face" (two eyes and a mouth in a 27-slot chest).
+  - Sometimes a note is left in an empty slot. That is the only thing ever added.
+  - Half the time, a journal note: "nothing is missing. check."
+- **`visual`:** the lid lifts and falls by itself while they watch, 3–14 blocks away. Nothing inside is touched.
+- **`off`:** neither.
+- **Which containers:** only their own chests at home. That means:
+  - one they opened themselves, which no other player has opened (as far as anyone's list goes)
+  - within 16 of their home
+  - a vanilla chest, trapped chest or barrel only: never an ender chest, a shulker box or another mod's storage
+  - not locked
+  - not an unopened loot chest
+  - not open now
+  - no hopper or hopper minecart next to it
+  - where they may build (`mayInteract`)
+  - and with nobody within 12 blocks
+- **Protection mods:** there is no claim or protection integration in the mod, so unknown ownership is handled
+  conservatively by the rules above.
+
+## Tests (batch 3; both builds)
+
+| Test | Checks |
+|---|---|
+| `corruptedPresentsLandAwayFromBuildsAndOpenOnlyOnce` | spots behind, on natural ground, in air, not by a chest, a home or on planks; once per wait, at most 2; opens once (2 players, 2 clicks); old ones removed without drops; loot table ordinary and at most 2 stacks; churches sometimes; switches off |
+| `booksOfProphecyFitTheirPagesAndMakeOmensLikelierNotCertain` | every page fits; book, author, 2–5 pages, no names; only enabled kinds foretold; placed, waits, the books' 4-minute limit; ×3 while waiting, not after; came true once; save and load (and an old save) |
+| `theChristmasTreeStandsFarOffInSightAndOnlyInTheDark` | 29–47 blocks, to one side, room, in sight; only in the dark or snow; wait; no entity; walled in: nowhere; off |
+| `falseDeathMessagesAreMarkedPrivateAndChangeNothingReal` | mark, colours, hover, alias only; sent to them alone (the other player got nothing); alive, no death stat, no scoreboard death; wait; off |
+| `disturbedBelongingsAreMovedButNeverLostCopiedOrChanged` | full stacks, a named enchanted damaged sword, a written book, a filled shulker box, a potion: exactly conserved by every arrangement; never a chest they did not open, an open one, one with a hopper, someone else's, with anyone near, an ender chest or a shulker box; the haunting conserves (only a note may be added); visual changes no slot; off |
+| `signsAreRegisteredAsHauntingsAndRespectTheirSwitches` | block and item registered; the present's weight is its setting (each switch is checked in its own test) |
+
+The test players now record the system chat they are sent (used to check who saw what).
+
+## Owner's addition: naughty or nice — IMPLEMENTED
+
+`brain/NaughtyOrNice.java` and `learning/NiceList.java` (saved with the player). Setting: `naughtyOrNice` (on).
+
+### The look
+
+Every **40 minutes of play (two in-game days)**, counted per player while they are online, Santa looks at what they
+did since the last look.
+- **Source:** their own game statistics, compared with a snapshot taken at the last look. Nothing new is recorded about
+  them.
+- **Good:**
+  - trading with villagers: +1 each, up to 8
+  - winning a raid: +10
+  - breeding animals: +1 each, up to 5
+  - killing zombies, husks, drowned, pillagers, vindicators, evokers, ravagers and witches (defending villages):
+    +1 or +2, each capped
+- **Bad:**
+  - killing a villager: -10
+  - killing a wandering trader or an iron golem: -5
+  - killing a snow golem, a cat, a wolf or a parrot: -3
+  - killing a fox: -2
+
+### The outcome
+
+**More good than bad: a present.**
+- It goes straight into their inventory: "Santa saw you being good! You got 2 × Diamond. Happy holidays!"
+- If it does not fit, it drops at their feet: "Hey! You've gotten 2 × Diamond, but your inventory was full. It was
+  dropped at your feet. Happy holidays!"
+- The odds are exactly the owner's:
+
+  | Present | Amount | Chance |
+  |---|---|---|
+  | Foggy Stick | 1–3 | 25% |
+  | Diamond | 1–2 | 25% |
+  | Fog of the Day or of the Night | 1–2 | 10% (Night at night) |
+  | Iron Ingot | 1–3 | 30% |
+  | Ingot of the Fog | 1 | 5% |
+  | Ascension smithing template | 1 | 5% |
+
+**More bad than good: no present, and one thing gets a step worse.**
+- The thing is picked at random among those not yet at the worst:
+  - how often it comes, its speed while hunting them, its damage to them: 1x → 1.25x → 1.5x → 2x
+  - their Crucifix's chance to banish it: 1x → 0.75x → 0.5x
+- They are told what changed: "Santa didn't like that you've been bad. No present for you. Santa increased speed:
+  1x → 1.25x".
+- At the worst: "It can't get any worse than this."
+
+**Neither:** nothing happens.
+
+**Being good never changes the steps**, in either direction (as asked).
+
+### What each step changes
+
+- **How often it comes:** the server-wide roll's chance × the highest step among the players it could visit (never
+  above 1). The every-other-night visit is unchanged.
+- **Speed:** a non-stacking speed modifier on the creature while its target is that player. It is removed for anyone
+  else.
+- **Damage:** its blow against that player × the step. The enraged one-shot is unchanged.
+- **Crucifix:** `crucifixBanishChance` × the step.
+
+`/foglurker santa` (anyone) shows where they stand: leaning nice or naughty, minutes to the next look, and the four
+factors.
+
+### Decisions
+
+- "Helped villagers or something" was turned into the statistics above, because they work the same on both builds and
+  need no new tracking. Curing a zombie villager has no statistic, so it does not count yet.
+- A naughty look raises one thing, not all four, like the owner's example message.
+- Nothing ever lowers a step. That is what "being good doesn't alter them" was taken to mean, so the steps are
+  permanent per player. Switching the setting off removes every effect.
+
+## Owner's addition: more detailed divine hands — IMPLEMENTED (procedural); animation kit sent
+
+**The rig** (`brain/DivineHand.java`): each hand is now 28 jointed parts instead of 6.
+- a sleeve of light (white wool) and a gold cuff
+- the palm and the ball of the thumb
+- four fingers of three joints each, tapering, the middle finger longest
+- four knuckles and five nails (calcite)
+- a thumb of three joints
+
+Every bone turns about its own joint, so the fingers really curl round what they hold. The left hand is the right one
+mirrored (its thumb on the other side).
+
+**The gestures** (in `DivineIntervention`), now sent every 2 ticks instead of 4:
+- **Coming down:** loose fingers, each breathing on its own.
+- **Reaching:** opening wide and flexing.
+- **The grab:** a breath of a curl, then closing from the little finger, the thumb last.
+- **Banished:** a fist that squeezes now and then as it turns away.
+- **Escaping:** the grip forced open bit by bit while the wrist shakes, then torn open past straight with a recoil.
+- **The other hand:** breathes, tenses at the grab, flinches at the escape, and opens over a banishment.
+
+**The kit:** `FogLurker_Divine_Hand_Animation_Kit.zip` asks for the same 13 moments as hand-made keyframed clips.
+- It holds the rig, a preview renderer, a checker, the current gestures as a working example, and the prompt
+  (`ANIMATION_PROMPT.md`).
+- When the clips come back, they replace the built-in gestures at the same moments.
+- The kit's tools are also in `tools/divine_hand/`.
+
+## Tests (owner's additions; both builds)
+
+| Test | Checks |
+|---|---|
+| `santaGivesPresentsForGoodDeedsAtTheOwnersOdds` | 40,000 rolls within 1.2 points of 25/25/10/30/5/5, every amount in range, Fog of the Night at night; good deeds give a present into the inventory and a message; steps unchanged; full inventory drops at the feet with the "inventory was full" message; neither = nothing; save and load, clamped |
+| `santaMakesItWorseAStepAtATimeForBadDeeds` | a killed villager outweighs 3 trades; no present; one step; the message with "1x → 1.25x" (or 0.75x); to the worst and no further; 2x / 0.5x; twice as fast hunting them, not stacking, normal for others; the spawn chance only goes up; off = all normal and not counting |
+| `theHandsAreJointedAndTheirFingersReallyClose` | 28 named bones; closed, every fingertip curls up and towards the palm; sizes and turns kept in any pose; the left hand is the exact mirror; in the scene 10 clouds + 2 × 28 parts, and nothing left after |
+
+## Animations for batch 3
+
+The creature needs none for features 11–15: it is never seen in any of them. The owner's request for more detailed hand
+animations is covered by the hand kit (`FogLurker_Divine_Hand_Animation_Kit.zip`, sent; see above).
+
+## Decisions and deviations (batch 3)
+
+- **Prophecies:** extends the haunted-book placement (same spots, same 4-minute limit) instead of a second book
+  system.
+- **TAKE (an owner feature) is unchanged.** It does take one common item and give it back later. Feature 15's "never
+  steal" applies to the new DISTURB kind, which never takes anything.
+- **False death messages:** a separate setting from `impersonateInChat`, since they name nobody real.
+- **The tree:** drawn with block models in the world's render pass, not as entities.
+  - It was first placed 36–56 blocks off, but in the mod's own fog it could not be seen.
+  - It is now 30–46 blocks off and gone at 20.
+  - Its lights are drawn outside the fog, so at night the lights show in the dark.
+- **Presents:** never placed in builds. Without claim mods to ask, "a build" is judged by nearby block entities, homes
+  and the ground's material.
+
+## Not verified (batch 3 and the additions)
+
+- **Fabric client drawing:** the tree, the presents' cutout bow and the new hands were seen in game on Forge only. On
+  Fabric they are compile- and test-checked only.
+- **Multiplayer:** two real players opening one present at once was tested with two test players on the server only.
+- **Feel:** the 40-minute Santa period and the present odds were checked by tests, not in a long real session. Nobody
+  has yet judged in play whether the escalation steps feel fair.
+- **Network cost:** the hand displays now update every 2 ticks (66 displays). The extra traffic in multiplayer was not
+  measured.
+- **Dedicated server:** not started (the EULA is never accepted). The game-test server covers the server side.
+- **Server cost:** not measured for batch 3. Each sign runs at most once per player per wait (40+ minutes). Santa's
+  list only adds to each player's play time once a second, and reads their statistics (about 20) once every 40
+  minutes.
+
+## Files (batch 3 and the additions)
+
+**New** (both builds unless noted):
+- `brain/SignsOmens.java`, `brain/NaughtyOrNice.java`, `brain/DivineHand.java`
+- `block/CorruptedPresentBlock.java`, `registry/ModBlocks.java`
+- `client/TreeApparition.java`, `learning/NiceList.java`
+- Resources:
+  - the present's blockstate, block and item models
+  - its four textures (`tools/textures/corrupted_present.py`)
+  - `loot_tables|loot_table/blocks/corrupted_present.json`, `.../gameplay/corrupted_present.json`
+- Tools: `tools/divine_hand/` (rig, preview, checker, reference clips, prompt).
+
+**Changed:**
+- `Hauntings` (5 kinds, prophecy boost, `cameTrue`, `leaveBook(book)`)
+- `Omens` (helpers, Santa's tick)
+- `OmenNotes` (signs, presents, prophecies, Santa's list)
+- `OmenPacket` (TREE = 4), `ClientOmens`, `ClientEffects`, `DepthFog` (tree drawing)
+- `FogLurkerConfig` (12 settings)
+- `FogLurkerMod` / `ModItems` (Forge) and `FogLurkerMod` / `ClientSetup` (Fabric): registration, creative tab, cutout
+- `LurkerDirector` (spawn chance), `LurkerBrain` (naughty speed), `FogLurkerEntity` (naughty damage)
+- `DivineIntervention` (crucifix factor, the new hands)
+- `FogLurkerCommands` (`/foglurker santa`)
+- the churches' loot, `en_us.json`
+- the game tests, and the Forge showcase (scene `signs`)
+
+## Test runs (batch 3 and the additions)
+
+| Run | Result |
+|---|---|
+| Forge, batch 3 only | **All 120 required tests passed** |
+| Forge, with naughty or nice and the hands | 121/123: two False Salvation tests expected the old hand (22 displays; now 10 + 2 × 28 = 66). The count was updated. |
+| Forge, again | 122/123: the hand test found the left hand was not the exact mirror of the right (its turn was not mirrored). Fixed. |
+| Fabric 1.21.1 | **All 123 required tests passed** |
+| Forge client showcases `signs`, `crucifix`, `crucifix-escape` | exit 0. The presents showed. **The tree did not show at first**: it was drawn with the camera's turn applied twice. Fixed as the footprints do it. Then it was invisible at night in the fog, so its lights are now drawn outside the fog. Seen again: a pale tree at dusk, and only its lights in the dark. The new hands were seen: jointed, mirrored, closing round it, torn open. |
+| Forge, after the tree changes | 122/123: the tree test found the tree switched off. A config file reload in the background had brought back an "off" from another test. The tests now start from the defaults, and the registration test no longer flips every switch. |
+| **Forge 1.20.1, final** | **All 123 required tests passed** |
+| **Fabric 1.21.1, final** | **All 123 required tests passed** |
+
+The EULA was not accepted (`eula=false`). No jar was built or handed out: the 1–25 jar waits for 24 Dec, 12:00
+Budapest.

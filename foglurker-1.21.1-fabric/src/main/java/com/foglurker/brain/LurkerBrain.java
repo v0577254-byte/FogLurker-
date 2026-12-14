@@ -432,6 +432,7 @@ public final class LurkerBrain {
         age++;
         phaseAge++;
         ServerPlayer t = target();
+        naughtySpeed(t);
         if (huntId != null && (t == null || !t.isAlive() || t.level() != mob.level() || t.isSpectator()
                 || t.isCreative() || com.foglurker.world.AfkTracker.isAfk(t))) {
             UUID lost = huntId;
@@ -2226,6 +2227,28 @@ public final class LurkerBrain {
     /** The one, non-stacking speed modifier of the enraged chase (twice its usual speed). */
     public static final net.minecraft.resources.ResourceLocation ENRAGED_SPEED = com.foglurker.FogLurkerMod.id("enraged_speed");
 
+    /** Faster while it hunts someone who has been bad (see NaughtyOrNice). */
+    public static final net.minecraft.resources.ResourceLocation NAUGHTY_SPEED = com.foglurker.FogLurkerMod.id("naughty_speed");
+
+    /** Its speed follows the one it hunts: their step on Santa's list (none for anyone else). */
+    public void naughtySpeed(@Nullable ServerPlayer t) {
+        var speed = mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        if (speed == null) {
+            return;
+        }
+        double want = NaughtyOrNice.factor(t, NaughtyOrNice.Worse.SPEED) - 1.0;
+        var has = speed.getModifier(NAUGHTY_SPEED);
+        if (has != null && Math.abs(has.amount() - want) < 1e-6) {
+            return;
+        }
+        if (has != null) {
+            speed.removeModifier(NAUGHTY_SPEED);
+        }
+        if (want > 1e-6) {
+            speed.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(NAUGHTY_SPEED,
+                    want, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }
+    }
     /** A crucifix can still answer its killing blow (not in a scene of its own, not already used, not enraged). */
     public boolean canIntervene() {
         return !ended && intervention == null && !interventionUsed && !enraged && !kick.kicked;

@@ -42,6 +42,23 @@ public final class OmenNotes {
     /** Game time of the last fake "Saving world..." screen. */
     public long lastFakeSaveAt = Long.MIN_VALUE / 2;
 
+    /** Signs and paranoia (brain/SignsOmens): when each one last happened to them (game time), by name. */
+    public final java.util.Map<String, Long> signsAt = new java.util.HashMap<>();
+    /** At most this many of its presents for them lie unopened at once. */
+    public static final int MAX_PRESENTS = 2;
+    /** Where its presents for them lie, and when each was left. */
+    public final java.util.List<Present> presents = new java.util.ArrayList<>();
+    /** At most this many prophecies wait to come true at once. */
+    public static final int MAX_PROPHECIES = 4;
+    /** What their Books of Prophecies foretold (a haunting kind), and until when (game time). */
+    public final java.util.Map<String, Long> prophecies = new java.util.HashMap<>();
+
+    public record Present(String dim, long pos, long placedAt) {
+    }
+
+    /** Santa's list (brain/NaughtyOrNice). */
+    public final NiceList nice = new NiceList();
+
     public void note(String text) {
         notes.addLast(text);
         while (notes.size() > MAX_NOTES) {
@@ -67,6 +84,22 @@ public final class OmenNotes {
         t.putLong("takenAt", takenAt);
         t.putLong("fakeSave", lastFakeSaveAt);
         t.putBoolean("guide", guideGiven);
+        CompoundTag signs = new CompoundTag();
+        signsAt.forEach(signs::putLong);
+        t.put("signs", signs);
+        net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+        for (Present pr : presents) {
+            CompoundTag e = new CompoundTag();
+            e.putString("dim", pr.dim());
+            e.putLong("pos", pr.pos());
+            e.putLong("at", pr.placedAt());
+            list.add(e);
+        }
+        t.put("presents", list);
+        CompoundTag foretold = new CompoundTag();
+        prophecies.forEach(foretold::putLong);
+        t.put("prophecies", foretold);
+        t.put("nice", nice.save());
         return t;
     }
 
@@ -98,5 +131,27 @@ public final class OmenNotes {
         takenAt = Ver.getLong(t, "takenAt", Long.MIN_VALUE / 2);
         lastFakeSaveAt = Ver.getLong(t, "fakeSave", Long.MIN_VALUE / 2);
         guideGiven = Ver.getBool(t, "guide");
+        // (Older saves have none of these: they start empty.)
+        signsAt.clear();
+        CompoundTag signs = Ver.compound(t, "signs");
+        for (String k : signs.getAllKeys()) {
+            if (signsAt.size() < 16) {
+                signsAt.put(k, Ver.getLong(signs, k, 0L));
+            }
+        }
+        presents.clear();
+        for (net.minecraft.nbt.Tag e : t.getList("presents", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            if (presents.size() < MAX_PRESENTS && e instanceof CompoundTag c && !Ver.string(c, "dim").isEmpty()) {
+                presents.add(new Present(Ver.string(c, "dim"), Ver.getLong(c, "pos", 0L), Ver.getLong(c, "at", 0L)));
+            }
+        }
+        nice.load(Ver.compound(t, "nice"));
+        prophecies.clear();
+        CompoundTag foretold = Ver.compound(t, "prophecies");
+        for (String k : foretold.getAllKeys()) {
+            if (prophecies.size() < MAX_PROPHECIES) {
+                prophecies.put(k, Ver.getLong(foretold, k, 0L));
+            }
+        }
     }
 }

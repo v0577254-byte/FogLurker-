@@ -78,6 +78,8 @@ public final class ModItems {
             event.accept(FOGGY_STICK);
             event.accept(INGOT_OF_THE_FOG);
             event.accept(ASCENSION_FROM_THE_FOG_SMITHING_TEMPLATE);
+        } else if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
+            event.accept(ModBlocks.CORRUPTED_PRESENT_ITEM);
         } else if (event.getTabKey() == CreativeModeTabs.COMBAT) {
             event.accept(PROTECTOR_OF_THE_FOG);
             event.accept(CRUCIFIX);

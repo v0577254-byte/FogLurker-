@@ -83,6 +83,18 @@ public final class FogLurkerConfig {
         public final ForgeConfigSpec.IntValue footprintCooldownMinutes;
         public final ForgeConfigSpec.BooleanValue frozenApparitions;
         public final ForgeConfigSpec.IntValue frozenApparitionCooldownMinutes;
+        public final ForgeConfigSpec.BooleanValue corruptedPresents;
+        public final ForgeConfigSpec.IntValue presentWeight;
+        public final ForgeConfigSpec.IntValue presentCooldownMinutes;
+        public final ForgeConfigSpec.BooleanValue prophecies;
+        public final ForgeConfigSpec.IntValue prophecyCooldownMinutes;
+        public final ForgeConfigSpec.BooleanValue christmasTree;
+        public final ForgeConfigSpec.IntValue christmasTreeCooldownMinutes;
+        public final ForgeConfigSpec.BooleanValue falseDeathMessages;
+        public final ForgeConfigSpec.IntValue falseDeathCooldownMinutes;
+        public final ForgeConfigSpec.ConfigValue<String> disturbedBelongings;
+        public final ForgeConfigSpec.IntValue disturbCooldownMinutes;
+        public final ForgeConfigSpec.BooleanValue naughtyOrNice;
         public final ForgeConfigSpec.BooleanValue villagersHide;
         public final ForgeConfigSpec.IntValue coverSearchRadius;
         public final ForgeConfigSpec.BooleanValue alwaysFog;
@@ -214,6 +226,42 @@ public final class FogLurkerConfig {
                     .define("frozenApparitions", true);
             frozenApparitionCooldownMinutes = b.comment("At most one frozen figure per player in this many minutes.")
                     .defineInRange("frozenApparitionCooldownMinutes", 20, 1, 1440);
+            corruptedPresents = b.comment("Sign (a haunting, rare): a Corrupted Present is left out in the open behind a player, on natural ground",
+                            "and well away from homes and builds. Opening it drops ordinary things, sometimes a note. Never a trap.",
+                            "Unopened, it is gone after three in-game days.")
+                    .define("corruptedPresents", true);
+            presentWeight = b.comment("How often presents come, as a haunting weight (the bell is 10, a knock 16). 0 = never.")
+                    .defineInRange("presentWeight", 6, 0, 100);
+            presentCooldownMinutes = b.comment("At most one present per player in this many minutes (at most 2 lie unopened at once).")
+                    .defineInRange("presentCooldownMinutes", 90, 5, 10080);
+            prophecies = b.comment("Sign (a haunting): a Book of Prophecies by ??? turns up where the haunted books do. What it foretells",
+                            "(a bell, the clouds, a present...) gets more likely for a while; nothing is ever certain. Needs sabotage on.")
+                    .define("prophecies", true);
+            prophecyCooldownMinutes = b.comment("At most one Book of Prophecies per player in this many minutes.")
+                    .defineInRange("prophecyCooldownMinutes", 60, 5, 10080);
+            christmasTree = b.comment("Sign (a haunting, at night or in falling snow): a decorated tree stands far off, drawn on that player's",
+                            "game only, and is gone when they come near. Nothing is placed in the world.")
+                    .define("christmasTree", true);
+            christmasTreeCooldownMinutes = b.comment("At most one tree per player in this many minutes.")
+                    .defineInRange("christmasTreeCooldownMinutes", 45, 5, 10080);
+            falseDeathMessages = b.comment("Sign (a haunting): a death message that is not one, shown to one player only. It starts with a purple ~,",
+                            "is grey and italic, names nobody real, and says it is an omen when you hover over it. Nothing is logged.")
+                    .define("falseDeathMessages", true);
+            falseDeathCooldownMinutes = b.comment("At most one false death message per player in this many minutes.")
+                    .defineInRange("falseDeathCooldownMinutes", 40, 5, 10080);
+            disturbedBelongings = b.comment("Sign (a haunting): \"rearrange\" = while nobody is near, the things in one of a player's own chests at",
+                            "home are moved round inside that chest (nothing taken, added or changed; sometimes a note is left in an",
+                            "empty slot). \"visual\" = only the lid lifts by itself while they are near. \"off\" = neither.")
+                    .define("disturbedBelongings", "rearrange", o -> o instanceof String v
+                            && java.util.List.of("rearrange", "visual", "off").contains(v.trim().toLowerCase(java.util.Locale.ROOT)));
+            disturbCooldownMinutes = b.comment("At most one disturbed chest per player in this many minutes.")
+                    .defineInRange("disturbCooldownMinutes", 60, 5, 10080);
+            naughtyOrNice = b.comment("Naughty or nice: every 40 minutes a player plays (two in-game days), Santa looks at what they did, from",
+                            "their own game statistics. Good (trading with villagers, winning raids, breeding animals, killing zombies",
+                            "and raiders): a present. Bad (killing villagers, traders, golems or pets): no present, and one thing gets",
+                            "a step worse for them: how often it comes, its speed or its damage (1x, 1.25x, 1.5x, 2x), or their",
+                            "Crucifix's chance (1x, 0.75x, 0.5x). Being good never makes it worse. Off: no presents, and nothing worse.")
+                    .define("naughtyOrNice", true);
             configRevision = b.comment("Used to update old defaults when the mod is updated. Leave it alone.")
                     .defineInRange("configRevision", 0, 0, 1000);
             b.pop();

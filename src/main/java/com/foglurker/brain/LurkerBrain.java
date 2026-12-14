@@ -431,6 +431,7 @@ public final class LurkerBrain {
         age++;
         phaseAge++;
         ServerPlayer t = target();
+        naughtySpeed(t);
         if (huntId != null && (t == null || !t.isAlive() || t.level() != mob.level() || t.isSpectator()
                 || t.isCreative() || com.foglurker.world.AfkTracker.isAfk(t))) {
             UUID lost = huntId;
@@ -2225,6 +2226,28 @@ public final class LurkerBrain {
     private UUID musicFor;
     /** The one, non-stacking speed modifier of the enraged chase (twice its usual speed). */
     public static final UUID ENRAGED_SPEED = UUID.fromString("6f2b1c5e-8e0a-4d55-9a61-3f1d2b7c9e40");
+    /** Faster while it hunts someone who has been bad (see NaughtyOrNice). */
+    public static final UUID NAUGHTY_SPEED = UUID.fromString("3c1e9a4d-25b7-4f0e-8d36-7a90c2e5f118");
+
+    /** Its speed follows the one it hunts: their step on Santa's list (none for anyone else). */
+    public void naughtySpeed(@Nullable ServerPlayer t) {
+        var speed = mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        if (speed == null) {
+            return;
+        }
+        double want = NaughtyOrNice.factor(t, NaughtyOrNice.Worse.SPEED) - 1.0;
+        var has = speed.getModifier(NAUGHTY_SPEED);
+        if (has != null && Math.abs(has.getAmount() - want) < 1e-6) {
+            return;
+        }
+        if (has != null) {
+            speed.removeModifier(NAUGHTY_SPEED);
+        }
+        if (want > 1e-6) {
+            speed.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(NAUGHTY_SPEED,
+                    "foglurker naughty", want, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.MULTIPLY_TOTAL));
+        }
+    }
 
     /** A crucifix can still answer its killing blow (not in a scene of its own, not already used, not enraged). */
     public boolean canIntervene() {
