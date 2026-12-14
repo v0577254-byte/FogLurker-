@@ -2353,6 +2353,12 @@ public final class LurkerBrain {
         }
     }
 
+    /** For the game tests: how the crucifix's scene running now ends (null: none running). */
+    @Nullable
+    public DivineIntervention.Outcome interventionOutcomeForTests() {
+        return intervention == null ? null : intervention.outcome;
+    }
+
     /** For the game tests: starts the crucifix's scene with a chosen outcome. */
     public void interveneForTests(ServerPlayer saved, DivineIntervention.Outcome outcome) {
         startIntervention(saved, outcome);

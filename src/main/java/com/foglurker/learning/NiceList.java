@@ -25,6 +25,36 @@ public final class NiceList {
     public int checks;
     public int lastVerdict;
 
+    // ---- Santa is FURIOUS (the steps above are kept as they are, apart from all of this)
+
+    /** Ticks they have played in all (it only runs while they are online: logging out stops nothing). */
+    public long clock;
+    /** Points their statistics do not show, for the next look: naughty points from killing sprees, and nice points from
+     *  beating the FogLurker (those never count towards being forgiven). */
+    public int streakPoints;
+    public int bonusPoints;
+    /** The innocent animals killed in the spree going on now, and when the last one was (on {@link #clock}). */
+    public int streak;
+    public long streakLastAt;
+    /** This spree is judged twice as harshly, until then (on {@link #clock}). */
+    public boolean streakDoubled;
+    public long streakDoubleUntil;
+    /** The next spree that counts is judged twice as harshly, if it starts before then (0: no). */
+    public long doubleUntil;
+    /** Innocent animals killed in sprees of 5 or more, and villagers killed, in all; and both where the count starts now. */
+    public int lifetimeQualifying;
+    public int lifetimeVillagers;
+    public int baseQualifying;
+    public int baseVillagers;
+    /** The warning at 125 was given (since the count last started). */
+    public boolean warned;
+    /** Furious now; ever been Furious (then no present, and no step undone, ever again). */
+    public boolean furious;
+    public boolean everFurious;
+    /** Good points earned since the fury began (forgiven at the setting's number), and the next spawn attempt for them. */
+    public int redemption;
+    public long nextFuriousSpawnAt;
+
     public CompoundTag save() {
         CompoundTag t = new CompoundTag();
         t.putInt("played", playedTicks);
@@ -37,6 +67,23 @@ public final class NiceList {
         t.putInt("crucifix", crucifixLevel);
         t.putInt("checks", checks);
         t.putInt("verdict", lastVerdict);
+        t.putLong("clock", clock);
+        t.putInt("streakPoints", streakPoints);
+        t.putInt("bonusPoints", bonusPoints);
+        t.putInt("streak", streak);
+        t.putLong("streakAt", streakLastAt);
+        t.putBoolean("streakDoubled", streakDoubled);
+        t.putLong("streakDoubleUntil", streakDoubleUntil);
+        t.putLong("doubleUntil", doubleUntil);
+        t.putInt("qualifying", lifetimeQualifying);
+        t.putInt("villagers", lifetimeVillagers);
+        t.putInt("baseQualifying", baseQualifying);
+        t.putInt("baseVillagers", baseVillagers);
+        t.putBoolean("warned", warned);
+        t.putBoolean("furious", furious);
+        t.putBoolean("everFurious", everFurious);
+        t.putInt("redemption", redemption);
+        t.putLong("furiousSpawnAt", nextFuriousSpawnAt);
         return t;
     }
 
@@ -56,6 +103,24 @@ public final class NiceList {
         crucifixLevel = clamp(Ver.getInt(t, "crucifix", 0), 2);
         checks = Math.max(0, Ver.getInt(t, "checks", 0));
         lastVerdict = Math.max(-1, Math.min(1, Ver.getInt(t, "verdict", 0)));
+        // (Older saves have none of these: all start at nothing.)
+        clock = Math.max(0, Ver.getLong(t, "clock", 0L));
+        streakPoints = Math.max(0, Ver.getInt(t, "streakPoints", 0));
+        bonusPoints = Math.max(0, Ver.getInt(t, "bonusPoints", 0));
+        streak = Math.max(0, Ver.getInt(t, "streak", 0));
+        streakLastAt = Ver.getLong(t, "streakAt", 0L);
+        streakDoubled = Ver.getBool(t, "streakDoubled");
+        streakDoubleUntil = Ver.getLong(t, "streakDoubleUntil", 0L);
+        doubleUntil = Ver.getLong(t, "doubleUntil", 0L);
+        lifetimeQualifying = Math.max(0, Ver.getInt(t, "qualifying", 0));
+        lifetimeVillagers = Math.max(0, Ver.getInt(t, "villagers", 0));
+        baseQualifying = Math.max(0, Math.min(lifetimeQualifying, Ver.getInt(t, "baseQualifying", 0)));
+        baseVillagers = Math.max(0, Math.min(lifetimeVillagers, Ver.getInt(t, "baseVillagers", 0)));
+        warned = Ver.getBool(t, "warned");
+        furious = Ver.getBool(t, "furious");
+        everFurious = Ver.getBool(t, "everFurious") || furious;
+        redemption = Math.max(0, Ver.getInt(t, "redemption", 0));
+        nextFuriousSpawnAt = Ver.getLong(t, "furiousSpawnAt", 0L);
     }
 
     private static int clamp(int v, int max) {

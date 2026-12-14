@@ -475,7 +475,28 @@ public final class LurkerDirector {
 
     /** Attack chance for this player right now: escalation, then halved if it fears them, a tenth if they are with friends. */
     public static double attackChance(LurkerDifficulty diff, PlayerBehaviorProfile profile, ServerPlayer target) {
+        if (NaughtyOrNice.furious(target)) {
+            return 1.0; // Santa is FURIOUS with them: it always attacks
+        }
         return attackChance(diff, profile) * fearFactor(target);
+    }
+
+    public enum FuriousVisit { SPAWNED, BUSY, NOT_NOW }
+
+    /**
+     * Santa is FURIOUS with them: a visit that will attack, if it can come now. Only within the usual limits: an online
+     * player it could visit (not AFK, not in creative, in the overworld if that is set...), no more out than the
+     * maximum, and somewhere it can appear (nothing is loaded for it).
+     */
+    public static FuriousVisit furiousVisit(ServerPlayer p) {
+        if (isHunted(p.getUUID())) {
+            return FuriousVisit.BUSY;
+        }
+        ACTIVE.removeIf(Entity::isRemoved);
+        if (ACTIVE.size() >= FogLurkerConfig.COMMON.maxConcurrent.get() || !freeCandidates(p.server, false).contains(p)) {
+            return FuriousVisit.NOT_NOW;
+        }
+        return spawn(p, null, Boolean.TRUE) != null ? FuriousVisit.SPAWNED : FuriousVisit.NOT_NOW;
     }
 
     /** 1 normally; 0.5 while it fears this player; 0.1 if they also have a friend within 16 blocks. */

@@ -95,6 +95,10 @@ public final class FogLurkerConfig {
         public final ForgeConfigSpec.ConfigValue<String> disturbedBelongings;
         public final ForgeConfigSpec.IntValue disturbCooldownMinutes;
         public final ForgeConfigSpec.BooleanValue naughtyOrNice;
+        public final ForgeConfigSpec.IntValue santaWarningKills;
+        public final ForgeConfigSpec.IntValue santaFuriousKills;
+        public final ForgeConfigSpec.IntValue santaFuriousVillagers;
+        public final ForgeConfigSpec.IntValue santaRedemptionPoints;
         public final ForgeConfigSpec.BooleanValue villagersHide;
         public final ForgeConfigSpec.IntValue coverSearchRadius;
         public final ForgeConfigSpec.BooleanValue alwaysFog;
@@ -260,8 +264,20 @@ public final class FogLurkerConfig {
                             "their own game statistics. Good (trading with villagers, winning raids, breeding animals, killing zombies",
                             "and raiders): a present. Bad (killing villagers, traders, golems or pets): no present, and one thing gets",
                             "a step worse for them: how often it comes, its speed or its damage (1x, 1.25x, 1.5x, 2x), or their",
-                            "Crucifix's chance (1x, 0.75x, 0.5x). Being good never makes it worse. Off: no presents, and nothing worse.")
+                            "Crucifix's chance (1x, 0.75x, 0.5x). Good: one of those steps is undone too (never once Santa has been FURIOUS).",
+                            "Off: no presents, nothing worse, never FURIOUS.")
                     .define("naughtyOrNice", true);
+            santaWarningKills = b.comment("Santa is FURIOUS: killing 5 or more innocent animals in a row (with no more than 2 minutes between",
+                            "kills) counts every one of them. A warning after this many such kills...")
+                    .defineInRange("santaWarningKills", 125, 1, 100000);
+            santaFuriousKills = b.comment("...and Santa is FURIOUS after this many: the FogLurker comes every 7.5 minutes, always",
+                            "attacks, is 3x as fast and kills in one hit, and the Crucifix never works. No presents, ever again.")
+                    .defineInRange("santaFuriousKills", 150, 1, 100000);
+            santaFuriousVillagers = b.comment("Santa is also FURIOUS after a player kills this many villagers.")
+                    .defineInRange("santaFuriousVillagers", 5, 1, 100000);
+            santaRedemptionPoints = b.comment("Good-deed points (trading, raids, breeding, killing monsters) a FURIOUS player must earn to be",
+                            "forgiven. The FogLurker's bonus does not count, and each kind of deed counts only so much every 40 minutes.")
+                    .defineInRange("santaRedemptionPoints", 100, 1, 100000);
             configRevision = b.comment("Used to update old defaults when the mod is updated. Leave it alone.")
                     .defineInRange("configRevision", 0, 0, 1000);
             b.pop();

@@ -1522,6 +1522,9 @@ public class FogLurkerEntity extends PathfinderMob {
                 brain.onDeath();
                 com.foglurker.brain.LurkerDirector.onKilled(this,
                         source.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp ? sp : null);
+                if (killedByPlayer && source.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                    com.foglurker.brain.NaughtyOrNice.onLurkerBeaten(sp, this.getUUID()); // (Santa noticed)
+                }
             }
         }
     }
@@ -1553,7 +1556,9 @@ public class FogLurkerEntity extends PathfinderMob {
         boolean oneShot = diff.isOneShot();
         DamageSource src = ModDamageTypes.source(this, oneShot ? ModDamageTypes.LURKER_ONESHOT : ModDamageTypes.LURKER);
         float damage;
-        boolean enraged = brain != null && brain.isEnraged();
+        // Enraged, or Santa is FURIOUS with the one it hits: one blow ends you whatever you wear.
+        boolean enraged = brain != null && brain.isEnraged()
+                || target instanceof net.minecraft.server.level.ServerPlayer furiousWith && com.foglurker.brain.NaughtyOrNice.furious(furiousWith);
         if (enraged) {
             // Broke free of the crucifix's hand: its blow ends you whatever you wear (a raised shield still stops it,
             // and a Totem of Undying still saves you: those are not armour).

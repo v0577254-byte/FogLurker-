@@ -39,6 +39,9 @@ Batch 3/5 (features 11–15, "Signs and Paranoia"): see "Batch 3/5" near the end
 - [x] Forge game tests
 - [x] Port 11–15 to Fabric 1.21.1, game tests
 - [x] Owner's additions during batch 3: naughty or nice, more detailed hands, hand animation kit
+- [x] Owner's addition: good deeds undo a step (before any fury)
+- [x] Owner's expansion "Santa Is FURIOUS": killstreaks, warning, fury, forgiveness, FogLurker bonus — Forge
+- [x] Santa Is FURIOUS: port to Fabric 1.21.1, game tests on both
 
 Batch 16–20 has not been started.
 
@@ -63,6 +66,7 @@ Batch 16–20 has not been started.
 | 15 | Disturbed Belongings | IMPLEMENTED (new kind beside the existing TAKE) | IMPLEMENTED |
 | + | Naughty or nice (owner's request) | IMPLEMENTED | IMPLEMENTED |
 | + | More detailed divine hands (owner's request) | IMPLEMENTED (procedural gestures; kit sent) | IMPLEMENTED |
+| + | Santa Is FURIOUS (owner's expansion) | IMPLEMENTED | IMPLEMENTED |
 
 Nothing in 1–10 existed before these batches (8 extends the existing fog, 10 the existing apparitions, 6 and 9 the
 existing hauntings). No feature is DEFERRED or BLOCKED. The open items are listed under each batch's "Not verified".
@@ -988,9 +992,13 @@ did since the last look.
   1x → 1.25x".
 - At the worst: "It can't get any worse than this."
 
+**Also for nice (owner's request, 14 Dec: "if you do good deeds make it go up"):** if being bad had made anything
+worse, one of those things (picked at random) goes one step back towards normal, never better than normal. They are
+told: "Santa forgave you a little: decreased speed: 1.5x → 1.25x" (the crucifix: "increased crucifix chance").
+
 **Neither:** nothing happens.
 
-**Being good never changes the steps**, in either direction (as asked).
+Each look moves at most one thing by one step: up when naughty, down when nice.
 
 ### What each step changes
 
@@ -1010,10 +1018,10 @@ factors.
   need no new tracking. Curing a zombie villager has no statistic, so it does not count yet.
 - **Owner's clarification (14 Dec), as implemented:** each 40-minute naughty look raises exactly ONE penalty by one
   step, picked at random among those not yet at their worst (the others are never touched). A nice look gives one
-  present and leaves every multiplier as it is. `santaMakesItWorseAStepAtATimeForBadDeeds` checks both: with three
+  present (and, since the owner's later request, undoes one step). `santaMakesItWorseAStepAtATimeForBadDeeds` checks the naughty side: with three
   at their worst, only the fourth can go up, and a look is never more than one step.
-- Nothing ever lowers a step. That is what "being good doesn't alter them" was taken to mean, so the steps are
-  permanent per player. Switching the setting off removes every effect.
+- At first nothing lowered a step ("being good doesn't alter them"). The owner then asked for good deeds to make it
+  go back up, and chose: a nice look undoes one step (see above). Switching the setting off removes every effect.
 
 ## Owner's addition: more detailed divine hands — IMPLEMENTED (procedural); animation kit sent
 
@@ -1045,7 +1053,7 @@ mirrored (its thumb on the other side).
 
 | Test | Checks |
 |---|---|
-| `santaGivesPresentsForGoodDeedsAtTheOwnersOdds` | 40,000 rolls within 1.2 points of 25/25/10/30/5/5, every amount in range, Fog of the Night at night; good deeds give a present into the inventory and a message; steps unchanged; full inventory drops at the feet with the "inventory was full" message; neither = nothing; save and load, clamped |
+| `santaGivesPresentsForGoodDeedsAtTheOwnersOdds` | 40,000 rolls within 1.2 points of 25/25/10/30/5/5, every amount in range, Fog of the Night at night; good deeds give a present into the inventory and a message, and undo exactly one step of one that was worse; back to normal step by step, never better; full inventory drops at the feet with the "inventory was full" message; neither = nothing; save and load, clamped |
 | `santaMakesItWorseAStepAtATimeForBadDeeds` | a killed villager outweighs 3 trades; no present; one step; the message with "1x → 1.25x" (or 0.75x); to the worst and no further; 2x / 0.5x; twice as fast hunting them, not stacking, normal for others; the spawn chance only goes up; off = all normal and not counting |
 | `theHandsAreJointedAndTheirFingersReallyClose` | 28 named bones; closed, every fingertip curls up and towards the palm; sizes and turns kept in any pose; the left hand is the exact mirror; in the scene 10 clouds + 2 × 28 parts, and nothing left after |
 
@@ -1122,3 +1130,189 @@ animations is covered by the hand kit (`FogLurker_Divine_Hand_Animation_Kit.zip`
 
 The EULA was not accepted (`eula=false`). No jar was built or handed out: the 1–25 jar waits for 24 Dec, 12:00
 Budapest.
+
+---
+
+# Owner's expansion: Santa Is FURIOUS
+
+From the owner's prompt `FogLurker_Santa_Furious_Expansion.md` (14 Dec). It extends the naughty-or-nice list above
+(`NaughtyOrNice` + `NiceList`) rather than adding a second system. The present table, the 40-minute look and the
+one-random-step punishment are unchanged.
+
+**The owner's answer on a conflict (14 Dec):** the prompt says penalty stages must never go down through good deeds,
+while the owner had just asked for a nice look to undo a step. Asked, the owner chose:
+- Before Furious: keep the existing undo (a nice look undoes one step).
+- During Furious: penalties cannot go down.
+- After forgiveness: the saved stages come back; gifts and step reduction are both disabled for good; any later step
+  up is permanent.
+
+## 1. Innocent-animal killstreaks
+
+- **Counted:** an animal (`Animal`) that is not a monster (`Enemy`), not tameable (cats, wolves, parrots...) and not a
+  fox, killed by the player's own blow, arrow or trident (`source.getEntity()` is that player).
+  - Cats, wolves, parrots and foxes are left out because Santa already counts them from the statistics (-3 / -2).
+    Counting them twice is what the prompt forbids.
+  - Falls, lava, other mobs, `/kill`, fake players, monsters, crops and breeding never count.
+- **The streak:** kills 1–4 count nothing. The 5th counts all five once (5 naughty points). Each kill after that counts
+  itself (1 point).
+- **Expiry:** a streak ends after 2,400 ticks (2 minutes) of the player's play with no counted kill. The points and the
+  lifetime count stay.
+- **The clock:** a per-player play clock (`NiceList.clock`, +20 a second while online, like the 40-minute look). Logging
+  out, changing dimension or restarting the server neither ends a streak nor lets anything run out.
+- **The look:** streak points are taken off the next 40-minute look's score, so a spree can make a look naughty.
+- **Villagers:** counted on their own (`lifetimeVillagers`), never in a streak. Their -10 still comes from the
+  statistics as before, so it is not counted twice.
+- **Hooks:**
+  - Forge: `LivingDeathEvent` at the lowest priority, skipping cancelled deaths (puppets cancel theirs).
+  - Fabric: `ServerLivingEntityEvents.AFTER_DEATH`, which never fires for a death `ALLOW_DEATH` stopped.
+
+## 2. Warning and fury
+
+- **125 counted kills:** the owner's warning, once, to that player only (verbatim):
+  "WARNING: / youve been VERY bad. / after killing 25 innocent animals. / santa will not forgive you. / nor will the
+  FogLurker."
+- **150:** SANTA IS FURIOUS.
+  - If one kill crosses both, the warning comes first, then the fury.
+- **Also Furious after:**
+  - 5 villagers killed by the player (`santaFuriousVillagers`, provisional), or
+  - a naughty look when all four steps are already at their worst.
+- **Normal punishment is unchanged:** one random step not yet at its worst, per naughty look.
+
+## 3. SANTA IS FURIOUS!
+
+Only they are told (verbatim): "santa is FURIOUS! // even the FogLurker is impressed." They also hear a wither's cry
+that only they hear.
+
+**For that player only:**
+
+| Override | How |
+|---|---|
+| Speed 3x | `factor(SPEED)` returns 3.0 (absolute; the saved step is not multiplied in) |
+| One-hit kill | its blow against them takes the enraged one-shot path, through armour. A raised shield and a Totem still work (tested). |
+| A visit every 7.5 minutes | every 9,000 ticks of their play, an attempt within the usual limits (see below) |
+| 100% attack | `attackChance` returns 1 for them; the visit is also spawned as an attack |
+| Crucifix 0% | `factor(CRUCIFIX)` = 0. The crucifix still answers, and the scene plays and always fails (ESCAPED) |
+| No presents | permanently (`everFurious`) |
+
+**The visit attempts** (`LurkerDirector.furiousVisit`):
+- Online players only.
+- They must be one it could visit anyway: alive, survival, not AFK, in the overworld when `overworldOnly`, not
+  left alone.
+- No more out than `maxConcurrent`.
+- Somewhere it can appear (nothing is force-loaded).
+- If one is already hunting them, the next attempt is 7.5 minutes later. If it can't come now, it tries again in
+  30 seconds.
+
+**What does not change:**
+- The spawn-rate step is not used while Furious (the cadence replaces it).
+- The saved steps are kept apart and can still go up on naughty looks, never down.
+
+## 4. Forgiveness
+
+- **Earning it:** while Furious, each nice look's points from good deeds are saved towards forgiveness, instead of a
+  present.
+  - Points from good deeds are trading, raids, breeding and defending villages, minus that look's streak points.
+  - Default: **100** (`santaRedemptionPoints`, provisional).
+- **Why it is hard but possible:** every deed is capped per look (8 trades, 2 raids, 5 breedings...), so a look gives
+  at most about 60. Repeating one action never farms it, and forgiveness takes at least two looks (80 minutes) of real
+  good deeds. The FogLurker's +10 never counts towards it.
+- **On forgiveness:** the owner's text (verbatim): "Santa has forgiven you. / But he hasn't forgotten. / Your punishment
+  has ended. Your consequences remain."
+  - The overrides end, and the saved steps are back exactly.
+  - Presents stay off for good, and no step is ever undone again (the owner's answer).
+- **New baseline:** the kill and villager counts start again from where they are. Old kills never make him Furious
+  again, but 150 new counted kills (or 5 new villagers) can. A repeated fury never touches the saved steps or the
+  permanent flags.
+
+## 5. The FogLurker's defeat
+
+- **Who gets it:** a player's own killing blow (the same attribution as its loot). It is credited once:
+  - a second death call does nothing
+  - a duplicate event does nothing (recent defeats are remembered by the creature's UUID)
+  - despawning, vanishing or another cause of death gives nothing
+- **Neutral:** no naughty points and nothing towards a streak. A streak in progress goes on.
+- **+10 nice points** at the next look. They never count towards forgiveness.
+- **Next streak x2:**
+  - Lasts 24,000 ticks of the player's play, so sleeping does not end it.
+  - It applies to the next streak that reaches 5, the first five included, for as long as that streak lasts within
+    the day. Then it is used up.
+  - Streaks of 4 or fewer don't use it.
+  - The lifetime count is never doubled, so the 125/150 thresholds count real kills. Villagers are never doubled.
+  - Another defeat restarts the day and adds another +10. The multiplier never goes above 2x.
+- **Message** (the optional text, verbatim): "Santa acknowledges your victory. / +10 Nice points. / Your next
+  qualifying killstreak will be judged more harshly for one Minecraft day."
+- **Loot and respawn:** unchanged (`dropCustomDeathLoot` and `LurkerDirector.onKilled` are untouched).
+
+## Settings (all new, Forge and Fabric)
+
+| Setting | Default | |
+|---|---|---|
+| `santaWarningKills` | 125 | the warning |
+| `santaFuriousKills` | 150 | Furious |
+| `santaFuriousVillagers` | 5 | provisional, as the prompt says |
+| `santaRedemptionPoints` | 100 | provisional, as the prompt says |
+
+The streak (5 kills, 2 minutes), the 7.5-minute cadence, 3x, +10 and the 24,000-tick day are fixed constants in
+`NaughtyOrNice`. `naughtyOrNice = false` switches all of it off.
+
+`/foglurker santa` now shows Furious and the forgiveness progress, and the saved steps separately.
+
+## Save data (migration)
+
+New fields in `NiceList`, saved inside each player's profile:
+- the clock, streak points and bonus points
+- the streak, when its last kill was, and its doubling
+- the next-streak doubling
+- the lifetime and baseline counts (kills and villagers)
+- the warned, furious and everFurious flags
+- forgiveness progress and the next visit attempt
+
+An older save has none of these and loads as nothing counted and not Furious; the existing steps are kept. Loading is
+clamped: a baseline never above its count, and `furious` implies `everFurious`. The recent-defeat UUIDs live only while
+the server runs (a dead creature never comes back), and are cleared on stop.
+
+## Tests (both builds)
+
+| Test | Checks |
+|---|---|
+| `santaCountsKillingSpreesNotFood` | real kills: 4 cows = 0, the 5th = 5, the 6th = +1; zombie, creeper, wolf, cat, fox, a cow's fall or lava death and harvested wheat count nothing; a 2-minute gap ends the streak (exactly 2 minutes still continues); the per-second clock ends it too; a villager is counted apart; the points make the next look naughty (one step) and are used up |
+| `santaWarnsThenIsFurious` | no warning at 124; the exact warning at 125, once; not Furious at 149; Furious at 150 with the exact text, only that player told; both in one spree (warning, then fury); 4 villagers no, the 5th (a real kill) yes, never as animals; all at the worst + naughty = Furious, steps kept; a neutral player untouched at 1x |
+| `santaFuriousIsOnlyForThem` | activating twice keeps the saved steps; 3x speed and crucifix 0 for them, 1x for the neutral player; its speed follows who it hunts; 100% attack (20 planned visits all attack) and the usual chance for the other; the crucifix answers and fails; one hit through diamond armour, a Totem still saves, the neutral player in the same armour lives; the cadence: hunted already = 7.5 minutes, too many out = none comes and it retries, otherwise one comes and attacks, not before its time, nothing for the neutral player |
+| `santaForgivesButNeverForgets` | Furious: 45/100 per look (1,000 trades count as 8), no present, nothing better; the +10 bonus is not redemption; a naughty look still raises one saved step; at 135 forgiven with the exact text, steps back exactly; then no present and no step undone; 5 old-baseline kills do not retrigger; 145 more = warning + Furious again, steps untouched |
+| `santaCountsTheFogLurkersDefeat` | a real killing blow: +10 once, the message once, neutral, the streak goes on, the day set; a second death call or a duplicate event changes nothing; vanished or lava-killed gives nothing; nothing for the other player; 4 kills don't use it; the next 5 = 10 points (lifetime 5), the 6th = 2; when the day runs out mid-streak, 1; the streak after is normal; the sky's time is not the clock; expired after 24,000 ticks; refreshed without stacking (2x, never 4x); +10 per defeat |
+| `santaFuriousOutlastsSavesDeathsAndTravel` | an old save loads with nothing new; every field round-trips through the whole profile (a restart); hand edits clamped; in the Nether still Furious, the streak kept, no visit there when overworld-only, the clock still running; after death and after respawning still Furious; logged out, the clock stops and nothing runs out; off = never Furious |
+
+The two earlier Santa tests still pass unchanged (presents, undoing a step before any fury, one step per naughty look).
+
+## Decisions
+
+- **Points model:** the prompt's "Naughty points" and "Nice points" are the existing look's score. Streak points count
+  against the next look, and the FogLurker's +10 for it. One system, as asked.
+- **Redemption counts net good deeds.** A look's good-deed points minus its streak points, never below zero. Doing
+  good and killing animals in the same 40 minutes earns little.
+- **During Furious the spawn-rate step is ignored**, so it is not stacked with the 7.5-minute cadence ("absolute
+  overrides").
+- **Pets and foxes stay with the statistics** (see 1). Every other passive or neutral animal counts: cows, sheep,
+  pigs, chickens, rabbits, horses, llamas, goats, bees, turtles, axolotls, polar bears, ocelots...
+- **Messages that are not the owner's** (short, new): the forgiveness progress ("Santa saw you being good. He is still
+  FURIOUS. (45/100)"), and after forgiveness "Santa saw you being good. But there are no more presents for you."
+
+## Not verified
+
+- **In play:** not played in a real session. The 7.5-minute visits, the 3x chase and the one-hit kill were checked by
+  tests, not judged for feel.
+- **Pathing at 3x:** whether its pathing keeps up at 3x speed over rough ground was not watched.
+- **Multiplayer:** isolation was checked with three test players on one server, not real clients.
+
+## Test runs (Santa Is FURIOUS)
+
+| Run | Result |
+|---|---|
+| Forge, first run | 127/129. `santaGivesPresents...` still expected the steps from before the owner's undo was added: the test now sets them before its save check. `santaFuriousIsOnlyForThem` hit a player who had just joined (3 seconds of spawn protection), so the crucifix never answered: the test now waits 4 seconds first. |
+| Fabric, first run | 126/129: the same two, plus a death right after a dimension change (a player still arriving cannot be hurt on 1.21.1): the test now dies before it travels. |
+| Forge, second run | **All 129 required tests passed** |
+| Forge, third run | 128/129: the tree test found an experience orb from the animals a Santa test killed. The tests now clear drops and orbs. |
+| **Forge 1.20.1, final** | **All 129 required tests passed** |
+| **Fabric 1.21.1, final** | **All 129 required tests passed** |
+
+The EULA was not accepted (`eula=false`). No jar was built or handed out.

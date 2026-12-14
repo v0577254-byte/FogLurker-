@@ -56,6 +56,9 @@ public final class ModEvents {
         net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DEATH.register(
                 (entity, source, amount) -> com.foglurker.brain.Puppets.allowDeath(entity));
         com.foglurker.world.InterventionEvents.register(); // the Crucifix
+        // Santa's list: innocent animals and villagers killed by a player (a death another mod stopped never gets here).
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.register(
+                com.foglurker.brain.NaughtyOrNice::onDeath);
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             LurkerDirector.onServerTick(server);
             AfkTracker.onServerTick(server);

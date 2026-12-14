@@ -18,6 +18,12 @@ public final class PlayerEvents {
     }
 
     /** Voice snippet retention: wipe anything that outlived its 30 days before the world even loads. */
+    /** Santa's list: innocent animals and villagers killed by a player (after every other mod: a cancelled death is no death). */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void onLivingDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
+        com.foglurker.brain.NaughtyOrNice.onDeath(event.getEntity(), event.getSource());
+    }
+
     @SubscribeEvent
     public static void onServerStarted(net.minecraftforge.event.server.ServerStartedEvent event) {
         com.foglurker.voice.VoiceRetention.onStart(System.currentTimeMillis());
