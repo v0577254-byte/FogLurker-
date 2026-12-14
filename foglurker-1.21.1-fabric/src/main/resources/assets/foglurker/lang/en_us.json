@@ -110,5 +110,20 @@
   "subtitles.foglurker.music.chase": "Something is chasing you",
   "subtitles.foglurker.event.divine_intervention": "The sky opens",
   "subtitles.foglurker.omen.church_bell": "A distant, cracked bell tolls",
-  "subtitles.foglurker.omen.false_salvation": "The sky opens... and closes"
+  "subtitles.foglurker.omen.false_salvation": "The sky opens... and closes",
+  "advancements.foglurker.divine_intervention.title": "Divine Intervention",
+  "advancements.foglurker.divine_intervention.description": "A Crucifix answered the blow that would have ended you",
+  "advancements.foglurker.a_christmas_miracle.title": "A Christmas Miracle",
+  "advancements.foglurker.a_christmas_miracle.description": "Watch the light carry it away",
+  "advancements.foglurker.god_has_abandoned_us.title": "God Has Abandoned Us",
+  "advancements.foglurker.god_has_abandoned_us.description": "Watch it tear free of the light",
+  "advancements.foglurker.against_all_odds.title": "Against All Odds",
+  "advancements.foglurker.against_all_odds.description": "Survive its rage",
+  "advancements.foglurker.silent_night.title": "Silent Night",
+  "advancements.foglurker.silent_night.description": "Hear bells where no bell should ring",
+  "advancements.foglurker.he_was_watching.title": "He Was Watching",
+  "advancements.foglurker.he_was_watching.description": "Live through something a Book of Prophecies foretold",
+  "foglurker.menu.seasonal.on": "Fog: on",
+  "foglurker.menu.seasonal.off": "Fog: off",
+  "foglurker.menu.seasonal.tooltip": "Fog Lurker's seasonal title screen (client setting seasonalMenu)"
 }

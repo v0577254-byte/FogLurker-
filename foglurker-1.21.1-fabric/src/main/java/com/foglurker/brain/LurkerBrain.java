@@ -2267,6 +2267,7 @@ public final class LurkerBrain {
     }
 
     private void startIntervention(ServerPlayer saved, DivineIntervention.Outcome outcome, boolean forceSky) {
+        com.foglurker.world.ModAdvancements.award(saved, com.foglurker.world.ModAdvancements.DIVINE_INTERVENTION);
         interventionUsed = true;
         meetingChase = false;
         halt();
@@ -2325,6 +2326,7 @@ public final class LurkerBrain {
 
     /** They outlasted the enraged chase. */
     private void survivedEnraged(ServerPlayer t) {
+        com.foglurker.world.ModAdvancements.award(t, com.foglurker.world.ModAdvancements.AGAINST_ALL_ODDS);
         t.displayClientMessage(Component.literal("It gave up. You survived.").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC), true);
         LurkerDirector.leaveAlone(t, MEETING_IMMUNITY_TICKS);
         meetingChase = false;

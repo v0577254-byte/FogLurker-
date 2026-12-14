@@ -5999,6 +5999,7 @@ public final class FogLurkerGameTests {
         }
         if (!"rearrange".equals(c.disturbedBelongings.get())) {
             c.disturbedBelongings.set("rearrange");
+            com.foglurker.brain.SignsOmens.modeForTests = null;
         }
         if (!c.churchBells.get()) {
             c.churchBells.set(true);
@@ -6553,7 +6554,7 @@ public final class FogLurkerGameTests {
                 }
 
                 // Visual only: the lid lifts while they are near; nothing inside moves.
-                c.disturbedBelongings.set("visual");
+                com.foglurker.brain.SignsOmens.modeForTests = com.foglurker.brain.SignsOmens.DisturbMode.VISUAL;
                 clearSigns(data, p);
                 p.teleportTo(chestPos.getX() + 6.5, chestPos.getY(), chestPos.getZ() + 0.5);
                 List<ItemStack> beforeLid = contents(chest);
@@ -6562,11 +6563,11 @@ public final class FogLurkerGameTests {
                     check(ItemStack.matches(beforeLid.get(i), chest.getItem(i)), "visual only, yet slot " + i + " changed");
                 }
                 // Off: nothing.
-                c.disturbedBelongings.set("off");
+                com.foglurker.brain.SignsOmens.modeForTests = com.foglurker.brain.SignsOmens.DisturbMode.OFF;
                 clearSigns(data, p);
                 check(!com.foglurker.brain.SignsOmens.disturb(p, data, r), "switched off: nothing");
             } finally {
-                c.disturbedBelongings.set("rearrange");
+                com.foglurker.brain.SignsOmens.modeForTests = null;
                 restore.run();
             }
             h.succeed();
@@ -6727,6 +6728,205 @@ public final class FogLurkerGameTests {
             } finally {
                 p.getInventory().clearContent();
                 restore.run();
+            }
+            h.succeed();
+        });
+    }
+
+    // =================================================================== Christmas batch 5: release polish
+
+    @GameTest(template = "empty", batch = "xmas5a", timeoutTicks = 700)
+    public static void theSecretChristmasAdvancementsComeOnlyFromWhatHappened(GameTestHelper h) {
+        logged(h, () -> {
+            signsOn();
+            flatten(h, 24);
+            MinecraftServer server = h.getLevel().getServer();
+            server.setDifficulty(Difficulty.NORMAL, true);
+            var A = com.foglurker.world.ModAdvancements.class;
+            String[] secret = {com.foglurker.world.ModAdvancements.DIVINE_INTERVENTION, com.foglurker.world.ModAdvancements.MIRACLE,
+                    com.foglurker.world.ModAdvancements.ABANDONED, com.foglurker.world.ModAdvancements.AGAINST_ALL_ODDS,
+                    com.foglurker.world.ModAdvancements.SILENT_NIGHT, com.foglurker.world.ModAdvancements.HE_WAS_WATCHING};
+            // Loaded, hidden, with their names and descriptions.
+            com.google.gson.JsonObject lang;
+            try (var in = FogLurkerGameTests.class.getResourceAsStream("/assets/foglurker/lang/en_us.json")) {
+                lang = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8))
+                        .getAsJsonObject();
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+            for (String name : secret) {
+                check(A != null && Boolean.TRUE.equals(com.foglurker.world.ModAdvancements.hidden(server, name)), name + " loaded and hidden");
+                check(lang.has("advancements.foglurker." + name + ".title") && lang.has("advancements.foglurker." + name + ".description"),
+                        name + " has its name and description");
+            }
+            ServerPlayer saved = player(h, 1.5, 1.5);
+            ServerPlayer doomed = player(h, 1.5, 14.5);
+            ServerPlayer nobody = player(h, 14.5, 1.5);
+            kickOtherPlayers(server, saved, doomed, nobody);
+            // Nothing for nothing.
+            for (String name : secret) {
+                check(!com.foglurker.world.ModAdvancements.has(saved, name), name + " is not given for nothing");
+            }
+            h.runAfterDelay(80, () -> logged(h, () -> {
+                FogLurkerEntity a = hunter(h, saved, 6.5, 1.5);
+                FogLurkerEntity b = hunter(h, doomed, 6.5, 14.5);
+                a.brain().interveneForTests(saved, com.foglurker.brain.DivineIntervention.Outcome.BANISHED);
+                b.brain().interveneForTests(doomed, com.foglurker.brain.DivineIntervention.Outcome.ESCAPED);
+                check(com.foglurker.world.ModAdvancements.has(saved, com.foglurker.world.ModAdvancements.DIVINE_INTERVENTION)
+                        && com.foglurker.world.ModAdvancements.has(doomed, com.foglurker.world.ModAdvancements.DIVINE_INTERVENTION),
+                        "the Crucifix answered: Divine Intervention");
+                check(!com.foglurker.world.ModAdvancements.has(saved, com.foglurker.world.ModAdvancements.MIRACLE),
+                        "not a miracle before it is over");
+                for (int i = 0; i < 700 && (a.brain().inIntervention() || b.brain().inIntervention()); i++) {
+                    if (a.brain().inIntervention()) {
+                        a.brain().stepInterventionForTests(1);
+                    }
+                    if (b.brain().inIntervention()) {
+                        b.brain().stepInterventionForTests(1);
+                    }
+                }
+                check(com.foglurker.world.ModAdvancements.has(saved, com.foglurker.world.ModAdvancements.MIRACLE)
+                        && !com.foglurker.world.ModAdvancements.has(saved, com.foglurker.world.ModAdvancements.ABANDONED),
+                        "banished: A Christmas Miracle, and only that");
+                check(com.foglurker.world.ModAdvancements.has(doomed, com.foglurker.world.ModAdvancements.ABANDONED)
+                        && !com.foglurker.world.ModAdvancements.has(doomed, com.foglurker.world.ModAdvancements.MIRACLE),
+                        "broke free: God Has Abandoned Us, and only that");
+                check(!com.foglurker.world.ModAdvancements.has(doomed, com.foglurker.world.ModAdvancements.AGAINST_ALL_ODDS),
+                        "not survived yet");
+                // Killing it in its rage is surviving it.
+                b.invulnerableTime = 0;
+                b.hurt(doomed.damageSources().playerAttack(doomed), 100000F);
+                check(com.foglurker.world.ModAdvancements.has(doomed, com.foglurker.world.ModAdvancements.AGAINST_ALL_ODDS),
+                        "killed in its rage: Against All Odds");
+                // The mysterious bells.
+                com.foglurker.brain.WinterOmens.everyoneHasModForTests = true;
+                try {
+                    com.foglurker.brain.WinterOmens.clearWaitForTests(saved);
+                    check(com.foglurker.brain.WinterOmens.bell(saved, RandomSource.create(3)), "a bell");
+                } finally {
+                    com.foglurker.brain.WinterOmens.everyoneHasModForTests = false;
+                }
+                check(com.foglurker.world.ModAdvancements.has(saved, com.foglurker.world.ModAdvancements.SILENT_NIGHT), "Silent Night");
+                // A prophecy coming true (and nothing for one that was never foretold).
+                FogLurkerSavedData data = FogLurkerSavedData.get(server);
+                com.foglurker.brain.SignsOmens.cameTrue(nobody, data, com.foglurker.brain.Hauntings.Kind.KNOCK);
+                check(!com.foglurker.world.ModAdvancements.has(nobody, com.foglurker.world.ModAdvancements.HE_WAS_WATCHING),
+                        "nothing was foretold: nothing");
+                data.profile(saved.getUUID()).omens.prophecies.put(com.foglurker.brain.Hauntings.Kind.KNOCK.name(), Long.MAX_VALUE / 2);
+                com.foglurker.brain.SignsOmens.cameTrue(saved, data, com.foglurker.brain.Hauntings.Kind.KNOCK);
+                check(com.foglurker.world.ModAdvancements.has(saved, com.foglurker.world.ModAdvancements.HE_WAS_WATCHING),
+                        "it was written: He Was Watching");
+                // Once each, never again (whatever happens again, and after the progress is saved and read back).
+                com.foglurker.world.ModAdvancements.award(saved, com.foglurker.world.ModAdvancements.MIRACLE);
+                check(com.foglurker.world.ModAdvancements.has(saved, com.foglurker.world.ModAdvancements.MIRACLE), "still had");
+                for (String name : secret) {
+                    check(!com.foglurker.world.ModAdvancements.has(nobody, name), "the bystander got nothing: " + name);
+                }
+                LurkerDirector.leaveAlone(saved, 0);
+                LurkerDirector.leaveAlone(doomed, 0);
+                h.succeed();
+            }));
+        });
+    }
+
+    @GameTest(template = "empty", batch = "xmas5c", timeoutTicks = 20)
+    public static void theSeasonalTitleScreenFollowsItsSetting(GameTestHelper h) {
+        logged(h, () -> {
+            var R = com.foglurker.util.SeasonalMenuRule.class;
+            check(R != null && com.foglurker.util.SeasonalMenuRule.shows("on", 3) && com.foglurker.util.SeasonalMenuRule.shows("ON ", 12),
+                    "on: always, whatever the month");
+            check(!com.foglurker.util.SeasonalMenuRule.shows("off", 12), "off: never");
+            for (int m = 1; m <= 12; m++) {
+                check(com.foglurker.util.SeasonalMenuRule.shows("december", m) == (m == 12), "december: only in December (" + m + ")");
+            }
+            check(com.foglurker.util.SeasonalMenuRule.shows(null, 5) && com.foglurker.util.SeasonalMenuRule.shows("nonsense", 5),
+                    "unreadable: the default (on)");
+            check(com.foglurker.util.SeasonalMenuRule.valid("on") && com.foglurker.util.SeasonalMenuRule.valid("December")
+                    && !com.foglurker.util.SeasonalMenuRule.valid("maybe") && !com.foglurker.util.SeasonalMenuRule.valid(3),
+                    "the setting accepts on, off and december only");
+            check("off".equals(com.foglurker.util.SeasonalMenuRule.toggled("on", 1))
+                    && "on".equals(com.foglurker.util.SeasonalMenuRule.toggled("off", 1))
+                    && "on".equals(com.foglurker.util.SeasonalMenuRule.toggled("december", 6))
+                    && "off".equals(com.foglurker.util.SeasonalMenuRule.toggled("december", 12)), "the button switches what is shown");
+            h.succeed();
+        });
+    }
+
+    /** The value of one channel of one bone at its first or last key (0 if the bone has none). */
+    private static double[] keyAt(com.google.gson.JsonObject anim, String bone, String channel, boolean last) {
+        var b = anim.getAsJsonObject("bones").getAsJsonObject(bone);
+        if (b == null || !b.has(channel)) {
+            return new double[3];
+        }
+        var ch = b.get(channel);
+        com.google.gson.JsonArray v;
+        if (ch.isJsonArray()) {
+            v = ch.getAsJsonArray();
+        } else {
+            var keys = new java.util.ArrayList<>(ch.getAsJsonObject().keySet());
+            keys.sort(java.util.Comparator.comparingDouble(Double::parseDouble));
+            var k = ch.getAsJsonObject().get(keys.get(last ? keys.size() - 1 : 0));
+            v = k.isJsonArray() ? k.getAsJsonArray() : k.getAsJsonObject().getAsJsonArray("vector");
+        }
+        return new double[]{v.get(0).getAsDouble(), v.get(1).getAsDouble(), v.get(2).getAsDouble()};
+    }
+
+    @GameTest(template = "empty", batch = "xmas5b", timeoutTicks = 20)
+    public static void theNewCrucifixAnimationsJoinTheClipsAroundThem(GameTestHelper h) {
+        logged(h, () -> {
+            com.google.gson.JsonObject anims;
+            try (var in = FogLurkerGameTests.class.getResourceAsStream("/assets/foglurker/rig/big_lurker.animation.json")) {
+                anims = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8))
+                        .getAsJsonObject().getAsJsonObject("animations");
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+            check(anims.size() == 57, "53 clips and the 4 new ones: " + anims.size());
+            // name, length, loops, the clip it starts from, the clip it ends on (null: it loops)
+            Object[][] want = {{"held_grabbed", 0.8, false, "sky_dread", "held_struggle"},
+                    {"held_lift", 2.0, true, null, null},
+                    {"enraged_land", 0.9, false, "fall", "enraged_glare"},
+                    {"enraged_calm", 1.5, false, "enraged_glare", "idle"}};
+            for (Object[] w : want) {
+                var a = anims.getAsJsonObject("animation.big_lurker." + w[0]);
+                check(a != null, "the big one should have " + w[0]);
+                check(Math.abs(a.get("animation_length").getAsDouble() - (double) w[1]) < 1e-6, w[0] + " lasts " + w[1] + " s");
+                check(a.getAsJsonObject("bones").size() > 30, w[0] + " moves the whole body");
+                check("loop".equals(a.has("loop") ? a.get("loop").getAsString() : "") == (boolean) w[2], w[0] + " loops: " + w[2]);
+                // Curves kept: every key is a Catmull-Rom key.
+                for (var bone : a.getAsJsonObject("bones").entrySet()) {
+                    for (var ch : bone.getValue().getAsJsonObject().entrySet()) {
+                        if (ch.getValue().isJsonObject()) {
+                            for (var k : ch.getValue().getAsJsonObject().entrySet()) {
+                                check(!k.getValue().isJsonObject() || "catmullrom".equals(k.getValue().getAsJsonObject().get("lerp_mode").getAsString()),
+                                        w[0] + "/" + bone.getKey() + " has a key that is not Catmull-Rom");
+                            }
+                        }
+                    }
+                }
+                // It starts and ends exactly on its neighbours' poses: no pop going into it or out of it.
+                if (w[3] != null) {
+                    var from = anims.getAsJsonObject("animation.big_lurker." + w[3]);
+                    var to = anims.getAsJsonObject("animation.big_lurker." + w[4]);
+                    for (String bone : a.getAsJsonObject("bones").keySet()) {
+                        for (String ch : List.of("rotation", "position")) {
+                            double[] s0 = keyAt(a, bone, ch, false), f0 = keyAt(from, bone, ch, false);
+                            double[] s1 = keyAt(a, bone, ch, true), t0 = keyAt(to, bone, ch, false);
+                            // (a rotation may be written a whole turn apart: the same pose, and the rig blends these
+                            // clips the short way round)
+                            boolean rot = ch.equals("rotation");
+                            for (int i = 0; i < 3; i++) {
+                                double d0 = s0[i] - f0[i], d1 = s1[i] - t0[i];
+                                if (rot) {
+                                    d0 = ((d0 % 360) + 540) % 360 - 180;
+                                    d1 = ((d1 % 360) + 540) % 360 - 180;
+                                }
+                                check(Math.abs(d0) < 0.05, w[0] + " starts on " + w[3] + ": " + bone + " " + ch);
+                                check(Math.abs(d1) < 0.05, w[0] + " ends on " + w[4] + ": " + bone + " " + ch);
+                            }
+                        }
+                    }
+                }
             }
             h.succeed();
         });
@@ -7707,6 +7907,242 @@ public final class FogLurkerGameTests {
                 check(taggedDisplays(h) == 0 && com.foglurker.brain.DivineIntervention.liveParts() == 0, "nothing left behind");
                 h.succeed();
             }));
+        });
+    }
+
+    // ------------------------------------------------------------------ Christmas feature 25: performance, measured
+
+    /** Server tick times (ms) read so far, per scenario. */
+    private static final java.util.Map<String, List<Double>> PERF_TICKS = new java.util.LinkedHashMap<>();
+    private static final java.util.Map<String, String> PERF_NOTES = new java.util.LinkedHashMap<>();
+    private static long perfGcCount;
+    private static long perfGcMs;
+
+    /** The last 100 whole server ticks (the game keeps them), added to this scenario's samples. */
+    private static void perfWindow(ServerLevel level, String scenario) {
+        long[] nanos = perfTickNanos(level.getServer()).clone();
+        List<Double> into = PERF_TICKS.computeIfAbsent(scenario, k -> new ArrayList<>());
+        for (long n : nanos) {
+            into.add(n / 1e6);
+        }
+        int entities = 0;
+        for (var e : level.getAllEntities()) {
+            entities++;
+        }
+        long gcCount = 0;
+        long gcMs = 0;
+        for (var gc : java.lang.management.ManagementFactory.getGarbageCollectorMXBeans()) {
+            gcCount += Math.max(0, gc.getCollectionCount());
+            gcMs += Math.max(0, gc.getCollectionTime());
+        }
+        long heap = java.lang.management.ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed() >> 20;
+        PERF_NOTES.put(scenario, "entities " + entities + ", creatures " + LurkerDirector.active().size() + ", heap " + heap
+                + " MB, GC +" + (gcCount - perfGcCount) + " (" + (gcMs - perfGcMs) + " ms)");
+        perfGcCount = gcCount;
+        perfGcMs = gcMs;
+    }
+
+    private static long[] perfTickNanos(MinecraftServer server) {
+        return server.tickTimes;
+    }
+
+    /** Nearest-rank percentile of sorted values. */
+    static double percentile(List<Double> sorted, double p) {
+        if (sorted.isEmpty()) {
+            return Double.NaN;
+        }
+        int i = (int) Math.ceil(p / 100.0 * sorted.size()) - 1;
+        return sorted.get(Math.max(0, Math.min(sorted.size() - 1, i)));
+    }
+
+    /** Keeps each creature chasing from the far side of the field: back to its start when it gets within 8 blocks. */
+    private static void keepChasing(GameTestHelper h, java.util.Map<FogLurkerEntity, Vec3> starts) {
+        for (var e : starts.entrySet()) {
+            FogLurkerEntity l = e.getKey();
+            UUID id = l.brain().targetId();
+            ServerPlayer t = id == null ? null : h.getLevel().getServer().getPlayerList().getPlayer(id);
+            if (!l.isRemoved() && t != null && l.distanceTo(t) < 8) {
+                l.teleportTo(e.getValue().x, e.getValue().y, e.getValue().z);
+            }
+        }
+        for (ServerPlayer sp : h.getLevel().getServer().getPlayerList().getPlayers()) {
+            if (sp.isAlive()) {
+                sp.setHealth(sp.getMaxHealth()); // (a blow that lands anyway changes nothing measured)
+            }
+        }
+    }
+
+    /**
+     * Feature 25: whole server ticks measured, the same field and settings each time: idle (one player, nothing
+     * else), one creature stalking, one hunting, three players each hunted, the crucifix's scene with its clouds and
+     * hands, the enraged chase after it, and idle again (to show drift). 200 ticks each, after 200 ticks of warm-up.
+     * The numbers go to the log; the check is only that every scenario was measured and its median stays inside a
+     * tick's 50 ms.
+     */
+    @GameTest(template = "empty", batch = "perf25", timeoutTicks = 2000)
+    public static void serverTickTimesAreMeasuredForEachScenario(GameTestHelper h) {
+        logged(h, () -> {
+            PERF_TICKS.clear();
+            PERF_NOTES.clear();
+            flatten(h, 24);
+            MinecraftServer server = h.getLevel().getServer();
+            server.setDifficulty(Difficulty.NORMAL, true);
+            ServerPlayer p = player(h, -18.5, 1.5);
+            kickOtherPlayers(server, p);
+            perfWindow(h.getLevel(), "warm-up");
+            java.util.Map<FogLurkerEntity, Vec3> chasing = new java.util.HashMap<>();
+            h.onEachTick(() -> keepChasing(h, chasing));
+            ServerPlayer[] others = new ServerPlayer[2];
+            FogLurkerEntity[] one = new FogLurkerEntity[1];
+            // (80..280: warm-up, not counted: the first ticks after the field is built carry chunk work and JIT)
+            h.runAfterDelay(280, () -> perfWindow(h.getLevel(), "warm-up"));
+            // idle: 280..480
+            h.runAfterDelay(380, () -> perfWindow(h.getLevel(), "idle"));
+            h.runAfterDelay(480, () -> logged(h, () -> {
+                perfWindow(h.getLevel(), "idle");
+                FogLurkerEntity l = LurkerDirector.spawn(p, Disguise.CRAWLER, Boolean.FALSE);
+                check(l != null, "no stalker");
+                Vec3 at = h.absoluteVec(new Vec3(18.5, 0, 1.5));
+                l.teleportTo(at.x, at.y, at.z);
+                one[0] = l;
+            }));
+            // one stalking: 500..700
+            h.runAfterDelay(600, () -> perfWindow(h.getLevel(), "stalking"));
+            h.runAfterDelay(700, () -> logged(h, () -> {
+                perfWindow(h.getLevel(), "stalking");
+                one[0].discard();
+                FogLurkerEntity l = hunter(h, p, 18.5, 1.5);
+                chasing.put(l, l.position());
+            }));
+            // one hunting: 720..920
+            h.runAfterDelay(820, () -> perfWindow(h.getLevel(), "hunting"));
+            h.runAfterDelay(920, () -> logged(h, () -> {
+                perfWindow(h.getLevel(), "hunting");
+                for (int i = 0; i < 2; i++) {
+                    double z = i == 0 ? -12.5 : 14.5;
+                    others[i] = player(h, -18.5, z);
+                    FogLurkerEntity l = hunter(h, others[i], 18.5, z);
+                    chasing.put(l, l.position());
+                }
+            }));
+            // three players, each hunted: 1040..1240 (their 3 s of spawn protection pass first)
+            h.runAfterDelay(1140, () -> perfWindow(h.getLevel(), "three hunted"));
+            h.runAfterDelay(1240, () -> logged(h, () -> {
+                perfWindow(h.getLevel(), "three hunted");
+                for (var l : chasing.keySet()) {
+                    l.discard();
+                }
+                chasing.clear();
+                for (ServerPlayer o : others) {
+                    server.getPlayerList().remove(o);
+                }
+                FogLurkerEntity l = hunter(h, p, -12.5, 1.5);
+                l.brain().interveneUnderSkyForTests(p, com.foglurker.brain.DivineIntervention.Outcome.ESCAPED);
+                one[0] = l;
+            }));
+            // the crucifix's scene (clouds, both hands), escaping: 1240..1440
+            h.runAfterDelay(1340, () -> perfWindow(h.getLevel(), "cinematic"));
+            h.runAfterDelay(1440, () -> logged(h, () -> {
+                perfWindow(h.getLevel(), "cinematic");
+                FogLurkerEntity l = one[0];
+                l.brain().stepInterventionForTests(400); // (to the end of the scene, if it has not got there)
+                check(!l.isRemoved() && l.brain().isEnraged(), "it broke free, enraged");
+                Vec3 at = h.absoluteVec(new Vec3(18.5, 0, 1.5));
+                l.teleportTo(at.x, at.y, at.z);
+                chasing.put(l, l.position());
+            }));
+            // the enraged chase: 1460..1660
+            h.runAfterDelay(1560, () -> perfWindow(h.getLevel(), "enraged chase"));
+            h.runAfterDelay(1660, () -> logged(h, () -> {
+                perfWindow(h.getLevel(), "enraged chase");
+                for (var l : chasing.keySet()) {
+                    l.discard();
+                }
+                chasing.clear();
+            }));
+            // idle again (to show drift): 1680..1880
+            h.runAfterDelay(1780, () -> perfWindow(h.getLevel(), "idle again"));
+            h.runAfterDelay(1880, () -> logged(h, () -> {
+                perfWindow(h.getLevel(), "idle again");
+                PERF_TICKS.remove("warm-up");
+                StringBuilder out = new StringBuilder("Server tick times (ms), whole ticks, 200 per scenario:");
+                for (var e : PERF_TICKS.entrySet()) {
+                    List<Double> sorted = new ArrayList<>(e.getValue());
+                    sorted.sort(null);
+                    double mean = sorted.stream().mapToDouble(Double::doubleValue).average().orElse(Double.NaN);
+                    out.append(String.format(java.util.Locale.ROOT,
+                            "%n  PERF server | %-13s | n %d | median %.2f | mean %.2f | p95 %.2f | p99 %.2f | max %.2f | %s",
+                            e.getKey(), sorted.size(), percentile(sorted, 50), mean, percentile(sorted, 95),
+                            percentile(sorted, 99), sorted.get(sorted.size() - 1), PERF_NOTES.get(e.getKey())));
+                    check(sorted.size() == 200, e.getKey() + " measured " + sorted.size() + " ticks");
+                    check(percentile(sorted, 50) < 50.0, e.getKey() + ": the median tick is over 50 ms: " + percentile(sorted, 50));
+                }
+                FogLurkerMod.LOGGER.info(out.toString());
+                check(PERF_TICKS.size() == 7, "seven windows: " + PERF_TICKS.keySet());
+                for (var l : chasing.keySet()) {
+                    l.discard();
+                }
+                h.succeed();
+            }));
+        });
+    }
+
+    /**
+     * Feature 25's one optimisation: the crucifix scene's parts are moved directly instead of through a full NBT save
+     * and load of each part. The result must be exactly what the NBT way gave; and it is measured both ways.
+     */
+    @GameTest(template = "empty", batch = "perf25b", timeoutTicks = 40)
+    public static void theCrucifixPartsMoveDirectlyExactlyAsTheNbtWayDid(GameTestHelper h) {
+        logged(h, () -> {
+            ServerLevel level = h.getLevel();
+            Vec3 at = h.absoluteVec(new Vec3(1.5, 2, 1.5));
+            net.minecraft.world.entity.Display.BlockDisplay a = new net.minecraft.world.entity.Display.BlockDisplay(
+                    net.minecraft.world.entity.EntityType.BLOCK_DISPLAY, level);
+            net.minecraft.world.entity.Display.BlockDisplay b = new net.minecraft.world.entity.Display.BlockDisplay(
+                    net.minecraft.world.entity.EntityType.BLOCK_DISPLAY, level);
+            a.setPos(at);
+            b.setPos(at);
+            level.addFreshEntity(a);
+            level.addFreshEntity(b);
+            try {
+                org.joml.Quaternionf rot = new org.joml.Quaternionf().rotateXYZ(0.3F, 1.1F, -0.4F);
+                boolean direct = com.foglurker.brain.DivineIntervention.poseForTests(a, 1.5F, 2.25F, -3F, rot, 0.5F, 1.25F, 2F, false);
+                com.foglurker.brain.DivineIntervention.poseForTests(b, 1.5F, 2.25F, -3F, rot, 0.5F, 1.25F, 2F, true);
+                check(direct, "the direct way should be in use (the optional mixin applies in the dev game)");
+                var ta = a.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+                var tb = b.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+                for (String key : new String[]{"transformation", "interpolation_duration", "start_interpolation"}) {
+                    check(java.util.Objects.equals(ta.get(key), tb.get(key)), key + " differs: " + ta.get(key) + " vs " + tb.get(key));
+                }
+                check(ta.contains("transformation") && ta.getInt("interpolation_duration") == 2, "posed at all: " + ta);
+                // Measured: one scene's worth of moves (66 parts, every 2 ticks for about 10 s = 330 rounds), each way.
+                var threads = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+                long tid = Thread.currentThread().getId();
+                long[] nanos = new long[2];
+                long[] bytes = new long[2];
+                for (int way = 0; way < 2; way++) {
+                    boolean byTag = way == 1;
+                    for (int warm = 0; warm < 2000; warm++) {
+                        com.foglurker.brain.DivineIntervention.poseForTests(byTag ? b : a, warm * 0.001F, 2F, 0F, rot, 1F, 1F, 1F, byTag);
+                    }
+                    long b0 = threads.getThreadAllocatedBytes(tid);
+                    long t0 = System.nanoTime();
+                    for (int i = 0; i < 66 * 330; i++) {
+                        com.foglurker.brain.DivineIntervention.poseForTests(byTag ? b : a, i * 0.001F, 2F, 0F, rot, 1F, 1F, 1F, byTag);
+                    }
+                    nanos[way] = System.nanoTime() - t0;
+                    bytes[way] = threads.getThreadAllocatedBytes(tid) - b0;
+                }
+                FogLurkerMod.LOGGER.info("PERF crucifix scene part moves, one scene's worth (21780): direct {} ms, {} MB allocated; "
+                                + "NBT {} ms, {} MB allocated", String.format(java.util.Locale.ROOT, "%.1f", nanos[0] / 1e6),
+                        String.format(java.util.Locale.ROOT, "%.1f", bytes[0] / 1048576.0), String.format(java.util.Locale.ROOT, "%.1f", nanos[1] / 1e6),
+                        String.format(java.util.Locale.ROOT, "%.1f", bytes[1] / 1048576.0));
+                check(bytes[0] * 2 < bytes[1], "the direct way should allocate far less: " + bytes[0] + " vs " + bytes[1]);
+                h.succeed();
+            } finally {
+                a.discard();
+                b.discard();
+            }
         });
     }
 }

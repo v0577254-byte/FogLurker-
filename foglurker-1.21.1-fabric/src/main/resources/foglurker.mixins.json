@@ -20,7 +20,8 @@
     "GameRendererMixin",
     "GuiMixin",
     "ChatComponentMixin",
-    "CommandHistoryMixin"
+    "CommandHistoryMixin",
+    "TitleScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -12,7 +12,8 @@
     "PoolPieceGroundAccessor",
     "VillageWellPlacementMixin",
     "LivingEntityAccessor",
-    "WolfInvoker"
+    "WolfInvoker",
+    "DisplayInvoker"
   ],
   "client": [
     "SheepAccessor",

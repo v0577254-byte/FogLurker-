@@ -406,6 +406,7 @@ public final class SignsOmens {
         if (until != null && until > now(p)) {
             prof.omens.note(Omens.day(p.level()) + "it was written.\n\nyou should\nhave read\nfurther.");
             data.setDirty();
+            com.foglurker.world.ModAdvancements.award(p, com.foglurker.world.ModAdvancements.HE_WAS_WATCHING);
         }
     }
 
@@ -515,7 +516,13 @@ public final class SignsOmens {
         OFF
     }
 
+    /** For the game tests: the mode to use instead of the setting (null: the setting). */
+    public static DisturbMode modeForTests;
+
     public static DisturbMode disturbMode() {
+        if (modeForTests != null) {
+            return modeForTests; // (tests: changing the config file mid-run races with Forge re-reading it)
+        }
         String s = FogLurkerConfig.COMMON.disturbedBelongings.get().trim().toLowerCase(Locale.ROOT);
         return switch (s) {
             case "visual", "visual_only", "visual-only" -> DisturbMode.VISUAL;

@@ -9,6 +9,7 @@
     "FogArmorAnvilMixin",
     "FogArmorDefenseMixin",
     "FogArmorEnchantMixin",
+    "DisplayInvoker",
     "FogWellTemplateAccessor",
     "PoolPieceGroundAccessor",
     "VillageWellPlacementMixin"
@@ -18,6 +19,7 @@
   },
   "client": [
     "FogArmorTextureMixin",
-    "ScareVolumeMixin"
+    "ScareVolumeMixin",
+    "TitleScreenMixin"
   ]
 }

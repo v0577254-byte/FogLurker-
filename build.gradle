@@ -58,10 +58,18 @@ minecraft {
             }
             if (project.hasProperty('foglurkerShowcase')) {
                 property 'foglurker.showcase', 'true'
+                // Dev only: -PfoglurkerJfr=/path/file.jfr  records a Java Flight Recording (profile settings) of the run.
+                if (project.hasProperty('foglurkerJfr')) {
+                    jvmArg "-XX:StartFlightRecording=filename=${project.property('foglurkerJfr')},settings=profile,dumponexit=true"
+                }
                 if (project.hasProperty('foglurkerScene')) {
                     property 'foglurker.scene', project.property('foglurkerScene').toString()
                 }
-                args '--quickPlaySingleplayer', 'FogShowcase', '--width', '1280', '--height', '720'
+                if (project.findProperty('foglurkerScene') == 'menu') {
+                    args '--width', '1280', '--height', '720' // (the title screen itself: no world)
+                } else {
+                    args '--quickPlaySingleplayer', 'FogShowcase', '--width', '1280', '--height', '720'
+                }
                 mods {
                     "${mod_id}" {
                         source sourceSets.gametest

@@ -79,6 +79,23 @@ for structure, adv, item, title, desc in PLACES:
     ADVANCEMENTS[adv] = ("off_the_map", item, title, desc, {"found": found(structure)}, "task", False, 0)
 ADVANCEMENTS["mapped_the_fog"] = ("off_the_map", "minecraft:filled_map", "Mapped the Fog",
                                   "Find every kind of place it haunts", {s: found(s) for s, *_ in PLACES}, "challenge", False, 100)
+# The Christmas update's secret ones: hidden until earned, all granted by the mod itself (ModAdvancements).
+CHRISTMAS = {
+    "divine_intervention": ("root", "foglurker:crucifix", "Divine Intervention",
+                            "A Crucifix answered the blow that would have ended you", "goal", 0),
+    "a_christmas_miracle": ("divine_intervention", "minecraft:glow_berries", "A Christmas Miracle",
+                            "Watch the light carry it away", "challenge", 50),
+    "god_has_abandoned_us": ("divine_intervention", "minecraft:wither_rose", "God Has Abandoned Us",
+                             "Watch it tear free of the light", "goal", 0),
+    "against_all_odds": ("god_has_abandoned_us", "minecraft:totem_of_undying", "Against All Odds",
+                         "Survive its rage", "challenge", 100),
+    "silent_night": ("root", "minecraft:bell", "Silent Night",
+                     "Hear bells where no bell should ring", "task", 0),
+    "he_was_watching": ("root", "minecraft:written_book", "He Was Watching",
+                        "Live through something a Book of Prophecies foretold", "goal", 0),
+}
+for name, (parent, item, title, desc, frame, xp) in CHRISTMAS.items():
+    ADVANCEMENTS[name] = (parent, item, title, desc, {"done": CODE}, frame, True, xp)
 ALL_REQUIRED = {"mapped_the_fog"}  # every criterion needed (the rest: any one)
 
 

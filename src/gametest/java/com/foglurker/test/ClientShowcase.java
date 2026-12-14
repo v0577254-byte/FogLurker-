@@ -66,6 +66,10 @@ public final class ClientShowcase {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
+        if ("menu".equals(System.getProperty("foglurker.scene"))) {
+            menuScene(mc);
+            return;
+        }
         MinecraftServer server = mc.getSingleplayerServer();
         if (mc.level == null || mc.player == null || server == null) {
             return;
@@ -218,6 +222,10 @@ public final class ClientShowcase {
         }
         if (scene.startsWith("atmos")) {
             atmosScene(mc, server);
+            return;
+        }
+        if (scene.equals("perf")) {
+            perfScene(mc, server);
             return;
         }
         if (scene.startsWith("winter")) {
@@ -2326,6 +2334,254 @@ public final class ClientShowcase {
         }
     }
 
+    // ------------------------------------------------------------------ Christmas feature 25: frame times, measured
+
+    /** Frame times (ms) of the scenario being measured; null: not measuring. */
+    private static java.util.List<Double> frameMs;
+    private static long lastFrame;
+    private static final java.util.Map<String, java.util.List<Double>> PERF_FRAMES = new java.util.LinkedHashMap<>();
+    private static final java.util.Map<String, java.util.List<Double>> PERF_SERVER = new java.util.LinkedHashMap<>();
+    private static final java.util.Map<String, String> PERF_NOTES = new java.util.LinkedHashMap<>();
+    private static long perfGcCount;
+    private static long perfGcMs;
+    private static net.minecraft.world.phys.Vec3 perfStart;
+
+    @SubscribeEvent
+    public static void onFrame(TickEvent.RenderTickEvent event) {
+        if (event.phase != TickEvent.Phase.START || !ENABLED) {
+            return;
+        }
+        long now = System.nanoTime();
+        if (frameMs != null && lastFrame != 0) {
+            frameMs.add((now - lastFrame) / 1e6);
+        }
+        lastFrame = now;
+    }
+
+    private static void perfBegin(String scenario) {
+        frameMs = PERF_FRAMES.computeIfAbsent(scenario, k -> new java.util.ArrayList<>());
+        lastFrame = 0;
+    }
+
+    private static void perfServerWindow(MinecraftServer server, String scenario) {
+        long[] nanos = server.tickTimes.clone();
+        java.util.List<Double> into = PERF_SERVER.computeIfAbsent(scenario, k -> new java.util.ArrayList<>());
+        for (long n : nanos) {
+            into.add(n / 1e6);
+        }
+    }
+
+    private static void perfGcBaseline() {
+        perfGcCount = 0;
+        perfGcMs = 0;
+        for (var gc : java.lang.management.ManagementFactory.getGarbageCollectorMXBeans()) {
+            perfGcCount += Math.max(0, gc.getCollectionCount());
+            perfGcMs += Math.max(0, gc.getCollectionTime());
+        }
+    }
+
+    private static void perfEnd(Minecraft mc, String scenario) {
+        frameMs = null;
+        long gcCount = 0;
+        long gcMs = 0;
+        for (var gc : java.lang.management.ManagementFactory.getGarbageCollectorMXBeans()) {
+            gcCount += Math.max(0, gc.getCollectionCount());
+            gcMs += Math.max(0, gc.getCollectionTime());
+        }
+        long heap = java.lang.management.ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed() >> 20;
+        PERF_NOTES.put(scenario, "entities " + mc.level.getEntityCount() + ", particles " + mc.particleEngine.countParticles()
+                + ", own fog frames/s " + com.foglurker.client.DepthFog.framesLastSecond() + ", heap " + heap + " MB, GC +"
+                + (gcCount - perfGcCount) + " (" + (gcMs - perfGcMs) + " ms)");
+        perfGcCount = gcCount;
+        perfGcMs = gcMs;
+    }
+
+    private static String perfRow(String kind, String scenario, java.util.List<Double> values, String note) {
+        java.util.List<Double> sorted = new java.util.ArrayList<>(values);
+        sorted.sort(null);
+        if (sorted.isEmpty()) {
+            return "\n  PERF " + kind + " | " + scenario + " | unavailable (no samples)";
+        }
+        double mean = sorted.stream().mapToDouble(Double::doubleValue).average().orElse(Double.NaN);
+        return String.format(java.util.Locale.ROOT,
+                "%n  PERF %s | %-13s | n %d | median %.2f | mean %.2f | p95 %.2f | p99 %.2f | max %.2f | %s",
+                kind, scenario, sorted.size(), pct(sorted, 50), mean, pct(sorted, 95), pct(sorted, 99),
+                sorted.get(sorted.size() - 1), note == null ? "" : note);
+    }
+
+    private static double pct(java.util.List<Double> sorted, double p) {
+        int i = (int) Math.ceil(p / 100.0 * sorted.size()) - 1;
+        return sorted.get(Math.max(0, Math.min(sorted.size() - 1, i)));
+    }
+
+    /**
+     * Feature 25: frame times on the same field, view and settings: idle (daylight, nothing), fog (the creature's fog
+     * at 0.7, nothing else), chase (one creature hunting you from 30 blocks off, sent back each time it gets close),
+     * the crucifix's scene (clouds and hands), the enraged chase after it, then idle again (to show drift). An 18 s
+     * warm-up first, then 20 s each; the integrated server's ticks are read in the same windows. Every frame between
+     * two RenderTickEvents counts. Logged as "PERF client" and "PERF server" rows.
+     */
+    private static void perfScene(Minecraft mc, MinecraftServer server) {
+        int t = ticks - 100;
+        if (t < 0) {
+            return;
+        }
+        if (t == 0) {
+            // The animation file: how long one full read takes (as the worker thread does it), 5 times.
+            try {
+                var files = com.foglurker.client.BigLurkerRig.class.getDeclaredField("ANIM_FILES");
+                var bones = com.foglurker.client.BigLurkerRig.class.getDeclaredField("BONES");
+                files.setAccessible(true);
+                bones.setAccessible(true);
+                java.util.List<Double> ms = new java.util.ArrayList<>();
+                for (int i = 0; i < 5; i++) {
+                    long t0 = System.nanoTime();
+                    var lib = com.foglurker.client.GeoAnimations.load(
+                            (java.util.List<net.minecraft.resources.ResourceLocation>) files.get(null), (String[]) bones.get(null));
+                    ms.add((System.nanoTime() - t0) / 1e6);
+                    if (lib == null) {
+                        FogLurkerMod.LOGGER.warn("Showcase: the animation file did not load");
+                    }
+                }
+                FogLurkerMod.LOGGER.info("PERF animation file read (ms), 5 runs, first is cold: {}", ms);
+            } catch (ReflectiveOperationException e) {
+                FogLurkerMod.LOGGER.warn("PERF animation file read: unavailable ({})", e.toString());
+            }
+            mc.options.hideGui = false;
+            mc.options.fov().set(70);
+            mc.options.renderDistance().set(12);
+            mc.options.framerateLimit().set(260); // (unlimited)
+            mc.options.enableVsync().set(false);
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                ServerLevel level = p.serverLevel();
+                com.foglurker.world.FogLurkerSavedData.get(server).setNaturalSpawning(false);
+                level.setDayTime(6000);
+                level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(false, server);
+                int x0 = p.getBlockX();
+                int z0 = p.getBlockZ();
+                int w = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x0, z0);
+                for (int x = x0 - 16; x <= x0 + 16; x++) {
+                    for (int z = z0 - 6; z <= z0 + 40; z++) {
+                        for (int y = w - 2; y <= w + 24; y++) {
+                            var st = y < w ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.AIR.defaultBlockState();
+                            level.setBlock(new BlockPos(x, y, z), st, 2);
+                        }
+                    }
+                }
+                p.setGameMode(GameType.SURVIVAL);
+                p.setInvulnerable(true);
+                tx = x0;
+                tz = z0;
+                shipW = w;
+            });
+        }
+        int w = shipW;
+        if (t == 40) {
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                p.teleportTo(p.serverLevel(), tx + 0.5, w, tz + 0.5, 0F, 5F); // (facing south, down the field)
+            });
+        }
+        // Five scenarios after an 18 s warm-up (chunks, JIT, the first collections), then idle again to show drift.
+        String[] names = {"idle", "fog", "chase", "cinematic", "enraged chase", "idle again"};
+        int[] from = new int[names.length];
+        for (int i = 0; i < names.length; i++) {
+            from[i] = 400 + i * 430;
+        }
+        // Keep the chase going: back to the far end whenever it gets within 6 blocks.
+        if (t >= from[2] - 30 && t < from[5] - 20 && t % 5 == 0) {
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                p.setHealth(p.getMaxHealth());
+                for (FogLurkerEntity l : com.foglurker.brain.LurkerDirector.active()) {
+                    if (perfStart != null && l.distanceTo(p) < 6 && !l.brain().inIntervention()) {
+                        l.teleportTo(perfStart.x, perfStart.y, perfStart.z);
+                    }
+                }
+            });
+        }
+        if (t == from[0] - 1) {
+            perfGcBaseline(); // (the first window's collections are its own, not the start-up's)
+        }
+        if (t == from[5] - 20) {
+            com.foglurker.client.AftermathEffects.clear(); // (idle again: the failed aftermath's fog would linger)
+            ClientEffects.setFogTarget(0F);
+        }
+        for (int i = 0; i < names.length; i++) {
+            if (t == from[i]) {
+                perfBegin(names[i]);
+            }
+            if (t > from[i] && t <= from[i] + 400 && (t - from[i]) % 100 == 0) {
+                String n = names[i];
+                server.execute(() -> perfServerWindow(server, n));
+            }
+            if (t == from[i] + 400) {
+                perfEnd(mc, names[i]);
+            }
+            if (t == from[i] + 150) {
+                shot(mc, "foglurker_perf_" + (i + 1) + "_" + names[i].replace(' ', '_') + ".png");
+            }
+        }
+        if (t >= from[1] - 20 && t < from[1] + 400) {
+            ClientEffects.setFogTarget(0.7F);
+        }
+        if (t == from[2] - 30) {
+            ClientEffects.setFogTarget(0F);
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                FogLurkerEntity l = com.foglurker.brain.LurkerDirector.spawn(p, Disguise.CRAWLER, Boolean.TRUE);
+                if (l != null) {
+                    perfStart = new net.minecraft.world.phys.Vec3(tx + 0.5, w, tz + 30.5);
+                    l.teleportTo(perfStart.x, perfStart.y, perfStart.z);
+                    l.brain().huntNow();
+                }
+            });
+        }
+        if (t == from[3] - 10) {
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                for (FogLurkerEntity l : com.foglurker.brain.LurkerDirector.active()) {
+                    l.teleportTo(tx + 0.5, w, tz + 10.5);
+                    l.brain().interveneForTests(p, com.foglurker.brain.DivineIntervention.Outcome.ESCAPED);
+                }
+            });
+        }
+        if (t == from[4] - 20) {
+            server.execute(() -> {
+                for (FogLurkerEntity l : com.foglurker.brain.LurkerDirector.active()) {
+                    l.brain().stepInterventionForTests(400); // (to the end of the scene, if it has not got there)
+                    FogLurkerMod.LOGGER.info("Showcase: after the scene: enraged {}", l.brain().isEnraged());
+                    l.teleportTo(perfStart.x, perfStart.y, perfStart.z);
+                    l.brain().huntNow();
+                }
+            });
+        }
+        if (t == from[5] - 20) {
+            server.execute(() -> {
+                for (FogLurkerEntity l : new java.util.ArrayList<>(com.foglurker.brain.LurkerDirector.active())) {
+                    l.discard();
+                }
+            });
+        }
+        if (t == from[5] + 420) {
+            StringBuilder out = new StringBuilder("Frame and tick times (ms), " + mc.getWindow().getWidth() + "x"
+                    + mc.getWindow().getHeight() + ", render distance 12, GUI on, renderer "
+                    + com.mojang.blaze3d.platform.GlUtil.getRenderer() + ", " + Runtime.getRuntime().availableProcessors()
+                    + " cores, Java " + System.getProperty("java.version") + ":");
+            for (String n : names) {
+                out.append(perfRow("client", n, PERF_FRAMES.getOrDefault(n, java.util.List.of()), PERF_NOTES.get(n)));
+            }
+            for (String n : names) {
+                out.append(perfRow("server", n, PERF_SERVER.getOrDefault(n, java.util.List.of()), "(integrated server, same machine)"));
+            }
+            FogLurkerMod.LOGGER.info(out.toString());
+        }
+        if (t == from[5] + 440) {
+            mc.stop();
+        }
+    }
+
     private static double fpsSum;
     private static int fpsN;
 
@@ -2438,6 +2694,43 @@ public final class ClientShowcase {
         }
         if (t == 460) {
             mc.stop();
+        }
+    }
+
+    /** The seasonal title screen: at the default size, at GUI scale 2, in a small window, and switched off. */
+    private static void menuScene(Minecraft mc) {
+        if (!(mc.screen instanceof net.minecraft.client.gui.screens.TitleScreen)) {
+            return;
+        }
+        int t = ++ticks;
+        var c = com.foglurker.config.FogLurkerConfig.CLIENT;
+        switch (t) {
+            case 1 -> {
+                com.foglurker.client.SeasonalMenu.showcaseFigures = true;
+                c.seasonalMenu.set("on");
+            }
+            case 80 -> shot(mc, "foglurker_menu_1_default.png");
+            case 81 -> {
+                mc.options.guiScale().set(2);
+                mc.resizeDisplay();
+            }
+            case 100 -> shot(mc, "foglurker_menu_2_gui2.png");
+            case 101 -> mc.getWindow().setWindowed(854, 480);
+            case 130 -> shot(mc, "foglurker_menu_3_small_window.png");
+            case 131 -> {
+                c.seasonalMenu.set("off");
+                mc.getWindow().setWindowed(1280, 720);
+                mc.options.guiScale().set(0);
+                mc.resizeDisplay();
+            }
+            case 160 -> shot(mc, "foglurker_menu_4_off.png");
+            case 161 -> {
+                c.seasonalMenu.set("on");
+                FogLurkerMod.LOGGER.info("Showcase: the title screen's widgets: {}", mc.screen.children().size());
+            }
+            case 170 -> mc.stop();
+            default -> {
+            }
         }
     }
 

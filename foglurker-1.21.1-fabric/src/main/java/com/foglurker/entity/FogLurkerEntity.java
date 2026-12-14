@@ -1517,6 +1517,9 @@ public class FogLurkerEntity extends PathfinderMob {
                         source.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp ? sp : null);
                 if (killedByPlayer && source.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) {
                     com.foglurker.brain.NaughtyOrNice.onLurkerBeaten(sp, this.getUUID()); // (Santa noticed)
+                    if (brain.isEnraged()) { // (killing it in its rage is surviving it too)
+                        com.foglurker.world.ModAdvancements.award(sp, com.foglurker.world.ModAdvancements.AGAINST_ALL_ODDS);
+                    }
                 }
             }
         }

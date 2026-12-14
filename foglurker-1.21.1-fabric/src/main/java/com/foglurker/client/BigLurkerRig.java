@@ -146,6 +146,7 @@ public final class BigLurkerRig {
         public boolean aggressive;
         public boolean hanging;
         public boolean frozen;         // a frozen figure in the snow (client only): held in one still pose
+        public boolean enraged;        // broke free of the Crucifix's hand: its rage
         public boolean lying;
         public boolean dancing;
         public boolean detail = true; // close enough for fingers to matter
@@ -214,6 +215,14 @@ public final class BigLurkerRig {
         float breakW;         // ...tearing free (weight), eased
         float breakTime;      // ...and how far into it (seconds)
         float glare;          // enraged, glaring through the head start, eased
+        // Christmas batch 5: the moment of the grab, being carried up, landing in its rage, the rage going out of it.
+        byte prevAct;
+        float grabTime = -1F; // seconds into the grab, or -1
+        float lift;           // being carried upward, eased
+        double liftY = Double.NaN;
+        float landTime = -1F; // seconds into landing after it tore free, or -1
+        float calmTime = -1F; // seconds into the rage going out of it, or -1
+        boolean wasEnraged;
     }
 
     public final ModelPart root;
@@ -705,6 +714,53 @@ public final class BigLurkerRig {
         if (sm.glare > 1e-3F && hasAnim("enraged_glare")) {
             over("enraged_glare", seconds, sm.glare * onGround);
         }
+        // The grab itself (the hand closing on it as it cowers), the heavy lift as it is carried up, landing after it
+        // tore free, and the rage going out of it as it gives up (each a one-shot over whatever runs underneath).
+        float sec = dt / 20F;
+        if (act == com.foglurker.entity.FogLurkerEntity.ACT_HELD && sm.prevAct == com.foglurker.entity.FogLurkerEntity.ACT_SKY_DREAD) {
+            sm.grabTime = 0F;
+        }
+        if (sm.grabTime >= 0F) {
+            sm.grabTime += sec;
+            if (act != com.foglurker.entity.FogLurkerEntity.ACT_HELD || !hasAnim("held_grabbed") || sm.grabTime >= length("held_grabbed")) {
+                sm.grabTime = -1F;
+            } else {
+                overShort("held_grabbed", sm.grabTime, fade(sm.grabTime, length("held_grabbed"), 0.05F, 0.15F));
+            }
+        }
+        boolean rising = !Double.isNaN(sm.liftY) && dt > 1e-4F && (in.y - sm.liftY) / dt > 0.004;
+        sm.liftY = in.y;
+        sm.lift = approach(sm.lift, act == com.foglurker.entity.FogLurkerEntity.ACT_HELD && rising && sm.grabTime < 0F ? 1F : 0F, dt, 0.08F);
+        if (sm.lift > 1e-3F && hasAnim("held_lift")) {
+            overShort("held_lift", seconds, sm.lift * 0.6F); // (the struggle shows through: lifted, still fighting)
+        }
+        if (in.enraged && sm.prevAct == com.foglurker.entity.FogLurkerEntity.ACT_BREAK_FREE
+                && act != com.foglurker.entity.FogLurkerEntity.ACT_BREAK_FREE) {
+            sm.landTime = 0F;
+        }
+        if (sm.landTime >= 0F) {
+            sm.landTime += sec;
+            if (!hasAnim("enraged_land") || sm.landTime >= length("enraged_land") || in.death >= 0F) {
+                sm.landTime = -1F;
+            } else {
+                overShort("enraged_land", sm.landTime, fade(sm.landTime, length("enraged_land"), 0.02F, 0.2F));
+            }
+        }
+        if (sm.wasEnraged && !in.enraged && in.death < 0F) {
+            sm.calmTime = 0F;
+        }
+        sm.wasEnraged = in.enraged;
+        if (sm.calmTime >= 0F) {
+            sm.calmTime += sec;
+            if (!hasAnim("enraged_calm") || sm.calmTime >= length("enraged_calm") || in.death >= 0F) {
+                sm.calmTime = -1F;
+            } else {
+                // (as it gives up it flops flat and digs away: the calm gives way to that)
+                float flop = in.dig < 0F ? 1F : Math.max(0F, 1F - in.dig * 3F);
+                overShort("enraged_calm", sm.calmTime, fade(sm.calmTime, length("enraged_calm"), 0.1F, 0.3F) * flop * onGround);
+            }
+        }
+        sm.prevAct = act;
         // A frozen figure in the snow: one still pose (the clock is stopped too: see BigLurkerBody).
         if (in.frozen && hasAnim("frozen_stand")) {
             over("frozen_stand", 0F, 1F);
@@ -850,6 +906,33 @@ public final class BigLurkerRig {
      * Eases an overlay (an animation of only the head, or only the tail) over what is there, by {@code w}: only the
      * bones and channels it keys; the rest of the body goes on as it was.
      */
+    /**
+     * As {@link #over}, but each rotation goes the short way round from the pose underneath (the four clips of the
+     * Christmas batch 5 meet their neighbours on angles written a whole turn apart, which a straight blend would spin
+     * through). Only those clips use it, so every other clip blends exactly as before.
+     */
+    private void overShort(String name, float t, float w) {
+        if (w <= 1e-3F) {
+            return;
+        }
+        GeoAnimations.Anim a = lib.get(name);
+        if (a == null) {
+            return;
+        }
+        clear(layer);
+        a.sample(t, 1F, layer);
+        for (int b = 0; b < N; b++) {
+            for (int c = 0; c < 6; c++) {
+                int i = b * 6 + c;
+                float d = layer[i] - base[i];
+                if (c < 3) {
+                    d = net.minecraft.util.Mth.wrapDegrees(d * net.minecraft.util.Mth.RAD_TO_DEG) * net.minecraft.util.Mth.DEG_TO_RAD;
+                }
+                base[i] += d * w;
+            }
+        }
+    }
+
     private void overlay(String name, float t, float w) {
         if (w <= 1e-3F) {
             return;
@@ -1023,6 +1106,11 @@ public final class BigLurkerRig {
     }
 
     /** Frame-rate independent easing toward a target ({@code rate} per tick). */
+    /** A one-shot's weight: in over {@code in} seconds, out over the last {@code out}. */
+    static float fade(float t, float length, float in, float out) {
+        return Math.max(0F, Math.min(1F, Math.min(t / Math.max(1e-4F, in), (length - t) / Math.max(1e-4F, out))));
+    }
+
     static float approach(float cur, float target, float dt, float rate) {
         return cur + (target - cur) * (1F - (float) Math.exp(-rate * dt));
     }

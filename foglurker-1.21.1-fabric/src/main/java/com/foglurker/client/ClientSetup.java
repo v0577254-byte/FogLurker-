@@ -49,6 +49,12 @@ public final class ClientSetup implements ClientModInitializer {
             ClientDebug.onClientTick();
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> ClientEffects.onLoggingOut());
+        // The seasonal title screen's switch (see SeasonalMenu).
+        net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
+            if (screen instanceof net.minecraft.client.gui.screens.TitleScreen) {
+                net.fabricmc.fabric.api.client.screen.v1.Screens.getButtons(screen).add(SeasonalMenu.button());
+            }
+        });
 
         WorldRenderEvents.LAST.register(ctx -> DepthFog.onEndMain(ctx.camera(), ctx.positionMatrix(), ctx.projectionMatrix(),
                 ctx.tickCounter().getGameTimeDeltaPartialTick(false)));

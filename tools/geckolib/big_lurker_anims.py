@@ -1944,6 +1944,115 @@ ANIMS += [
 ]
 
 
+# ------------------------------------------------------------------ Christmas batch 5: the grab, the lift, landing, calming
+# Four more clips for the Crucifix's scene and the rage, built from the clips around them so every one starts and ends
+# on a pose its neighbour already uses (no pop at either end). The 53 clips above are untouched.
+
+
+def christmas_jolt():
+    """The instant the hand closes: snatched off its feet, limbs flung wide, jaw open."""
+    P = christmas_grip(0.0, 0.9, 0.0)
+    P.aim_z(I("neck"), (0, -0.55, -1))
+    P.aim_z(I("neck2"), (0, -0.70, -1))
+    P.aim_z(I("head"), (0, -0.85, -1), roll=0.0)
+    P.rot[I("jaw")][0] = 1.25
+    P.rot[I("upper_jaw")][0] = -0.25
+    for n, s in SIDES:
+        level_limb(P, I("arm_" + n), (s * 0.95, 0.35, -0.35))
+        level_limb(P, I("forearm_" + n), (s * 0.85, 0.15, -0.55))
+        level_limb(P, I("hand_" + n), (s * 0.70, 0.10, -0.70))
+        level_limb(P, I("leg_" + n), (s * 0.55, 0.85, 0.35))
+        level_limb(P, I("shin_" + n), (s * 0.20, 1, 0.55))
+        level_limb(P, I("foot_" + n), (s * 0.10, 1, 0.45))
+        christmas_loose_fingers(P, n, s, 0.05, 0.30)
+    for k, i in enumerate(TAIL):
+        P.aim_back(i, (0.25 * math.sin(k * 0.7), 0.55 + 0.05 * k, 1))
+    return P
+
+
+def held_grabbed(t):
+    """0.8 s: from cowering on the ground, snatched up, flung wide, then curling into the grip."""
+    if t <= 0:
+        return sky_dread(0)
+    if t >= 0.8:
+        return held_struggle(0)
+    jolt = christmas_jolt()
+    if t < 0.22:
+        return between(sky_dread(0), jolt, smooth(t / 0.22))
+    if t < 0.38:
+        return jolt
+    return between(jolt, held_struggle(0), smooth((t - 0.38) / 0.42))
+
+
+def held_lift(t):
+    """2 s: carried upward. Heavy limbs trail below, the head cranes down at the ground left behind, now and then a
+    weak grab at nothing."""
+    t %= 2.0
+    a = TAU * t / 2.0
+    grab = env(t, 0.55, 0.70, 0.78, 1.05) + 0.6 * env(t, 1.45, 1.55, 1.60, 1.85)
+    P = christmas_grip(0.06 * math.sin(a), 0.15 * grab, 0.10 * math.sin(a + 0.6))
+    P.aim_z(I("neck"), (0.05 * math.sin(a), 0.95, -1))
+    P.aim_z(I("neck2"), (0.08 * math.sin(a), 1.20, -1))
+    P.aim_z(I("head"), (0.12 * math.sin(a), 1.45, -1), roll=0.10 * math.sin(a))
+    P.rot[I("jaw")][0] = 0.55 + 0.25 * grab
+    P.rot[I("upper_jaw")][0] = -0.06
+    for k, (n, s) in enumerate(SIDES):
+        lag = 0.10 * math.sin(a - 0.5 - k * 0.4)   # the limbs swing a little behind the body
+        reach = grab * (1.0 if n == "r" else 0.7)
+        level_limb(P, I("arm_" + n), (s * 0.06 + lag, 1 - 0.55 * reach, 0.05 + 0.40 * reach))
+        level_limb(P, I("forearm_" + n), (lag, 1 - 0.75 * reach, 0.05 + 0.55 * reach))
+        level_limb(P, I("hand_" + n), (lag, 1 - 0.60 * reach, 0.12 + 0.45 * reach))
+        level_limb(P, I("leg_" + n), (s * 0.05 + lag, 1, -0.04))
+        level_limb(P, I("shin_" + n), (s * 0.03 + lag, 1, 0.05))
+        level_limb(P, I("foot_" + n), (s * 0.02 + lag, 1, 0.14))
+        christmas_loose_fingers(P, n, s, 0.15 + 0.70 * reach, 0.06)
+    for k, i in enumerate(TAIL):
+        P.aim_back(i, (0.06 * math.sin(a - k * 0.45), 1, 0.05))
+    return P
+
+
+def enraged_land(t):
+    """0.9 s: it hits the ground from the fall, hard, takes the blow in its forelegs (the jump's own landing, paws and
+    all, with the jaw open) and comes up into the glare."""
+    if t <= 0:
+        return fall(0)
+    if t >= 0.9:
+        return enraged_glare(0)
+    if t < 0.55:
+        P = jump_land(t * 0.5 / 0.55)   # (its landing runs to idle(0) at 0.5)
+        if t < 0.10:
+            P = between(fall(0), P, smooth(t / 0.10))
+        P.rot[I("jaw")][0] = max(P.rot[I("jaw")][0], 0.95 * (1 - smooth(t / 0.55)) + 0.10)
+        return P
+    return between(idle(0), enraged_glare(0), smooth((t - 0.55) / 0.35))
+
+
+def enraged_calm(t):
+    """1.5 s: the rage goes out of it: one long breath out, the shoulders sink, the head drops and turns away."""
+    if t <= 0:
+        return enraged_glare(0)
+    if t >= 1.5:
+        return idle(0)
+    sag = enraged_glare(0)
+    sag.pos[I("chest")] += [0, 1.2, 0.4]
+    sag.rot[I("chest")][0] -= 0.10
+    sag.aim_z(I("neck"), (0.20, -0.20, -1))
+    sag.aim_z(I("neck2"), (0.30, 0.10, -1))
+    sag.aim_z(I("head"), (0.45, 0.25, -1), roll=0.08)
+    sag.rot[I("jaw")][0] = 0.30
+    if t < 0.7:
+        return between(enraged_glare(0), sag, smooth(t / 0.7))
+    return between(sag, idle(0), smooth((t - 0.7) / 0.8))
+
+
+ANIMS += [
+    christmas_key_all(sample("held_grabbed", held_grabbed, 0.8, 48, False)),
+    christmas_key_all(sample("held_lift", held_lift, 2.0, 120, True)),
+    christmas_key_all(sample("enraged_land", enraged_land, 0.9, 54, False)),
+    christmas_key_all(sample("enraged_calm", enraged_calm, 1.5, 90, False)),
+]
+
+
 def report():
     """Numbers worth checking: hands and feet on the ground, how tall it stands, where its hands reach standing up."""
     P = stand(0, 0)

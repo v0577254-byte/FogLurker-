@@ -147,6 +147,7 @@ public final class WinterOmens {
                 SoundSource.AMBIENT, from.x, from.y, from.z, 1.0F, 1.0F, r.nextLong()));
         lastBell = new Bell(p.getUUID(), from, church != null);
         used(p, Omen.BELL);
+        com.foglurker.world.ModAdvancements.award(p, com.foglurker.world.ModAdvancements.SILENT_NIGHT);
         return true;
     }
 

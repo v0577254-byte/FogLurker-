@@ -18,6 +18,13 @@ public final class ModAdvancements {
     public static final String WORDS = "can_you_see_me";
     public static final String BELL = "for_whom_the_bell_tolls";
     public static final String BEGONE = "begone";
+    // The Christmas update's secret ones (hidden until earned).
+    public static final String DIVINE_INTERVENTION = "divine_intervention";
+    public static final String MIRACLE = "a_christmas_miracle";
+    public static final String ABANDONED = "god_has_abandoned_us";
+    public static final String AGAINST_ALL_ODDS = "against_all_odds";
+    public static final String SILENT_NIGHT = "silent_night";
+    public static final String HE_WAS_WATCHING = "he_was_watching";
 
     private ModAdvancements() {
     }
@@ -38,6 +45,12 @@ public final class ModAdvancements {
         for (String criterion : progress.getRemainingCriteria()) {
             p.getAdvancements().award(adv, criterion);
         }
+    }
+
+    /** Whether it is loaded and hidden until earned (game tests). @return null if it is not loaded */
+    public static Boolean hidden(net.minecraft.server.MinecraftServer server, String name) {
+        Advancement adv = server.getAdvancements().getAdvancement(FogLurkerMod.id(name));
+        return adv == null || adv.getDisplay() == null ? null : adv.getDisplay().isHidden();
     }
 
     /** Whether they have it (game tests, debug). */

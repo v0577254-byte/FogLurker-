@@ -1,10 +1,10 @@
-# Fog Lurker Christmas update — report (batches 1–3: features 1–15, plus the owner's additions)
+# Fog Lurker Christmas update — report (batches 1–5: features 1–25, plus the owner's additions)
 
 Private development toward the release handed out on 24 Dec 2026 at 12:00 Budapest time. Nothing here is published or released; the version stays
 2.11.0 until the owner decides the release version (CLAUDE.md, "Release plan").
 
 **Targets:** Forge 1.20.1 (primary) and Fabric 1.21.1. Not Fabric 1.21.11 (legacy) and not the archived private build.
-NeoForge is out of scope for this batch.
+NeoForge was not authorized: feature 24 is DEFERRED.
 
 ## Resume checklist
 
@@ -53,7 +53,16 @@ Batch 4/5 (features 16–20, "Atmosphere and Aftermath"): see "Batch 4/5" at the
 - [x] Forge game tests, Forge client showcase (`atmos`: screenshots and frames per second, effects on and off)
 - [x] Port 16–20 to Fabric 1.21.1, game tests
 
-Batch 21–25 has not been started.
+Batch 5/5 (features 21–25, "Polish and Release Gates"): see "Batch 5/5" at the end of this report.
+
+- [x] 21. Secret advancements — Forge
+- [x] 22. Creature animation expansion — Forge
+- [x] 23. Optional seasonal title screen — Forge (seen on screen)
+- [x] 24. NeoForge 1.21.1 — DEFERRED (not authorized)
+- [x] 25. Performance — measured (server, client, profile, loading); one demonstrated hotspot fixed
+- [x] Port 21–25 to Fabric 1.21.1, game tests on both
+- [x] Final gates: status audit, builds, `check_jar.py`, secret scan, owner checklist, draft changelog, asset manifest
+- [ ] Jars handed out — not before 24 Dec 2026, 12:00 Budapest (built and checked locally only)
 
 ## Status
 
@@ -82,9 +91,16 @@ Batch 21–25 has not been started.
 | 18 | Midnight event | IMPLEMENTED (reuses the hauntings) | IMPLEMENTED |
 | 19 | Divine aftermath | IMPLEMENTED (seen in game) | IMPLEMENTED (client drawing not seen) |
 | 20 | Failed intervention aftermath | IMPLEMENTED (seen in game) | IMPLEMENTED (client drawing not seen) |
+| 21 | Secret advancements | IMPLEMENTED | IMPLEMENTED |
+| 22 | Creature animation expansion | IMPLEMENTED (4 new clips; 2 existing reused) | IMPLEMENTED (client drawing not seen) |
+| 23 | Optional seasonal title screen | IMPLEMENTED (client only, seen on screen) | IMPLEMENTED (client drawing not seen) |
+| 24 | NeoForge 1.21.1 | DEFERRED (not authorized by the owner) | — |
+| 25 | Performance overhaul | IMPLEMENTED (measured; one hotspot fixed) | IMPLEMENTED (server measured; client not measurable) |
 
 Nothing in 1–10 existed before these batches (8 extends the existing fog, 10 the existing apparitions, 6 and 9 the
-existing hauntings). No feature is DEFERRED or BLOCKED. The open items are listed under each batch's "Not verified".
+existing hauntings). **Deferred:** 24 (NeoForge, not authorized). **Blocked:** none. **Placeholders:** none (every
+asset is original and final; see the asset manifest in "Batch 5/5"). The open items are listed under each batch's
+"Not verified" and in the owner test checklist.
 
 ---
 
@@ -1527,3 +1543,450 @@ Night, a field with 7 candles, a candle cake and a pool. Screenshots in `run/scr
 | Forge client showcase `atmos` | twice, exit 0 (screenshots and frames per second above) |
 
 The EULA was not accepted (`eula=false`). No jar was built or handed out: the jar waits for 24 Dec, 12:00 Budapest.
+
+---
+
+# Batch 5/5 (features 21–25, "Polish and Release Gates")
+
+Batch 4 was complete before this started (commit a1579e0: all 133 tests passed on both builds). Everything here
+reuses what is already there: the advancements generator and its existing `impossible`-criterion pattern, the
+big one's animation generator and rig, the client config, the omen and intervention state machines, and the
+existing dev showcase and load-time probe for measuring.
+
+## 21. Secret advancements — IMPLEMENTED
+
+Six hidden advancements in the mod's own tab, made by `tools/advancements.py` (a new `CHRISTMAS` table) for both
+builds, with original names and descriptions in `en_us.json`:
+
+| Advancement | Parent | Icon | Frame | Given when |
+|---|---|---|---|---|
+| Divine Intervention — "A Crucifix answered the blow that would have ended you" | the mod's root | Crucifix | goal | the crucifix's scene starts for you (`LurkerBrain.startIntervention`) |
+| A Christmas Miracle — "Watch the light carry it away" | Divine Intervention | | challenge, 50 XP | the hand carries it off (`DivineIntervention.banish`) |
+| God Has Abandoned Us — "Watch it tear free of the light" | Divine Intervention | | goal | it breaks free (`DivineIntervention.escape`) |
+| Against All Odds — "Survive its rage" | God Has Abandoned Us | | challenge, 100 XP | the enraged chase ends with you alive (`LurkerBrain.survivedEnraged`), or you kill it while it is enraged (`FogLurkerEntity.die`) |
+| Silent Night — "Hear bells where no bell should ring" | the mod's root | | task | a mysterious bell actually tolls for you (`WinterOmens.bell`, after every check has passed) |
+| He Was Watching — "Live through something a Book of Prophecies foretold" | the mod's root | | goal | a prophecy you were given comes true and its note is written (`SignsOmens.cameTrue`) |
+
+- **Server-side only, on the real event.** Each uses an `impossible` criterion, awarded by
+  `ModAdvancements.award` exactly where the event has already happened (not when it is attempted). Nothing is given
+  for a scene that is refused, a bell that is skipped, or a prophecy that never came true.
+- **No duplicates.** Vanilla advancement progress: awarding one already done does nothing, and it is saved with the
+  player, so a reload never gives it again (tested after saving and reading the progress back).
+- **Hidden** until earned; none of them is needed for anything else.
+- **Valid data:** the test loads all six from the running server, checks they are hidden and that every name and
+  description key exists.
+
+## 22. Creature animation expansion — IMPLEMENTED
+
+The scene already had **held_struggle** (resisting) and **break_free** (escaping) from batch 1. This batch adds the
+four transitions that were still cuts:
+
+| Clip | Length | Loops | From → to |
+|---|---|---|---|
+| `held_grabbed` | 0.8 s | no | the dread of the sky → a jolt as the hand closes → `held_struggle` |
+| `held_lift` | 2.0 s | yes | hanging, swaying as it is carried up (the banishment) |
+| `enraged_land` | 0.9 s | no | falling → hits the ground (jaw open) → the enraged glare |
+| `enraged_calm` | 1.5 s | no | the enraged glare → sagging → idle (the rage ends) |
+
+- **Made by the existing generator** (`tools/geckolib/big_lurker_anims.py`, new section "Christmas batch 5"), same
+  bones, pivots and naming, then the existing de-duplication pass (`tools/geckolib/dedup_keys.py`). The 53 existing
+  clips were regenerated and are unchanged (largest sampled difference 4.3e-14).
+- **Curves kept:** every key is a Catmull-Rom key; only keys that change nothing were dropped, and that was checked
+  by sampling.
+- **Rig** (`client/BigLurkerRig`, both builds): the one-shot clips are faded in and out over their first and last
+  frames, by the creature's state (grabbed, lifted, landed, calming). A new `enraged` input comes from the entity.
+- **A bug found and fixed:** some angles in the new clips are written a full turn apart from the clip they join
+  (for example a leg at 206.7° against −153.3°). Blending those the long way round spins the limb. The new clips now
+  blend the short way (`overShort`, only used by the four new clips; the old clips are untouched), and the join test
+  compares angles modulo 360°.
+- **Fallback:** without GeckoLib the built-in model is drawn as before; the new clips only exist in the GeckoLib
+  path. The animation file is still read on a worker thread (since 2.9.2), never on the render thread.
+
+| Animation file | Before | After |
+|---|---|---|
+| clips | 53 | 57 |
+| keyframes | 83,067 | 95,144 (+12,077) |
+| size | 5,184,256 bytes (gzip 563,742) | 5,933,482 bytes (gzip 646,759) |
+| one full read (dev client, see 25) | — | 75–259 ms, median 170 ms (worker thread) |
+
+`tools/check_jar.py` now fails a jar that lacks any of the four new clips.
+
+## 23. Optional seasonal title screen — IMPLEMENTED (client only)
+
+- **What it draws:** fog rising from the bottom of the title screen's background, with soft wisps drifting slowly
+  across, and now and then a tall dark figure standing in it at either edge, fading in and out over about half a
+  minute. No flashing, no sound, nothing loaded from the network.
+- **Where:** `mixin/TitleScreenMixin` draws it just before the logo (`require = 0`: if another mod replaces the
+  title screen, nothing is drawn and nothing breaks). The logo, splash text, buttons and anything other mods add
+  stay on top and work as before (the Forge "Mods" button and the Realms button were checked on screen).
+- **Switch:** a small "Fog: on / Fog: off" button in the top-left corner of the title screen, before any world is
+  loaded, with a tooltip. It is the client setting `seasonalMenu` (default `on`): `on`, `off`, or `december` (only in
+  December, by the computer's own calendar; the date is read on that computer and never sent anywhere).
+- **Accessibility:** with the existing `screenEffects` setting off, the fog holds still.
+- **A bug found and fixed:** the fog gradient is drawn through a render type whose clean-up turns blending off; the
+  wisps after it came out as solid pale blocks. Blending is now switched back on after the gradient (seen fixed in
+  the screenshots).
+- **Seen on screen (Forge, `-PfoglurkerScene=menu`):** 1280×720 at the default GUI scale, at GUI scale 2, in a
+  small 854×480 window, and switched off (`foglurker_menu_1_default`, `_2_gui2`, `_3_small_window`, `_4_off`).
+
+## 24. NeoForge 1.21.1 — DEFERRED
+
+Not authorized: the owner has not approved NeoForge as a supported target. Following the prompt, nothing was
+started. No NeoForge build, dependency check or port exists; the Forge 1.20.1 and Fabric 1.21.1 builds do not
+depend on it in any way.
+
+## 25. Performance — IMPLEMENTED (measured; one demonstrated hotspot fixed, nothing else changed)
+
+### How it was measured
+
+All on this machine: 4 cores, 16 GB, no GPU (Mesa llvmpipe software rendering, 1280×720), Java 17 (Forge) and
+Java 21 (Fabric). The same world copy (seed 20261211), the same field, view and settings for every scenario. Frame
+time is the time between two frames (every frame counted); tick time is Minecraft's own record of each whole server
+tick. Median and tail (p95, p99, max) are reported; nothing is turned into a percentage.
+
+- **Server, headless** (`serverTickTimesAreMeasuredForEachScenario`, batch `perf25`, both builds; part of the normal
+  test run): one player on a sealed field; 200 ticks of warm-up, then 200 ticks each of: idle, one creature stalking,
+  one hunting, three players each hunted, the crucifix scene with its 10 clouds and two 28-part hands, the enraged
+  chase, and idle again. A hunting creature is put back at the far end whenever it gets within 8 blocks, so the
+  chase (and its pathfinding) never stops. The test fails only if a scenario was not measured or its median tick is
+  over 50 ms.
+- **Client** (Forge dev showcase, `./gradlew runClient -PfoglurkerShowcase -PfoglurkerScene=perf`): 18 s of warm-up,
+  then 20 s each of idle, the creature's fog (0.7), a chase (one creature hunting you from 30 blocks off, sent back
+  when it gets within 6), the crucifix scene, the enraged chase, and idle again; GUI on, render distance 12, frame
+  limit off, vsync off. The integrated server's ticks are read in the same windows. Screenshots
+  `foglurker_perf_1_idle` … `_6_idle_again` confirm each scenario was on screen.
+- **Profile:** the same client scene once more with Java Flight Recorder (`-PfoglurkerJfr=FILE`, profile settings):
+  where the CPU time and the allocations go, by method.
+- **Loading:** the animation file read (5 times in the running client) and the existing load-time probe
+  (`-PfoglurkerLoadTest=NAME`: game start to title screen, new world to standing in it), compared with 2.11.0.
+
+### Results: server ticks (ms, headless game-test server, 200 ticks each)
+
+**Forge 1.20.1** (the fourth Forge run, alone on the machine; Java 17; the test server also holds what earlier tests left
+loaded, about 70 entities):
+
+| Scenario | median | mean | p95 | p99 | max | entities, creatures, GC |
+|---|---|---|---|---|---|---|
+| idle | 1.98 | 2.07 | 2.55 | 3.18 | 6.39 | entities 70, creatures 0, GC +0 (0 ms) |
+| stalking | 2.28 | 2.51 | 3.60 | 4.23 | 7.45 | entities 72, creatures 1, GC +0 (0 ms) |
+| hunting | 3.60 | 3.73 | 4.83 | 5.35 | 6.67 | entities 72, creatures 1, GC +0 (0 ms) |
+| three hunted | 2.35 | 2.62 | 4.03 | 4.42 | 4.53 | entities 76, creatures 3, GC +0 (0 ms) |
+| cinematic | 2.12 | 2.47 | 3.22 | 8.34 | 24.51 | entities 138, creatures 1, GC +0 (0 ms) |
+| enraged chase | 2.79 | 2.69 | 3.43 | 4.88 | 8.52 | entities 72, creatures 1, GC +0 (0 ms) |
+| idle again | 2.09 | 2.15 | 2.87 | 3.91 | 5.40 | entities 71, creatures 0, GC +0 (0 ms) |
+
+**Fabric 1.21.1** (the third Fabric run, alone on the machine; Java 21):
+
+| Scenario | median | mean | p95 | p99 | max | entities, creatures, GC |
+|---|---|---|---|---|---|---|
+| idle | 0.72 | 0.83 | 1.18 | 1.71 | 11.99 | entities 1, creatures 0, GC +3 (19 ms) |
+| stalking | 1.41 | 1.43 | 1.89 | 2.20 | 2.96 | entities 2, creatures 1, GC +0 (0 ms) |
+| hunting | 1.58 | 1.69 | 2.42 | 4.01 | 5.42 | entities 2, creatures 1, GC +0 (0 ms) |
+| three hunted | 1.39 | 1.52 | 2.41 | 3.20 | 3.78 | entities 6, creatures 3, GC +0 (0 ms) |
+| cinematic | 1.16 | 1.31 | 1.72 | 2.99 | 19.90 | entities 68, creatures 1, GC +0 (0 ms) |
+| enraged chase | 1.09 | 1.13 | 1.60 | 2.11 | 2.74 | entities 2, creatures 1, GC +0 (0 ms) |
+| idle again | 0.48 | 0.52 | 0.73 | 1.07 | 4.52 | entities 1, creatures 0, GC +0 (0 ms) |
+
+**Reading it:** every scenario stays far inside the 50 ms tick budget: medians 1.98–3.60 ms (Forge) and 0.48–1.58 ms
+(Fabric), p99 at most 8.34 ms. A creature that stalks or hunts adds about 0.3–1.6 ms to the median tick; three
+creatures hunting three players measured no more than one. The crucifix scene's single worst tick (19.9 ms Fabric,
+24.5 ms Forge) is most likely the tick its 66 cloud and hand parts are spawned (not isolated further); its median is
+as low as a chase's. The Forge server's own idle varies from run to run by about as much as these differences (an earlier run, before the warm-up was
+added, had idle at 4.1 ms and the creature scenarios at 2.1–3.3 ms).
+
+### Results: client frames (ms, Forge, software rendering; about 130–160 frames each)
+
+| Scenario | median | mean | p95 | p99 | max | notes |
+|---|---|---|---|---|---|---|
+| idle | 146.57 | 148.51 | 210.40 | 242.58 | 290.62 | 164 entities, 84 particles, GC 4 (121 ms) |
+| fog 0.7 | 138.82 | 140.34 | 163.68 | 182.57 | 200.48 | GC 1 (9 ms) |
+| chase | 150.75 | 149.92 | 183.30 | 204.03 | 211.06 | GC 1 (5 ms) |
+| crucifix scene | 129.72 | 134.90 | 174.19 | 240.51 | 242.70 | 100 particles; GC 1 (6 ms) |
+| enraged chase | 123.91 | 127.24 | 156.86 | 168.41 | 172.29 | GC 1 (6 ms) |
+| idle again | 125.84 | 127.57 | 152.03 | 171.37 | 171.74 | GC 1 (11 ms) |
+
+Integrated server in the same run (same machine, so it competes with software rendering for the CPU): median
+11.8–18.1 ms, p95 24.2–37.0 ms in every scenario; the highest values are in the first (idle) window.
+
+**Reading it:** with software rendering the frame is almost all drawing the world, and the scenarios differ by less
+than the run-to-run noise (an earlier run of the same scene had idle 135.3, fog 155.5, chase 144.5, crucifix 152.3, enraged
+150.2, idle again 128.3 ms median). No scenario is measurably slower than idle here. Real GPU frame times were not
+measurable on this machine (owner checklist item 12).
+
+### Profile (Java Flight Recorder, one client run of about 2 minutes)
+
+- **CPU** (stacks recorded 64 frames deep): 6,438 Java samples; 23 of them (0.4%) had any Fog Lurker method on the stack, and of those most were the
+  measurement itself (the 5 extra animation-file reads). On the render thread, the creature's rendering, the fog
+  wisps and the depth fog together were under 2% of samples. The rest is Minecraft: chunk generation and lighting
+  (noise, aquifers, palettes) on the worker threads, and the server tick.
+- **Allocation:** the one Fog Lurker hotspot: `DivineIntervention.setPose`, about 154 MB in the sampled allocations
+  during the crucifix scene (15 s in that recording), the largest by far of any mod method. Each of the scene's 66 parts was moved every
+  2 ticks by saving the whole entity to NBT, editing the tag and loading it back.
+- Nothing else of the mod's showed up: the director's scans, pathfinding, the new title screen (not drawn in a world),
+  the animation rig and the network packets were all below the noise.
+
+### The one change: moving the crucifix scene's parts directly
+
+- `brain/DivineIntervention.setPose` now sets the transformation and interpolation directly, through a small optional
+  mixin invoker (`mixin/DisplayInvoker`: Minecraft's own private setters; on Forge 1.20.1 `setTransformation`,
+  `setInterpolationDuration`, `setInterpolationDelay`; on Fabric 1.21.1 `setTransformationInterpolationDuration` and
+  `…Delay`). If the mixin does not apply, it falls back to the old NBT way (logged once). The False Salvation sky
+  uses the same code and gets the same gain.
+- **Same result:** `theCrucifixPartsMoveDirectlyExactlyAsTheNbtWayDid` poses one display each way and compares the
+  saved `transformation`, `interpolation_duration` and `start_interpolation`: identical. It also checks that the direct
+  way is the one in use.
+- **Measured** (the same test; one whole scene's worth of moves, 66 parts × 330 rounds = 21,780, after warm-up):
+
+| Build | Direct (new) | NBT (old) |
+|---|---|---|
+| Forge 1.20.1 | 8.6 ms, 7.1 MB allocated | 274.4 ms, 391.3 MB allocated |
+| Fabric 1.21.1 | 2.4 ms, 7.1 MB allocated | 199.9 ms, 329.6 MB allocated |
+
+(An earlier Forge run: 5.4 ms / 6.3 MB against 376.2 ms / 390.0 MB.) Per scene, that is about 0.2–0.37 s of server time and 0.33–0.39 GB of garbage saved; spread over
+the scene's ticks, from about 0.3–0.6 ms a tick to under 0.02 ms.
+
+- The scene's visuals are unchanged (same values, same 2-tick glide); the existing crucifix tests (banish, escape,
+  cleanup, unload mid-scene) pass unchanged.
+
+### Loading
+
+- Animation file (5,933,482 bytes, 57 clips), one full read on the running client: 75–259 ms (15 reads over three client runs, median 170 ms; the first read of each run 170–259 ms). It is read on a worker
+  thread when resources load (since 2.9.2), never on the render thread; until it is ready the built-in model is drawn.
+  The file grew by 14% this release (four clips); not a hotspot, so not changed.
+- Game start and world creation (`-PfoglurkerLoadTest`, same seed as before): title screen in 17.00 s, a new world created and joined in 39.12 s, then 30 s in it at an average tick of
+  20.5 ms and 9.6 frames a second (2.11.0 on the same machine: 19.60 s, 37.35 s, 19.25 ms, 8.8 fps). Within the
+  noise of this shared machine: no change shown.
+
+### Not measured / unavailable
+
+- Real GPU frame times (no GPU here); Fabric client frame times (the Fabric dev build has no scene harness; its
+  client code is the same as Forge's apart from loader calls); several real clients at once (simulated with three
+  test players on the server); a dedicated server (the EULA is never accepted).
+
+## Builds, jar checks and secret scan
+
+| Jar (local only, `scratchpad/xmas-candidate/`) | `tools/check_jar.py` | Secret scan |
+|---|---|---|
+| Forge 1.20.1 (metadata still 2.11.0; 5,064,864 bytes) | OK: 1 mixin config, 10 mixins (refmap entries for `DisplayInvoker` and `TitleScreenMixin` present), GeckoLib 4.8.6 inside, 774 files | clean |
+| Forge 1.20.1, slim (no GeckoLib inside) | not a release artifact | clean |
+| Fabric 1.21.1 (4,723,726 bytes) | OK: 2 mixin configs, 27 mixins (the invoker remapped to intermediary names), GeckoLib 4.9.6 inside, 793 files | clean |
+
+- The jars keep `mod_version` 2.11.0 because the version is decided on release day (CLAUDE.md). They are named
+  "xmas-candidate" so they can never be mistaken for the 2.11.0 jars already handed out; those are untouched in
+  `scratchpad/deliver-2.11.0`, and the build folders' 2.11.0 files were put back to the handed-out ones.
+- Not committed, not handed out. The release jars are built again on 24 Dec after the version bump.
+- **Secret scan** (`scratchpad/secret_scan.py`, every file in each jar and in the jars inside it): Google API keys,
+  private keys, common token formats, e-mail addresses, local paths (`/home/user/`, `/root/`), password-like
+  assignments, and any trace of the private jar-access tool. Clean for all three. The scanner itself was checked
+  against a test jar with planted samples (it found all three).
+
+## Test runs (batch 5)
+
+| Run | Result |
+|---|---|
+| Forge, first run (before the title-screen test was added) | 134/135: `held_grabbed ends on held_struggle: leg_r rotation`. Real: angles a full turn apart (see 22); fixed with short-way blending and a modulo-360° comparison |
+| Fabric, first run (compiled before that fix) | 134/135, the same failure |
+| Forge, second | **136/136** |
+| Fabric, second | **136/136** |
+| Forge, third (performance tests added) | **138/138** |
+| Fabric, third (alone on the machine: the Fabric performance numbers) | **138/138** |
+| Forge, fourth (alone: the Forge performance numbers) | 137/138: the batch 3 belongings test hit Forge's config re-read race (see Tests); fixed in the test |
+| **Forge 1.20.1, final** | **All 138 required tests passed** |
+| **Fabric 1.21.1, final** | **All 138 required tests passed** |
+| Forge showcase `menu` | twice: the first showed the fog wisps as solid blocks (fixed); the second as intended |
+| Forge showcase `perf` | three times: with the flight recorder, then twice without (the last is the one reported) |
+| Forge load-time probe `xmas25` | exit 0 (numbers above) |
+| Builds, `check_jar.py`, secret scan | all OK (above) |
+
+The EULA was not accepted (`eula=false`). No jar was handed out.
+
+## Release readiness
+
+**READY FOR OWNER TESTING.** Every automated gate passes on both active builds: all 138 game tests each, both
+jars built and checked, no secrets in them. Feature 24 (NeoForge) is DEFERRED by design; nothing is blocked; there are
+no placeholder assets. What remains is the owner's: the manual playtest below (the whole cinematic, the sound mix,
+visibility, balance, real-GPU performance, both church variants, multiplayer, an old world), choosing the version, and
+confirming the 24 Dec 12:00 release. No public beta, nothing published.
+
+## Tests (batch 5; both builds)
+
+| Test | What it proves |
+|---|---|
+| `theSecretChristmasAdvancementsComeOnlyFromWhatHappened` | all six load, hidden, with names; none is given for nothing; each comes from its real event (scene starts, banished, escaped, rage survived or the creature killed in its rage, a real bell, a prophecy come true); a bystander gets none; never twice, also after the progress is saved and read back |
+| `theNewCrucifixAnimationsJoinTheClipsAroundThem` | 57 clips; the four new ones have their lengths, loop flags and whole-body tracks; every key is Catmull-Rom; each starts on the pose it comes from and ends on the pose it goes to (angles compared modulo 360°) |
+| `theSeasonalTitleScreenFollowsItsSetting` | `on` / `off` / `december` (each month), unreadable values fall back to `on`, the validator, and the button's toggle |
+| `serverTickTimesAreMeasuredForEachScenario` | feature 25's server measurement (see the tables); every scenario measured and inside a tick |
+| `theCrucifixPartsMoveDirectlyExactlyAsTheNbtWayDid` | the optimisation gives exactly the old result, is in use, and allocates far less |
+
+Also changed: `disturbedBelongingsAreMovedButNeverLostCopiedOrChanged` (batch 3) now picks the belongings mode through
+a test override (`SignsOmens.modeForTests`) instead of rewriting the config file mid-test. In one Forge run it failed
+("the lid lifts") at the moment Forge was re-reading `foglurker-common.toml` while the neighbouring tests were
+rewriting it, so the mode it had just set was read back as the default. This is the same Forge config race seen in
+batch 4; the game's behaviour is unchanged.
+
+## Final gates (all 25 features)
+
+- **Feature statuses:** audited above (Status table). 24 IMPLEMENTED, 1 DEFERRED (24, not authorized), none BLOCKED, no
+  placeholders. Dependencies: every batch reuses the earlier ones' state machines (the crucifix's scene → enraged →
+  chase music → aftermaths → advancements); no missing dependency.
+- **Builds and tests:** see "Test runs (batch 5)". Both jars built locally, checked with `tools/check_jar.py`,
+  scanned for secrets; kept in the scratchpad, not committed, not handed out.
+- **Old worlds:** this batch adds no saved data (advancements are vanilla, per player; the title screen setting is
+  a client config key that is added with its default). Every Christmas field in `FogLurkerSavedData` is read with
+  a default when missing, so a 2.11.0 world loads unchanged (`damagedSaveKeepsTheRest` and the save tests of each
+  batch); impossible-criterion advancements cannot be granted retroactively. A 2.11.0 world was not opened in the
+  client (owner checklist item 14).
+- **New worlds:** generation with the churches is covered by `churchesAreRegisteredWithTheirLootAndTemplates`,
+  `structuresSitOnTheGround` and `structuresAssembleAndPlace`, and the load-time probe created a new world.
+- **Both intervention outcomes and all chase clean-up:** `banishmentCarriesItAwayAndCleansUp`,
+  `escapeEnragesItOnceAndTheChaseEnds`, `survivingTheEnragedChaseEndsItCleanly`,
+  `unloadingMidInterventionLeavesNothingAndChangesNoEntityListAtOnce`, `crucifixAnswersOnlyTheLurkersKillingBlowOnce`.
+- **Multiplayer isolation** (with test players, not real clients): the batch 2–4 tests that check a second player gets
+  nothing, plus the advancement bystander check above.
+- **Inventory conservation:** `disturbedBelongingsAreMovedButNeverLostCopiedOrChanged` (exact contents, NBT included).
+- **Accessibility settings:** `accessibilityVolumeOnlyTouchesItsOwnSounds` and the client settings `screenEffects`,
+  `cameraShake`, `flashes`, `scareVolume`; the new title screen holds still with `screenEffects` off.
+- **Secrets in packages and diagnostics:** the jar scan below; `diagnosticsHoldNothingPersonal` for the diagnostics
+  export.
+
+## Decisions and deviations (batch 5)
+
+- **24 is DEFERRED without asking**, as the prompt instructs when NeoForge has not been approved.
+- **The title screen is on by default** (`seasonalMenu = "on"`), because the prompt asks to avoid real-world dates
+  unless configured; `december` is there for owners who want it seasonal only.
+- **Two of the six requested animations already existed** (resisting = `held_struggle`, escaping = `break_free`, from
+  batch 1). They were reused rather than duplicated; the four missing transitions were added.
+- **Only one optimisation**, because only one hotspot was demonstrated. The animation file grew 14% and reads in about
+  0.1–0.26 s on a worker thread; it was left as it is.
+- **Client frame times on Fabric were not measured**: its dev build has no scene harness, and its client code is the
+  same as Forge's apart from loader calls.
+- **The perf harness is dev-only:** the server measurement is a game test, the client one a showcase scene, and the
+  flight recording a dev Gradle flag. None of it ships in the jar (`check_jar.py` rejects test classes).
+
+## Not verified (batch 5)
+
+- Real GPU frame rates, a real 2.11.0 world opened in the client, several real clients, a dedicated server (EULA never
+  accepted), Simple Voice Chat with real audio, live Gemini calls: none were possible here. All are on the owner
+  checklist.
+- The Fabric client's drawing of the new animations and title screen (compile- and test-checked only).
+- The new advancements' toasts and tab were seen in the client once (the perf run showed "Divine Intervention" being
+  reached), not each one.
+
+## Files (batch 5)
+
+**New** (both builds):
+- `client/SeasonalMenu.java`, `util/SeasonalMenuRule.java`, `mixin/TitleScreenMixin.java`, `mixin/DisplayInvoker.java`
+- six advancement files (`data/foglurker/advancements/` on Forge, `advancement/` on Fabric)
+
+**Changed:**
+- `world/ModAdvancements` (the six names, `hidden`), and the award points in `LurkerBrain`, `DivineIntervention`,
+  `FogLurkerEntity`, `WinterOmens`, `SignsOmens`
+- `client/BigLurkerRig`, `client/BigLurkerBody` (the four new clips, short-way blending, the `enraged` input)
+- `brain/DivineIntervention` (parts moved directly, NBT fallback, test seam), `brain/SignsOmens` (test override)
+- `config/FogLurkerConfig` (`seasonalMenu`), Forge `client/ClientEffects` and Fabric `client/ClientSetup` (the button)
+- the mixin configs (Forge `foglurker.optional.mixins.json`; Fabric `foglurker.mixins.json` and
+  `foglurker.optional.mixins.json`), `lang/en_us.json`, `rig/big_lurker.animation.json`
+- `tools/advancements.py`, `tools/geckolib/big_lurker_anims.py`, `tools/check_jar.py`
+- tests: `FogLurkerGameTests` (5 new, 1 changed), Forge `ClientShowcase` (scenes `menu`, `perf`), Forge
+  `build.gradle` (scene `menu` without a world; `-PfoglurkerJfr`)
+
+## Owner test checklist — the whole Christmas release (private; Forge 1.20.1 first, then Fabric 1.21.1)
+
+Survival, cheats on, a new world and a copy of an old 2.11.0 world. The per-batch checklists above hold the details;
+this is the full pass. Nothing below has been seen by a person yet: every item is open until the owner ticks it.
+
+**The cinematic (features 1–3, 19–22)**
+1. Hold a Crucifix (from a church chest, or `/give @s foglurker:crucifix`) and let a Fog Lurker land a killing blow.
+   - The ground rumbles, clouds gather overhead and part, two large hands come down, one closes on it.
+   - The grab is a jolt, then a struggle (`held_grabbed` → `held_struggle`); no limb spins on the way.
+   - Banished (about 70%): it is lifted, swaying (`held_lift`), into the clouds; the death message reads
+     `FogLurker was slain by "UNKNO??" with CRUCIFIX`; a warm golden calm follows for a while; advancements
+     Divine Intervention and A Christmas Miracle appear (hidden until then).
+   - Escaped (about 30%): it tears free, lands about 50 blocks away (`enraged_land`), eyes red, twice as fast; the
+     chase music starts for you only; the fog turns colder; God Has Abandoned Us appears.
+   - Survive 45 s: it calms (`enraged_calm`) and leaves; Against All Odds appears. Or kill it while enraged: the same.
+2. Repeat both outcomes in a cave and under a roof: the simpler scene, no hands through the ceiling.
+3. During the scene: log out, die, change dimension. Nothing is left behind (no hands, clouds, music, red eyes).
+4. Client settings: `cameraShake=false`: the camera is never shaken or turned; `flashes=false`: no flashes;
+   `screenEffects=false`: no tint, and the title-screen fog holds still.
+
+**Sound mix**
+5. Chase music, divine-intervention sound, church bells, False Salvation choir, against the game's own music and
+   ambience. Check the Music and Hostile sliders and `scareVolume` (0 = silent). Is anything too loud or too quiet?
+
+**Churches (features 4–5)**
+6. `/foglurker locate church` (both variants): sits on the ground, not over water, loot has the crucifix rarely;
+   the corrupted one feels wrong but is not gory.
+
+**Winter, signs, atmosphere (features 6–20)**
+7. Bells, False Salvation, winter fog, footprints, frozen figures, presents, prophecy book, tree apparition, false
+   death messages, disturbed belongings, candles, reflections, the midnight event: each once, each switched off once
+   in the config (it must then never happen). Silent Night appears after a real bell; He Was Watching after a
+   prophecy comes true.
+8. Disturbed belongings: count a chest's items before and after: same items, same counts, same names/enchantments.
+
+**Title screen (feature 23)**
+9. Start the game: fog along the bottom of the title screen, the odd figure at the edges. The logo, buttons, splash
+   and the Mods button work as before. Click "Fog: on" → off, restart: still off. Try a small window and GUI scale 4.
+10. With a menu mod or resource pack that changes the title screen (if you use one): nothing breaks.
+
+**Balance**
+11. Is 70/30 right for banish/escape? Is 45 s of rage too long? Is the crucifix too common in church chests?
+
+**Performance (feature 25)**
+12. On your own PC (real GPU), F3 open: frames per second standing still, in the creature's fog, in a chase, during
+    the cinematic. Any stutter when the hands appear? (Measured here only with software rendering.)
+
+**Multiplayer**
+13. Two players: only the saved player sees the scene's camera effects, hears the chase music and gets the
+    advancements; the other sees the hands and clouds but nothing is forced on them.
+
+**Old world**
+14. Open a 2.11.0 world: it loads, nothing is reset, no advancement is given for something that happened before.
+
+**Fabric 1.21.1**
+15. Repeat 1, 6, 9 and 12 on Fabric (its client drawing has only been compile- and test-checked).
+
+## Draft changelog (private, for the owner's release notes; not published)
+
+Version to be chosen by the owner on 24 Dec under CLAUDE.md (new features → 2.12.0; 3.0.0 only for a brand new
+model, which this release does not have).
+
+- **The Crucifix:** a rare relic from old churches. Held when the Fog Lurker's blow would end you, it answers once,
+  with a scene in the sky. What happens next is not always mercy.
+- **Enraged:** what tears free of the light hunts faster, and one blow ends everything. Survive it.
+- **Chase music** that plays only for the one being hunted.
+- **Churches:** abandoned and corrupted, out in the world.
+- **Winter omens:** bells where no bell should be, a sky that opens for nothing, cold fog, footprints in the snow,
+  figures that are not there when you come close.
+- **Signs:** wrapped presents nobody left, a book that knows what comes, a decorated tree far off, deaths that did
+  not happen, belongings that are not quite where you left them.
+- **Atmosphere:** candles that die at the wrong moment, a reflection that is not yours, something at midnight, and
+  what the sky leaves behind after the crucifix.
+- **Naughty or nice**, and what happens when Santa is furious.
+- **Six secret advancements.**
+- **New animations** for being grabbed, lifted, landing in rage and calming.
+- **A foggy title screen** (switch it off with the button in the corner).
+- **Performance:** the sky scene's parts are moved far more cheaply.
+
+(Teaser wording above is a draft: the owner decides how much to reveal.)
+
+## Asset manifest (everything new in the Christmas release; all original)
+
+| Asset | Bytes | sha256 (first 12) | Made by |
+|---|---|---|---|
+| `sounds/music/chase.ogg` | 384,096 | a9cdfe398dfa | `tools/sounds/make_christmas_sounds.py` (numpy synthesis, no samples) |
+| `sounds/event/divine_intervention.ogg` | 85,829 | 976d1f5b390a | same script |
+| `sounds/omen/church_bell.ogg` | 61,209 | 0d8d7a2b5131 | same script |
+| `sounds/omen/false_salvation.ogg` | 52,239 | ba743ac18d38 | same script |
+| `textures/item/crucifix.png` | 224 | 77a64503e460 | `tools/textures/crucifix.py` |
+| `textures/block/corrupted_present_{top,side,bottom,bow}.png` | 628 / 651 / 631 / 280 | 4c37fc1f1c1f / bc9abcb3bd7f / b846315ff3e8 / cde7f76376d1 | `tools/textures/corrupted_present.py` |
+| `textures/misc/footprint.png` | 154 | 1d47953e33ce | `tools/textures/footprint.py` |
+| `textures/misc/reflection_silhouette.png` | 2,343 | a97ce6c6ffec | `tools/textures/reflection_silhouette.py` (also the title screen's figures) |
+| `structures/abandoned_church.nbt`, `corrupted_church.nbt` (Forge; Fabric has its own copies for 1.21.1) | 4,242 / 4,499 | 99dcbd202346 / dfc36aa7dc5d | `tools/structgen/churches.py` (vanilla blocks only) |
+| `rig/big_lurker.animation.json` (10 Christmas clips added in batches 1–5) | 5,933,482 | cd71974f12ea | `tools/geckolib/big_lurker_anims.py` + `dedup_keys.py` |
+| Divine hands and clouds | — | — | no files: vanilla block displays posed in code (`brain/DivineHand`, `brain/DivineIntervention`) |
+| Advancements (6), lang strings, loot tables, worldgen JSON | — | — | `tools/advancements.py` and hand-written data |
+
+No DOORS assets, no assets from any other game, no third-party samples, no placeholders. The owner-supplied
+texts listed in CLAUDE.md's rules are unchanged.

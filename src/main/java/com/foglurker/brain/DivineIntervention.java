@@ -258,6 +258,7 @@ public final class DivineIntervention {
         }
         cleanup();
         Aftermath.divine(saved); // (golden light and a clearer sky, on their screen only)
+        com.foglurker.world.ModAdvancements.award(saved, com.foglurker.world.ModAdvancements.MIRACLE);
         brain.banished(saved);
     }
 
@@ -269,6 +270,7 @@ public final class DivineIntervention {
         mob.scream(3.0F, 0.5F);
         cleanup();
         Aftermath.failed(saved); // (a darker sky for the chase, on their screen only)
+        com.foglurker.world.ModAdvancements.award(saved, com.foglurker.world.ModAdvancements.ABANDONED);
         brain.brokeFree(saved, landingSpot(level, saved));
     }
 
@@ -512,10 +514,32 @@ public final class DivineIntervention {
         setPose(d, x, y, z, new org.joml.Quaternionf(), sx, sy, sz);
     }
 
+    /** False once setting it directly has failed (the optional mixin did not apply): from then on, the NBT way. */
+    private static boolean direct = true;
+
     private static void setPose(Display.BlockDisplay d, float x, float y, float z, org.joml.Quaternionf rot, float sx, float sy, float sz) {
         if (d.isRemoved()) {
             return;
         }
+        // Directly: the same transformation and interpolation the NBT below sets, without saving and reloading the
+        // whole entity 33 times a second per part (feature 25: measured as the mod's largest allocation in the scene).
+        if (direct && (Object) d instanceof com.foglurker.mixin.DisplayInvoker set) {
+            try {
+                set.foglurker$setTransformation(new com.mojang.math.Transformation(new org.joml.Vector3f(x, y, z),
+                        new org.joml.Quaternionf(rot), new org.joml.Vector3f(sx, sy, sz), new org.joml.Quaternionf()));
+                set.foglurker$setInterpolationDuration(STEP);
+                set.foglurker$setInterpolationDelay(0);
+                return;
+            } catch (LinkageError | RuntimeException e) {
+                direct = false;
+                com.foglurker.FogLurkerMod.LOGGER.warn("Fog Lurker: moving the crucifix scene's parts directly failed ({}); using NBT", e.toString());
+            }
+        }
+        setPoseByTag(d, x, y, z, rot, sx, sy, sz);
+    }
+
+    /** The NBT way (the fallback, and what the game tests compare the direct way with). */
+    private static void setPoseByTag(Display.BlockDisplay d, float x, float y, float z, org.joml.Quaternionf rot, float sx, float sy, float sz) {
         CompoundTag tag = d.saveWithoutId(new CompoundTag());
         CompoundTag tf = new CompoundTag();
         tf.put("translation", floats(x, y, z));
@@ -526,6 +550,17 @@ public final class DivineIntervention {
         tag.putInt("interpolation_duration", STEP);
         tag.putInt("start_interpolation", 0);
         d.load(tag);
+    }
+
+    /** For the game tests: poses a display one way or the other; returns whether the direct way is in use. */
+    public static boolean poseForTests(Display.BlockDisplay d, float x, float y, float z, org.joml.Quaternionf rot, float sx, float sy,
+                                       float sz, boolean byTag) {
+        if (byTag) {
+            setPoseByTag(d, x, y, z, rot, sx, sy, sz);
+        } else {
+            setPose(d, x, y, z, rot, sx, sy, sz);
+        }
+        return direct;
     }
 
     private static ListTag floats(float... v) {

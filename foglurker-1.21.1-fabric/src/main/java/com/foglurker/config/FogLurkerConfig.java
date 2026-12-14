@@ -348,6 +348,7 @@ public final class FogLurkerConfig {
         public final ConfigSpec.BooleanValue candles;
         public final ConfigSpec.BooleanValue reflections;
         public final ConfigSpec.BooleanValue aftermath;
+        public final ConfigSpec.ConfigValue<String> seasonalMenu;
 
         Client(ConfigSpec.Builder b) {
             fogEffects = b.comment("Thick fog rolls in while the creature is hunting you.")
@@ -386,6 +387,10 @@ public final class FogLurkerConfig {
             aftermath = b.comment("After the Crucifix's scene: golden light and a clearer sky when it is banished; a darker sky and",
                             "distorted sounds when it breaks free. Off: neither.")
                     .define("aftermath", true);
+            seasonalMenu = b.comment("The seasonal title screen: fog and the odd figure over the title screen's background. \"on\",",
+                            "\"off\", or \"december\" (only in December, by this computer's own calendar). The button in the title",
+                            "screen's top-left corner switches it too.")
+                    .define("seasonalMenu", "on", com.foglurker.util.SeasonalMenuRule::valid);
             b.pop();
         }
     }
