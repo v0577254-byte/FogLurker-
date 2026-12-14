@@ -5,8 +5,9 @@ The whole Fog Lurker mod (the same one as the Forge 1.20.1 version in the folder
 the night meeting, the Protector of the Fog, learning, the copied chat (with an optional Gemini key) and the
 opt-in voice snippets. Every command and config option works the same; see the main README for what it all does.
 
-The same mod as the 1.21.11 Fabric beta (`../foglurker-1.21.11-fabric`), for Minecraft 1.21.1, where many
-modpacks are. Use the jar that matches your Minecraft version.
+For Minecraft 1.21.1, where many modpacks are. This is the maintained Fabric version: the 1.21.11 Fabric build
+(`../foglurker-1.21.11-fabric`) is legacy from Monday 14 Dec 2026, 07:00 (Budapest time) and stays at 2.11.0. Use the
+jar that matches your Minecraft version.
 
 ## New in 2.11.0 (same as Forge 2.11.0)
 

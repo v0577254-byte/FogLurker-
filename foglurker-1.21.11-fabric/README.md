@@ -1,4 +1,8 @@
-# Fog Lurker for Minecraft 1.21.11 (Fabric) — 2.11.0
+# Fog Lurker for Minecraft 1.21.11 (Fabric) — 2.11.0 (legacy)
+
+> **Legacy.** This version is legacy from Monday 14 Dec 2026, 07:00 (Budapest time). It gets no more changes or ports
+> and stays at its last release, **2.11.0**: `FogLurker-2.11.0-Fabric-1.21.11.jar`. For new features, use Forge
+> 1.20.1 or Fabric 1.21.1 (see the [main README](../README.md)).
 
 The whole Fog Lurker mod (the same one as the Forge 1.20.1 version in the folder above, public line), ported to
 **Fabric** and **Minecraft 1.21.11**: the creature and its disguises, the fog and mist, hauntings, sleep paralysis,
