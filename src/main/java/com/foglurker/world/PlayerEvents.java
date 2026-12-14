@@ -37,6 +37,7 @@ public final class PlayerEvents {
         com.foglurker.voice.VoiceConsent.touch(event.getEntity().getUUID(), System.currentTimeMillis());
         com.foglurker.voice.VoiceConsent.left(event.getEntity().getUUID());
         CameraModes.forget(event.getEntity().getUUID());
+        com.foglurker.brain.WinterOmens.forget(event.getEntity().getUUID()); // (its waits: bounded by the players online)
     }
 
     /** Ringing a bell drives the Fog Lurker away. Opening the lookout tower's chest puts its Ingot of the Fog in the middle. */

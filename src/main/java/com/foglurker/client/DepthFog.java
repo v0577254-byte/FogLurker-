@@ -83,6 +83,7 @@ public final class DepthFog {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER) {
             return;
         }
+        Footprints.render(event.getCamera(), event.getPoseStack().last().pose()); // (not fog: drawn whatever the fog settings)
         // Minecraft's fog step ran with the creature's fog... and nothing changed it afterwards. Distant Horizons, for
         // one, lets the step run and then pushes the fog out of sight: then the fog actually in use is far further.
         boolean worldFogDidIt = ClientEffects.takeWorldFogApplied()

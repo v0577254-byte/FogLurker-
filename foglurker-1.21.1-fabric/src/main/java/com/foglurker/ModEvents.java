@@ -70,6 +70,7 @@ public final class ModEvents {
             ServerPlayer p = handler.getPlayer();
             PlayerEvents.onLogout(p);
             com.foglurker.world.CameraModes.forget(p.getUUID());
+            com.foglurker.brain.WinterOmens.forget(p.getUUID()); // (its waits: bounded by the players online)
             AfkTracker.onLogout(p);
             SleepParalysis.onLogout(p);
             com.foglurker.world.UnderTheBed.onLogout(p);

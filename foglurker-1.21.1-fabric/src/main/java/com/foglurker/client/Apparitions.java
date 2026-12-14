@@ -33,7 +33,67 @@ public final class Apparitions {
     public static void clear() {
         ACTIVE.forEach(Apparitions::remove); // (taken out of the world too, not just forgotten)
         ACTIVE.clear();
+        if (frozen != null) {
+            remove(frozen);
+            frozen = null;
+        }
     }
+
+    // =================================================================== the frozen figure (winter omen)
+
+    /** A figure standing still in the falling snow, far off; gone when they come near or after its time. */
+    private static FogLurkerEntity frozen;
+    private static int frozenLeft;
+    /** Gone when they come this close. */
+    public static final double FROZEN_VANISH = 14;
+
+    public static boolean frozenShowing() {
+        return frozen != null;
+    }
+
+    /** @return true if it was placed (one at a time; the server picked a spot they can see). */
+    public static boolean spawnFrozen(BlockPos at, int ticks) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        ClientLevel level = mc.level;
+        if (player == null || level == null || frozen != null || !level.hasChunkAt(at)) {
+            return false;
+        }
+        FogLurkerEntity e = ModEntities.FOG_LURKER.get().create(level);
+        if (e == null) {
+            return false;
+        }
+        int id = nextId--;
+        e.setId(id);
+        double x = at.getX() + 0.5;
+        double z = at.getZ() + 0.5;
+        float face = (float) (Mth.atan2(player.getZ() - z, player.getX() - x) * Mth.RAD_TO_DEG) - 90F;
+        e.moveTo(x, at.getY(), z, face, 0F);
+        e.setYHeadRot(face);
+        e.setYBodyRot(face);
+        e.yBodyRotO = face;
+        e.yHeadRotO = face;
+        e.setSilent(true);
+        e.setUpright(true);
+        e.snapUpright(); // (already risen: it does not move at all)
+        e.clientFrozenAt = level.getGameTime();
+        level.addEntity(e);
+        frozen = e;
+        frozenLeft = Math.max(20, Math.min(1200, ticks));
+        return true;
+    }
+
+    private static void tickFrozen(LocalPlayer player, ClientLevel level) {
+        if (frozen == null) {
+            return;
+        }
+        if (--frozenLeft <= 0 || frozen.isRemoved() || frozen.level() != level
+                || player.distanceToSqr(frozen) < FROZEN_VANISH * FROZEN_VANISH) {
+            remove(frozen);
+            frozen = null;
+        }
+    }
+
 
     private static void remove(FogLurkerEntity e) {
         if (e.level() instanceof ClientLevel level) {
@@ -118,7 +178,7 @@ public final class Apparitions {
     }
 
     public static void tick(Minecraft mc) {
-        if (ACTIVE.isEmpty()) {
+        if (ACTIVE.isEmpty() && frozen == null) {
             return;
         }
         LocalPlayer player = mc.player;
@@ -127,6 +187,7 @@ public final class Apparitions {
             clear();
             return;
         }
+        tickFrozen(player, level);
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getViewVector(1F);
         double lookCone = Math.cos(Math.min(Math.toRadians(20), 0.5 * halfWidthAngle(mc)));

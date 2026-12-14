@@ -74,6 +74,14 @@ public final class FogLurkerConfig {
         public final ConfigSpec.DoubleValue crucifixBanishChance;
         public final ConfigSpec.IntValue enragedChaseSeconds;
         public final ConfigSpec.IntValue enragedHeadStartSeconds;
+        public final ConfigSpec.BooleanValue churchBells;
+        public final ConfigSpec.IntValue churchBellCooldownMinutes;
+        public final ConfigSpec.BooleanValue falseSalvation;
+        public final ConfigSpec.IntValue falseSalvationCooldownMinutes;
+        public final ConfigSpec.BooleanValue footprints;
+        public final ConfigSpec.IntValue footprintCooldownMinutes;
+        public final ConfigSpec.BooleanValue frozenApparitions;
+        public final ConfigSpec.IntValue frozenApparitionCooldownMinutes;
         public final ConfigSpec.BooleanValue villagersHide;
         public final ConfigSpec.IntValue coverSearchRadius;
         public final ConfigSpec.BooleanValue alwaysFog;
@@ -185,6 +193,26 @@ public final class FogLurkerConfig {
                     .defineInRange("enragedChaseSeconds", 45, 10, 300);
             enragedHeadStartSeconds = b.comment("Seconds of warning before the enraged creature starts running at you.")
                     .defineInRange("enragedHeadStartSeconds", 3, 0, 15);
+            churchBells = b.comment("Winter omen (a haunting): a cracked church bell tolls three times far away, heard by one player only.",
+                            "From a church in a loaded chunk nearby if there is one, else from somewhere out in the dark.")
+                    .define("churchBells", true);
+            churchBellCooldownMinutes = b.comment("At most one distant bell per player in this many minutes.")
+                    .defineInRange("churchBellCooldownMinutes", 30, 1, 1440);
+            falseSalvation = b.comment("Winter omen (a haunting, rare): the clouds over a player part as they do for a Crucifix... and",
+                            "nothing comes. It never uses a Crucifix and never saves anyone. Under a roof only the choir is heard.")
+                    .define("falseSalvation", true);
+            falseSalvationCooldownMinutes = b.comment("At most one False Salvation per player in this many minutes.")
+                    .defineInRange("falseSalvationCooldownMinutes", 120, 5, 1440);
+            footprints = b.comment("Winter omen (a haunting): a trail of footprints in the snow leads up to the player (or their home)",
+                            "and stops. Drawn on that player's game only, never changes a block, gone after a minute and a half.")
+                    .define("footprints", true);
+            footprintCooldownMinutes = b.comment("At most one trail of footprints per player in this many minutes.")
+                    .defineInRange("footprintCooldownMinutes", 20, 1, 1440);
+            frozenApparitions = b.comment("Winter omen (a haunting, only while snow is falling): a figure stands still far off to one side,",
+                            "and is gone when the player comes near (or after 30 s). It is not a creature: nothing there can hurt you.")
+                    .define("frozenApparitions", true);
+            frozenApparitionCooldownMinutes = b.comment("At most one frozen figure per player in this many minutes.")
+                    .defineInRange("frozenApparitionCooldownMinutes", 20, 1, 1440);
             configRevision = b.comment("Used to update old defaults when the mod is updated. Leave it alone.")
                     .defineInRange("configRevision", 0, 0, 1000);
             b.pop();
@@ -235,6 +263,8 @@ public final class FogLurkerConfig {
         public final ConfigSpec.BooleanValue screenEffects;
         public final ConfigSpec.BooleanValue fogOverlay;
         public final ConfigSpec.BooleanValue fogParticles;
+        public final ConfigSpec.BooleanValue winterFog;
+        public final ConfigSpec.IntValue winterFogStrength;
         public final ConfigSpec.BooleanValue cameraShake;
         public final ConfigSpec.BooleanValue flashes;
         public final ConfigSpec.BooleanValue jumpscareFaces;
@@ -253,6 +283,11 @@ public final class FogLurkerConfig {
             fogParticles = b.comment("Wisps of fog drifting around you while it hunts you: real fog in the world, which shows",
                             "even with Distant Horizons, Embeddium or a shader pack. Follows Minecraft's Particles setting.")
                     .define("fogParticles", true);
+            winterFog = b.comment("Winter fog: a light, pale fog in cold places and in falling snow, coming and going slowly. Only under the",
+                            "open sky, and never thicker than the creature's lightest fog. Off with fogEffects off too.")
+                    .define("winterFog", true);
+            winterFogStrength = b.comment("How thick the winter fog gets, in percent (0 = none, 100 = the most it ever gets).")
+                    .defineInRange("winterFogStrength", 100, 0, 100);
             b.comment("Accessibility: each one only changes what you see and hear (nothing about how the creature behaves).")
                     .push("accessibility");
             cameraShake = b.comment("The camera shake and roll when it reveals itself or a jumpscare hits.")

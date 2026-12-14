@@ -1025,6 +1025,8 @@ public class FogLurkerEntity extends PathfinderMob {
 
     private float clientUpright;
     private float clientUprightPrev;
+    /** Client only: a frozen figure (winter omen) holds still from this game time on; -1 for a living one. */
+    public long clientFrozenAt = -1;
 
     /** Client: 0 on all fours, 1 risen up at its normal size. */
     public float uprightProgress(float partialTick) {

@@ -14,6 +14,10 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 public record OmenPacket(byte kind, int ticks, long[] positions) implements CustomPacketPayload {
     public static final byte FAKE_SAVE = 0;
     public static final byte WINDOWS = 1;
+    /** Footprints in the snow: {@code positions} is the trail (see world/FootprintTrails), shown for {@code ticks}. */
+    public static final byte FOOTPRINTS = 2;
+    /** A frozen figure standing still at {@code positions[0]} for at most {@code ticks}. */
+    public static final byte FROZEN = 3;
     public static final Type<OmenPacket> TYPE = new Type<>(FogLurkerMod.id("omen"));
     public static final StreamCodec<RegistryFriendlyByteBuf, OmenPacket> CODEC =
             CustomPacketPayload.codec(OmenPacket::write, OmenPacket::read);
@@ -24,6 +28,14 @@ public record OmenPacket(byte kind, int ticks, long[] positions) implements Cust
 
     public static OmenPacket windows(int ticks, long[] windows) {
         return new OmenPacket(WINDOWS, ticks, windows);
+    }
+
+    public static OmenPacket footprints(int ticks, long[] trail) {
+        return new OmenPacket(FOOTPRINTS, ticks, trail);
+    }
+
+    public static OmenPacket frozen(int ticks, long pos) {
+        return new OmenPacket(FROZEN, ticks, new long[]{pos});
     }
 
     private void write(FriendlyByteBuf buf) {

@@ -60,13 +60,16 @@ import java.util.UUID;
  *       your ear, your heartbeat speeding up and stopping, something running past behind you, its face lunging at
  *       your screen, a shriek beside you, someone screaming far off, sniffing at your neck, a low giggle, something
  *       slamming into the wall, glass breaking, a rising hum and then a scream</li>
+ *   <li>BELL, FALSE_SALVATION, FOOTPRINTS, FROZEN: the winter omens, see {@link WinterOmens}</li>
  * </ul>
  */
 public final class Hauntings {
 
     public enum Kind {
         SOUND(40), APPARITION(22), TORCH(16), GHOST_FRIEND(12), BOOK(30), FOG_SURGE(14), JUMPSCARE(18), KNOCK(16), WHISPER(18),
-        FAKE_SAVE(6), WINDOW_FACE(12), TAKE(8), GIVE_BACK(20), JOURNAL(25);
+        FAKE_SAVE(6), WINDOW_FACE(12), TAKE(8), GIVE_BACK(20), JOURNAL(25),
+        // The winter omens (see WinterOmens): each also has its own wait per player, and some only fit in snow.
+        BELL(10), FALSE_SALVATION(3), FOOTPRINTS(12), FROZEN(14);
 
         final int weight;
 
@@ -119,6 +122,7 @@ public final class Hauntings {
 
     public static void tick(MinecraftServer server, FogLurkerSavedData data) {
         long now = server.overworld().getGameTime();
+        FalseSalvation.tickAll(server); // (every tick, hauntings on or off: a sky that opened always closes again)
         // (The 20-minute period only counts where the daylight cycle is off: with it on, sleeping moves the day and
         // the two would fall out of step, starting the fatigue over twice a day.)
         boolean sunStill = !server.overworld().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DAYLIGHT);
@@ -287,6 +291,10 @@ public final class Hauntings {
             case JOURNAL -> Omens.journal(p, data, r, false);
             case FOG_SURGE -> FogLurkerConfig.COMMON.jumpscares.get() && fogSurge(p, r);
             case JUMPSCARE -> FogLurkerConfig.COMMON.jumpscares.get() && jumpscare(p, r);
+            case BELL -> WinterOmens.bell(p, r);
+            case FALSE_SALVATION -> WinterOmens.falseSalvation(p);
+            case FOOTPRINTS -> WinterOmens.footprints(p, data, r);
+            case FROZEN -> WinterOmens.frozen(p, r);
         };
     }
 
@@ -456,7 +464,7 @@ public final class Hauntings {
     }
 
     @Nullable
-    private static BlockPos home(ServerPlayer p, FogLurkerSavedData data) {
+    static BlockPos home(ServerPlayer p, FogLurkerSavedData data) {
         PlayerBehaviorProfile prof = data.profileOrNull(p.getUUID());
         return prof != null && prof.isNearHome(p.level().dimension().location().toString(), p.blockPosition(), 48)
                 ? prof.home() : null;

@@ -212,6 +212,14 @@ public final class ClientShowcase {
             crucifixScene(mc, server, scene.contains("escape"));
             return;
         }
+        if (scene.startsWith("winter")) {
+            winterScene(mc, server);
+            return;
+        }
+        if (scene.startsWith("false-salvation")) {
+            falseSalvationScene(mc, server);
+            return;
+        }
         if (scene.startsWith("fogattack")) {
             // "fogattack2" ... "fogattack32": the render distance to test at (default 32).
             String digits = scene.substring("fogattack".length()).replace("-nofog", "").replace("-dh", "").replace("-night", "");
@@ -2241,6 +2249,145 @@ public final class ClientShowcase {
             }
         }
         if (t == 330) {
+            mc.stop();
+        }
+    }
+
+    /** A snowy field: winter fog coming in, footprints walking up out of nowhere, a frozen figure far off. */
+    private static void winterScene(Minecraft mc, MinecraftServer server) {
+        int t = ticks - 100;
+        if (t < 0) {
+            return;
+        }
+        if (t == 0) {
+            mc.options.hideGui = true;
+            mc.options.fov().set(70);
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                ServerLevel level = p.serverLevel();
+                com.foglurker.world.FogLurkerSavedData.get(server).setNaturalSpawning(false);
+                level.setDayTime(4000);
+                int x0 = p.getBlockX();
+                int z0 = p.getBlockZ();
+                int w = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x0, z0);
+                for (int x = x0 - 26; x <= x0 + 26; x++) {
+                    for (int z = z0 - 12; z <= z0 + 44; z++) {
+                        for (int y = w - 2; y <= w + 18; y++) {
+                            var st = y < w ? Blocks.GRASS_BLOCK.defaultBlockState() : y == w ? Blocks.SNOW.defaultBlockState()
+                                    : Blocks.AIR.defaultBlockState();
+                            level.setBlock(new BlockPos(x, y, z), st, 2);
+                        }
+                    }
+                }
+                // (fillbiome takes at most 32768 blocks at a time: in slices)
+                for (int bx = x0 - 48; bx < x0 + 48; bx += 16) {
+                    for (int bz = z0 - 32; bz < z0 + 64; bz += 16) {
+                        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
+                                "fillbiome " + bx + " " + (w - 16) + " " + bz + " " + (bx + 15) + " " + (w + 47) + " " + (bz + 15)
+                                        + " minecraft:snowy_plains");
+                    }
+                }
+                level.setWeatherParameters(0, 12000, true, false); // (snow, in a snowy biome)
+                p.setGameMode(GameType.SPECTATOR);
+                tx = x0;
+                tz = z0;
+                shipW = w;
+            });
+        }
+        int w = shipW;
+        if (t == 40) {
+            eye(server, tx + 3.5, w + 3.5, tz - 3, tx + 0.5, w, tz + 14);
+        }
+        if (t == 45) {
+            shot(mc, "foglurker_winter_1_fog_starting.png");
+        }
+        if (t == 60) {
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                var trail = com.foglurker.world.FootprintTrails.compute(p.serverLevel(), new Vec3(tx + 0.5, w, tz + 30),
+                        new Vec3(tx + 0.5, w, tz + 5), w);
+                com.foglurker.util.Ver.send(p, com.foglurker.network.OmenPacket.footprints(1800,
+                        com.foglurker.world.FootprintTrails.encode(trail)));
+                FogLurkerMod.LOGGER.info("Showcase: footprints, {} prints", trail.size());
+            });
+        }
+        if (t == 110) {
+            shot(mc, "foglurker_winter_2_footprints_coming.png");
+        }
+        if (t == 240) {
+            shot(mc, "foglurker_winter_3_footprints_all.png");
+            FogLurkerMod.LOGGER.info("Showcase: client has {} footprint trails; winter fog {}", com.foglurker.client.Footprints.trails(),
+                    mc.player == null ? -1 : mc.level.getBiome(mc.player.blockPosition()).unwrapKey().map(Object::toString).orElse("?"));
+        }
+        if (t == 250) {
+            server.execute(() -> com.foglurker.util.Ver.send(sp(server),
+                    com.foglurker.network.OmenPacket.frozen(600, new BlockPos(tx - 9, w, tz + 30).asLong())));
+        }
+        if (t == 275) {
+            shot(mc, "foglurker_winter_4_frozen_figure.png");
+            FogLurkerMod.LOGGER.info("Showcase: frozen figure showing: {}", com.foglurker.client.Apparitions.frozenShowing());
+        }
+        if (t == 290) {
+            eye(server, tx - 9.5, w + 2, tz + 20, tx - 9.5, w + 2, tz + 30); // (walk up to it: it is gone)
+        }
+        if (t == 300) {
+            shot(mc, "foglurker_winter_5_frozen_gone_when_near.png");
+        }
+        if (t == 310) {
+            mc.stop();
+        }
+    }
+
+    /** The sky opens over a field... and nothing comes. */
+    private static void falseSalvationScene(Minecraft mc, MinecraftServer server) {
+        int t = ticks - 100;
+        if (t < 0) {
+            return;
+        }
+        if (t == 0) {
+            mc.options.hideGui = true;
+            mc.options.fov().set(80);
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                ServerLevel level = p.serverLevel();
+                com.foglurker.world.FogLurkerSavedData.get(server).setNaturalSpawning(false);
+                level.setDayTime(6000);
+                int x0 = p.getBlockX();
+                int z0 = p.getBlockZ();
+                int w = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x0, z0);
+                for (int x = x0 - 16; x <= x0 + 16; x++) {
+                    for (int z = z0 - 24; z <= z0 + 16; z++) {
+                        for (int y = w - 2; y <= w + 24; y++) {
+                            level.setBlock(new BlockPos(x, y, z), y < w ? Blocks.GRASS_BLOCK.defaultBlockState()
+                                    : Blocks.AIR.defaultBlockState(), 2);
+                        }
+                    }
+                }
+                p.setGameMode(GameType.SPECTATOR);
+                tx = x0;
+                tz = z0;
+                shipW = w;
+            });
+        }
+        int w = shipW;
+        if (t == 40) {
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                p.teleportTo(tx + 0.5, w, tz + 0.5);
+                com.foglurker.brain.WinterOmens.clearWaitForTests(p);
+                boolean ok = com.foglurker.brain.FalseSalvation.startForTests(p, true);
+                FogLurkerMod.LOGGER.info("Showcase: false salvation started: {}", ok);
+            });
+        }
+        if (t == 42) {
+            eye(server, tx + 0.5, w + 2, tz - 20, tx + 0.5, w + 26, tz + 0.5);
+        }
+        for (int[] at : new int[][]{{70, 1}, {120, 2}, {170, 3}, {210, 4}, {250, 5}}) {
+            if (t == at[0]) {
+                shot(mc, "foglurker_false_salvation_" + at[1] + ".png");
+            }
+        }
+        if (t == 260) {
             mc.stop();
         }
     }

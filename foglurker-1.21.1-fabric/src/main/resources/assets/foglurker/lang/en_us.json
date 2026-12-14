@@ -107,5 +107,7 @@
   "item.foglurker.crucifix": "Crucifix",
   "item.foglurker.crucifix.desc": "Hold it. If the Fog Lurker's blow would end you, something answers. Once.",
   "subtitles.foglurker.music.chase": "Something is chasing you",
-  "subtitles.foglurker.event.divine_intervention": "The sky opens"
+  "subtitles.foglurker.event.divine_intervention": "The sky opens",
+  "subtitles.foglurker.omen.church_bell": "A distant, cracked bell tolls",
+  "subtitles.foglurker.omen.false_salvation": "The sky opens... and closes"
 }

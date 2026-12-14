@@ -54,13 +54,14 @@ public class BigLurkerBody extends EntityModel<FogLurkerEntity> {
     @Override
     public void setupAnim(FogLurkerEntity e, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         copyState();
+        boolean frozen = e.clientFrozenAt >= 0; // (a frozen figure: no breathing, no sway, nothing moves)
         if (!usingGeo()) {
-            builtIn.setupAnim(e, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
+            builtIn.setupAnim(e, frozen ? 0F : limbSwing, frozen ? 0F : limbSwingAmount, frozen ? 0F : ageInTicks, netHeadYaw, headPitch);
             return;
         }
-        float partial = ageInTicks - e.tickCount;
-        in.age = ageInTicks;
-        in.time = e.level().getGameTime() + partial;
+        float partial = frozen ? 0F : ageInTicks - e.tickCount;
+        in.age = frozen ? 0F : ageInTicks;
+        in.time = frozen ? e.clientFrozenAt : e.level().getGameTime() + partial;
         in.seed = e.getId();
         in.x = Mth.lerp(partial, e.xo, e.getX());
         in.z = Mth.lerp(partial, e.zo, e.getZ());

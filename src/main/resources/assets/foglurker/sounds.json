@@ -259,5 +259,24 @@
         "stream": true
       }
     ]
+  },
+  "omen.church_bell": {
+    "subtitle": "subtitles.foglurker.omen.church_bell",
+    "sounds": [
+      {
+        "name": "foglurker:omen/church_bell",
+        "stream": true,
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "omen.false_salvation": {
+    "subtitle": "subtitles.foglurker.omen.false_salvation",
+    "sounds": [
+      {
+        "name": "foglurker:omen/false_salvation",
+        "stream": true
+      }
+    ]
   }
 }

@@ -108,6 +108,7 @@ public final class DivineIntervention {
         this.sky = forceSky || !level.dimensionType().hasCeiling() && level.dimensionType().hasSkyLight()
                 && level.canSeeSky(BlockPos.containing(base).above(3));
         level.playSound(null, base.x, base.y, base.z, ModSounds.DIVINE_INTERVENTION.get(), SoundSource.AMBIENT, 4.0F, 1.0F);
+        FalseSalvation.cancelNear(level, base, 128); // the real thing: no false one plays out over it
         if (sky) {
             spawnScene(level);
         }
@@ -272,14 +273,7 @@ public final class DivineIntervention {
     // =================================================================== the hands and the clouds
 
     private void spawnScene(ServerLevel level) {
-        RandomSource r = mob.getRandom();
-        for (int i = 0; i < 10; i++) {
-            BlockState wool = (i % 3 == 0 ? Blocks.LIGHT_GRAY_WOOL : Blocks.WHITE_WOOL).defaultBlockState();
-            Display.BlockDisplay d = spawn(level, wool);
-            if (d != null) {
-                clouds.add(d);
-            }
-        }
+        clouds.addAll(spawnClouds(level, base));
         for (List<Display.BlockDisplay> hand : List.of(left, right)) {
             for (int i = 0; i < HAND_PARTS.length; i++) {
                 Display.BlockDisplay d = spawn(level, Blocks.SMOOTH_QUARTZ.defaultBlockState());
@@ -293,6 +287,15 @@ public final class DivineIntervention {
 
     @Nullable
     private Display.BlockDisplay spawn(ServerLevel level, BlockState state) {
+        return spawnDisplay(level, base, state);
+    }
+
+    /**
+     * One glowing block display at {@code base}, tagged and counted as live (so it can never outlive its scene: see
+     * {@link #isOrphan}). Shared with {@link FalseSalvation}.
+     */
+    @Nullable
+    static Display.BlockDisplay spawnDisplay(ServerLevel level, Vec3 base, BlockState state) {
         Display.BlockDisplay d = EntityType.BLOCK_DISPLAY.create(level);
         if (d == null) {
             return null;
@@ -350,7 +353,14 @@ public final class DivineIntervention {
     private void pose() {
         int t = Math.min(age + STEP, END_AT);
         // Clouds: a closed ring overhead that opens when the hands come through.
-        float open = t < PART_AT ? 0F : Math.min(1F, (t - PART_AT) / 30F);
+        poseClouds(clouds, t < PART_AT ? 0F : Math.min(1F, (t - PART_AT) / 30F));
+        // The left hand only comes down through the clouds and waits there; the right one reaches down for it.
+        poseHand(left, -9F, t < DESCEND_AT ? handY(t) : HAND_SEEN_Y + 2F, 0F);
+        poseHand(right, 0F, handY(t), 0F);
+    }
+
+    /** The ring of clouds overhead, from closed ({@code open} 0) to wide open (1). Shared with {@link FalseSalvation}. */
+    static void poseClouds(List<Display.BlockDisplay> clouds, float open) {
         for (int i = 0; i < clouds.size(); i++) {
             double a = Math.PI * 2 * i / clouds.size();
             float rad = 5F + 9F * open + (i % 2) * 2F;
@@ -358,9 +368,30 @@ public final class DivineIntervention {
             setPose(clouds.get(i), (float) Math.cos(a) * rad - sx / 2, CLOUD_Y + (i % 2), (float) Math.sin(a) * rad - sz / 2,
                     sx, sy, sz);
         }
-        // The left hand only comes down through the clouds and waits there; the right one reaches down for it.
-        poseHand(left, -9F, t < DESCEND_AT ? handY(t) : HAND_SEEN_Y + 2F, 0F);
-        poseHand(right, 0F, handY(t), 0F);
+    }
+
+    /** The clouds of a ring, made at {@code base} (closed). Shared with {@link FalseSalvation}. */
+    static List<Display.BlockDisplay> spawnClouds(ServerLevel level, Vec3 base) {
+        List<Display.BlockDisplay> out = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            BlockState wool = (i % 3 == 0 ? Blocks.LIGHT_GRAY_WOOL : Blocks.WHITE_WOOL).defaultBlockState();
+            Display.BlockDisplay d = spawnDisplay(level, base, wool);
+            if (d != null) {
+                out.add(d);
+            }
+        }
+        return out;
+    }
+
+    /** Removes these displays for good (and forgets them). Shared with {@link FalseSalvation}. */
+    static void discardAll(List<Display.BlockDisplay> displays) {
+        for (Display.BlockDisplay d : displays) {
+            LIVE.remove(d.getUUID());
+            if (!d.isRemoved()) {
+                d.discard();
+            }
+        }
+        displays.clear();
     }
 
     private void poseHand(List<Display.BlockDisplay> hand, float wx, float wy, float wz) {
@@ -402,13 +433,7 @@ public final class DivineIntervention {
         done = true;
         mob.setNoGravity(false);
         for (List<Display.BlockDisplay> list : List.of(clouds, left, right)) {
-            for (Display.BlockDisplay d : list) {
-                LIVE.remove(d.getUUID());
-                if (!d.isRemoved()) {
-                    d.discard();
-                }
-            }
-            list.clear();
+            discardAll(list);
         }
     }
 

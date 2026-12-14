@@ -1,4 +1,4 @@
-# Fog Lurker Christmas update — Batch 1/5 (features 1–5)
+# Fog Lurker Christmas update — report (batch 1/5: features 1–5; batch 2/5: features 6–10)
 
 Private development toward the release handed out on 24 Dec 2026 at 12:00 Budapest time. Nothing here is published or released; the version stays
 2.11.0 until the owner decides the release version (CLAUDE.md, "Release plan").
@@ -18,7 +18,18 @@ NeoForge is out of scope for this batch.
 - [ ] Builds packaged — not done for this batch (the 1–25 jar is held until 24 Dec 12:00 Budapest; see "Not done")
 - [x] Owner playtest checklist written
 
-Batch 6–10 has not been started.
+Batch 2/5 (features 6–10, "Winter Omens"): see the second half of this report, from "Batch 2/5" on.
+
+- [x] 6. Church bells — Forge
+- [x] 7. False Salvation — Forge
+- [x] 8. Winter fog — Forge
+- [x] 9. Mysterious footprints — Forge
+- [x] 10. Frozen apparitions — Forge
+- [x] Forge game tests
+- [x] Port 6–10 to Fabric 1.21.1, game tests
+- [x] Owner playtest checklist for 6–10 written
+
+Batch 11–15 has not been started.
 
 ## Status
 
@@ -29,9 +40,14 @@ Batch 6–10 has not been started.
 | 3 | Chase music | IMPLEMENTED | IMPLEMENTED |
 | 4 | Abandoned churches | IMPLEMENTED | IMPLEMENTED |
 | 5 | Corrupted churches | IMPLEMENTED | IMPLEMENTED |
+| 6 | Church bells | IMPLEMENTED | IMPLEMENTED |
+| 7 | False Salvation | IMPLEMENTED | IMPLEMENTED |
+| 8 | Winter fog | IMPLEMENTED | IMPLEMENTED |
+| 9 | Mysterious footprints | IMPLEMENTED | IMPLEMENTED |
+| 10 | Frozen apparitions | IMPLEMENTED | IMPLEMENTED |
 
-Nothing in 1–5 existed before this batch. No feature is DEFERRED or BLOCKED. The open items are listed under
-"Not verified".
+Nothing in 1–10 existed before these batches (8 extends the existing fog, 10 the existing apparitions, 6 and 9 the
+existing hauntings). No feature is DEFERRED or BLOCKED. The open items are listed under each batch's "Not verified".
 
 ---
 
@@ -384,3 +400,319 @@ Commands:
 Each run started from a fresh test world and config. The Minecraft EULA was not accepted:
 `build/gametest/eula.txt` stays `eula=false`.
 
+
+---
+
+# Batch 2/5 (features 6–10): Winter Omens
+
+The prerequisites were checked first. Batch 1 is complete (above), and its APIs are reused here:
+- the Crucifix scene's cloud ring;
+- the live-display bookkeeping and orphan clean-up;
+- the hauntings scheduler and its per-player variety;
+- the omen packet;
+- the client apparitions;
+- the fog curve.
+
+Nothing is duplicated.
+
+The four server omens (6, 7, 9, 10) are new kinds of **haunting**: `Hauntings.Kind` BELL, FALSE_SALVATION, FOOTPRINTS
+and FROZEN. So they come only between appearances, only to players who are:
+- not AFK;
+- not being hunted;
+- not in creative or spectator mode;
+- not left alone after an escape.
+
+They come at the hauntings' usual spacing and with their variety rule. Each also has its own on/off switch and its own
+per-player wait (`WinterOmens`, cleared when the player leaves or the server stops).
+
+A switched-off omen is skipped and the next kind is picked. That is the same rule the existing kinds use, so with all four
+off the hauntings behave exactly as before. A test checks this. Weights: BELL 10, FALSE_SALVATION 3 (rare by
+design), FOOTPRINTS 12, FROZEN 14. The two snow omens only fit where there is snow, so in practice they are rarer still.
+
+New common config (`foglurker-common.toml`), each independently switchable:
+
+| Setting | Default | Range |
+|---|---|---|
+| `churchBells` | true | |
+| `churchBellCooldownMinutes` | 30 | 1–1440 |
+| `falseSalvation` | true | |
+| `falseSalvationCooldownMinutes` | 120 | 5–1440 |
+| `footprints` | true | |
+| `footprintCooldownMinutes` | 20 | 1–1440 |
+| `frozenApparitions` | true | |
+| `frozenApparitionCooldownMinutes` | 20 | 1–1440 |
+
+New client config (`foglurker-client.toml`):
+
+| Setting | Default | Range |
+|---|---|---|
+| `winterFog` | true | |
+| `winterFogStrength` | 100 | 0–100 |
+
+## 6. Church bells — IMPLEMENTED
+
+A cracked church bell tolls three times, far away. Only the chosen player hears it.
+
+**Where it comes from:**
+- If a church (feature 4/5) has its start in a chunk that is **already loaded**, 24–160 blocks away, the sound comes
+  from up in its tower.
+- Otherwise it comes from a random direction 70–100 blocks out in the dark.
+
+**No chunk is loaded to look:** `getChunkNow` returns null for an unloaded chunk, and that chunk is skipped. The test
+checks that the loaded chunk count does not change.
+
+**The sound** (`omen.church_bell`, 15 s, original, made by `tools/sounds/make_christmas_sounds.py`):
+- three slow tolls of a low bell (98 Hz strike, well below a village bell's bright ring);
+- every partial split in two so it beats, as a cracked bell does;
+- a short buzzing rattle;
+- the third toll flat ("wrong");
+- the highs filtered off and a long hall reverb: far away.
+
+Its subtitle reads "A distant, cracked bell tolls" (vanilla's is "Bell rings"). Its range is 160 blocks
+(`attenuation_distance`), so it is heard quietly and from the right direction.
+
+**Volume:** it is on the Ambient slider and is the mod's own sound, so `scareVolume` (and 0%) reaches it too.
+
+Measured: mean −14.9 dB, peak −0.3 dB, 61 KB.
+
+## 7. False Salvation — IMPLEMENTED
+
+The same ring of ten clouds as the Crucifix forms over the player. It opens (ticks 40–70), light gathers in the gap
+high up and never comes lower, then it closes (from tick 140) and is gone at tick 190. **Nothing descends**: there are
+no hands, and the test checks that every display is wool.
+
+**Sound:** `omen.false_salvation`, 9.5 s, original. A choir-like chord swells, then sags a semitone while the voices
+drop out one by one.
+
+**Under a roof** (no open sky over their eyes): only the choir, muffled and from above. Nothing is placed in the world.
+
+**Safety:**
+- It never answers a hit, never touches a Crucifix and never fakes a save. The test checks that the crucifix is still
+  held and that a real intervention is still possible.
+- A real Divine Intervention starting within 128 blocks ends it at once.
+- It never starts while a real one is showing.
+- At most one per player and 4 in all.
+- It ends if the player leaves, dies or changes world, moves more than 64 blocks off, or a cloud is unloaded with its
+  chunk.
+- The clouds are the Crucifix scene's own live, tagged displays, so the batch-1 orphan clean-up covers crashes and
+  restarts.
+
+**Camera:** no camera movement of any kind.
+
+## 8. Winter fog — IMPLEMENTED (client)
+
+It extends the existing fog: `ClientEffects` sets Minecraft's fog distances through the same `FogCurve` as the
+creature's fog.
+
+**When it applies:**
+- in cold biomes (`coldEnoughToSnow`);
+- more in falling snow (scaled by the rain level);
+- only under the sky: it is scaled by sky light, so there is none in caves or under roofs;
+- overworld only.
+
+**How strong:** at most 0.40 on the fog scale, which leaves about 60+ blocks of view at long render distances and at
+least 30 at 4 chunks (tested). Its colour is the current fog colour shifted paler and bluer, with the same brightness,
+so night stays dark.
+
+**Gradual:** it moves 1.2% of the way each tick. That is about 190 ticks to 90% (tested: 100–400). It lifts the same
+way.
+
+**What it leaves alone:**
+- It is not added to the screen veil, the depth-fog fallback or the wisps. So a shader pack's own fog is not
+  overwritten, and **no particles** are spawned.
+- It is off with `fogEffects` off, with `winterFog` off, or at `winterFogStrength` 0.
+- No weather is changed.
+
+**Quality presets:** it is only two fog distances and a colour, so it costs the same at any setting.
+
+## 9. Mysterious footprints — IMPLEMENTED
+
+A trail of 6–32 prints, 0.85 blocks apart, left and right feet alternating. It leads from 16–26 blocks beyond toward
+the player (or their home, if they are within 48 blocks of it) and stops 4–7 blocks short.
+
+**Rules for the trail:**
+- Prints lie only on snow (a snow layer, or snow or powder snow blocks).
+- It stops at:
+  - the first spot that is not snow;
+  - water;
+  - a step of more than one block;
+  - an unloaded chunk.
+- The ground is looked for near the player's height, so overhangs and the heightmap don't confuse it.
+- It's never shown if fewer than 6 prints fit.
+
+**Visibility:** sent with the existing omen packet (kind FOOTPRINTS) to **the target player only**. That is intentional
+and documented: it is a private clue, like the other hauntings.
+
+**On the client** (`client/Footprints`):
+- flat, original 16×16 prints (`textures/misc/footprint.png`, drawn by `tools/textures/footprint.py`), lying just on
+  the snow surface;
+- one appears every 5 ticks, as if something walked up just now;
+- shown for 90 s, fading over the last 5 s.
+
+**Limits:**
+- 3 trails at once (oldest dropped);
+- 32 prints each;
+- life clamped 10–120 s;
+- drawn within 48 blocks;
+- cleared on world or dimension change and on leaving.
+
+No block is ever changed, and the trail is synthetic, not a record of anyone's movement.
+
+## 10. Frozen apparitions — IMPLEMENTED
+
+Only while **snow is falling on the player**, out under the sky. A figure (the existing client-only apparition entity,
+the real model) stands upright and perfectly still: its animation clock is frozen.
+
+**Where it stands:**
+- 22–34 blocks away;
+- 15–55° to one side of where they look, never straight ahead or behind;
+- on loaded dry ground with room to stand;
+- in plain sight (a visual ray from their eyes);
+- if there's no such spot, nothing appears.
+
+**When it goes:**
+- when they come within 14 blocks;
+- after 30 s;
+- on dimension or world change.
+
+**Limits:** one at a time on a client, plus a per-player wait. No server entity, no AI, and nothing that can hurt
+anyone.
+
+## Tests (batch 2)
+
+| Test | Checks |
+|---|---|
+| `churchBellTollsFarAwayForOnePlayerWithItsOwnWait` | for p1 only, 70–100 blocks away; 200 more tolls all in range; per-player wait; a second player's own wait; **loaded chunk count unchanged**; the mod's own sound (scareVolume applies); switched off → none |
+| `falseSalvationOpensForNothingAndNeverTouchesTheCrucifix` | ten clouds, one at a time per player; only wool (no hand); crucifix untouched and a real intervention still possible; everything gone at the end; enclosed → sound only |
+| `falseSalvationGivesWayToTheRealThingAndEndsOnUnloadAndLeaving` | real intervention ends it (only its 22 parts left); none starts over a real one; a cloud unloaded → all gone; player leaves → all gone |
+| `footprintsLeadUpOnSnowOnlyAndFade` | 20 trails: sensible length, every print in snow, leading up and stopping short; packet round trip within 1/32 block; stops at water; stops at a 2-block step; no snow → none; client store bounded to 3, reveals one print at a time, fades, gone after its life; life clamped; per-player wait |
+| `frozenFigureOnlyInSnowfallInPlainSightAndToOneSide` | none without snowfall; 30 spots all 22–34 away, 12–58° off the view and in plain sight; wait; walled in → none; switched off → none |
+| `winterFogComesSlowlyOnlyWhereItIsColdAndKeepsTheView` | none when warm, in caves, or at strength 0; cold/snow/half-strength values; gradual (100–400 ticks to 90%), never overshoots, lifts completely; view ≥ 50 blocks at 32 chunks and ≥ 30 at 4 |
+| `winterOmensRespectTheirSwitchesAndStayCheap` | a world without snow: no footprints, no figure; all four off → none runs as a haunting and nothing is left; repeated encounters measured (below); 50 whole False Salvation scenes leave nothing behind |
+
+**Visual check (Forge client, xvfb), dev showcase scenes `winter` and `false-salvation`** (screenshots in
+`run/screenshots/`, not committed):
+
+- **winter:**
+  - a snowy-plains field in falling snow;
+  - the winter fog comes in over the first seconds (frame 1 clear, later frames hazy, pale and blue);
+  - a 29-print trail of clawed footprints appears and leads up the field;
+  - a frozen upright figure stands still in the snow 35 blocks off;
+  - when the camera comes within 14 blocks it is gone.
+  - The client logged 1 trail received and the figure showing.
+- **false-salvation:** the ring forms closed, opens wide, closes again and is gone. No hand appears.
+- Neither scene threw an exception.
+
+## Decisions and deviations (batch 2)
+
+- **All four server omens are hauntings, not a new scheduler.** They reuse the existing spacing, AFK and hunted rules,
+  variety and "switched off → pick another", so a disabled omen leaves the old behaviour exactly as it was.
+- **Footprints and the frozen figure are seen by the target player only.** They are private omens, like every other
+  haunting. False Salvation's clouds are real display entities, so anyone nearby sees them too. Its sound goes to the
+  target only.
+- **The bell only rings from a church that is already loaded.** Otherwise it rings from "somewhere out in the dark".
+  That is the "no church nearby" case the prompt asks for.
+- **Winter fog is client-only and goes through Minecraft's fog only.** It is never added to the screen veil or to
+  Fog Lurker's own depth fog, so shader packs keep their own fog. It adds no particles: snowfall already has
+  Minecraft's.
+- **The frozen figure is the existing client-only apparition entity**, with its animation clock frozen. There is no
+  server entity and no AI.
+
+## Not verified (batch 2)
+
+- **Hearing the bell and the choir:** the container has no audio device. Length and loudness were measured, and the
+  sounds are registered and load, but nobody has listened to them.
+- **Shader packs:** none are installed here. The winter fog deliberately does not touch the shader fallback paths,
+  which is checked in code, not in game.
+- **Two real clients:**
+  - not tested: footprints and figure seen by the target only, and the clouds seen by everyone nearby;
+  - tested with stand-in players: per-player waits and targeting.
+- **Fabric client visuals:** the showcase scenes are Forge-only (a dev tool). The Fabric client code is the same apart
+  from the render and fog APIs, and it compiles.
+- **Dedicated server:** not started (EULA). The game-test server is a dedicated-server environment and loaded no client
+  class for these features: the omens send packets, and all drawing is in `client/`.
+- **A natural haunting firing each omen in a long session:** not observed. Run through `Hauntings.run` in the tests.
+
+## Owner playtest checklist (batch 2)
+
+Survival, cheats on. To skip the waits, set each `...CooldownMinutes` to 1, and `hauntingMinSeconds` and
+`hauntingMaxSeconds` low.
+
+1. Bells:
+   - stand in the open at night and wait for a distant cracked bell (three tolls, the last one flat);
+   - its subtitle should read "A distant, cracked bell tolls";
+   - set `scareVolume` to 0: it must be silent.
+2. Near a church (`/foglurker locate church`, stay within about 150 blocks): the bell should come from its direction.
+3. False Salvation:
+   - out in the open, a ring of clouds forms overhead, opens, nothing comes down, and it closes;
+   - with a Crucifix in hand it stays in your hand;
+   - under a roof: only a faint choir.
+4. Hold a Crucifix and let a Fog Lurker land a killing blow while a False Salvation is up. The real scene must take over
+   cleanly.
+5. Winter fog:
+   - walk from plains into a snowy biome: a light pale fog comes in over a few seconds, thicker while it snows;
+   - go into a cave: it fades;
+   - `winterFog=false` or `winterFogStrength=0`: none.
+6. Footprints:
+   - in snow, a trail of prints appears one after another, leading up to you (or your home), then fades after about
+     90 s;
+   - none on grass, sand or water.
+7. Frozen figure:
+   - while it snows, a still figure stands far off to one side;
+   - walk toward it: it is gone at about 14 blocks;
+   - change dimension: it is gone.
+8. Turn each of the four off in `foglurker-common.toml`: that omen never happens, and the rest is unchanged.
+9. Repeat on Fabric 1.21.1.
+
+## Files (batch 2)
+
+**New:**
+- `brain/WinterOmens.java`
+- `brain/FalseSalvation.java`
+- `world/FootprintTrails.java`
+- `util/WinterFog.java`
+- `client/Footprints.java`
+- `tools/textures/footprint.py`
+- `textures/misc/footprint.png`
+- `sounds/omen/church_bell.ogg`
+- `sounds/omen/false_salvation.ogg`
+
+**Changed:**
+- `brain/Hauntings.java`: four kinds, `FalseSalvation` ticking, `home()` visible to the package.
+- `brain/DivineIntervention.java`: cloud ring and display helpers shared; ends a False Salvation near it.
+- `network/OmenPacket.java`: kinds FOOTPRINTS and FROZEN.
+- `client/ClientOmens.java`, `client/Apparitions.java` (the frozen figure), `client/ClientEffects.java` (winter fog),
+  `client/DepthFog.java` (the footprint draw hook), `client/BigLurkerBody.java` (frozen animation clock).
+- `entity/FogLurkerEntity.java`: `clientFrozenAt`.
+- `config/FogLurkerConfig.java`, `registry/ModSounds.java`, `sounds.json`, `lang/en_us.json`.
+- `world/PlayerEvents.java` (Forge) and `ModEvents.java` (Fabric): forget waits on logout.
+- `tools/sounds/make_christmas_sounds.py`: two more sounds; the batch-1 files are regenerated byte-identical (md5
+  checked).
+- The game tests (7 new) and the Forge `ClientShowcase` scenes `winter` and `false-salvation` (dev only).
+
+## Test runs (batch 2)
+
+| Run | Result |
+|---|---|
+| Forge 1.20.1, first run | 112/114: the two footprint tests failed. A snow *layer* was skipped when scanning down for the floor, so a trail never started on layered snow. Fixed in `FootprintTrails.snowTop` on both builds. |
+| Forge 1.20.1, after the fix | **All 114 required tests passed** |
+| Fabric 1.21.1 (with the fix) | **All 114 required tests passed** |
+| Forge client showcases `winter`, `false-salvation` | exit 0, no exceptions, screenshots reviewed (above) |
+
+**Measured on the server**, from `winterOmensRespectTheirSwitchesAndStayCheap`: 500 runs each, in the test server on
+this container's CPU.
+
+| | Forge 1.20.1 | Fabric 1.21.1 |
+|---|---|---|
+| bell (incl. the loaded-chunk church scan) | 71 µs | 54 µs |
+| footprints (trail search + packet) | 23 µs | 42 µs |
+| frozen figure (spot search + packet) | 11 µs | 40 µs |
+| a whole 190-tick False Salvation scene | 8.9 ms | 10.2 ms |
+
+The scene figure is about 47–54 µs per tick. A tick's budget is 50 ms, and a haunting runs at most once every
+1–3 minutes.
+
+Client-side cost (the footprint quads and the winter fog) was not measured in frames per second. It is at most 3 × 32
+quads, and two fog distances.
+
+The EULA was not accepted (`eula=false`).

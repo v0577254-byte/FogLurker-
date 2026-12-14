@@ -47,6 +47,10 @@ public final class ClientOmens {
         } else if (kind == OmenPacket.WINDOWS && positions.length > 0) {
             windows = positions.clone();
             windowTicks = Math.max(1, Math.min(2400, ticks));
+        } else if (kind == OmenPacket.FOOTPRINTS) {
+            Footprints.add(positions, ticks);
+        } else if (kind == OmenPacket.FROZEN && positions.length > 0) {
+            Apparitions.spawnFrozen(net.minecraft.core.BlockPos.of(positions[0]), ticks);
         }
     }
 

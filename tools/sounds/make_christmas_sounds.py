@@ -3,6 +3,8 @@ taken from another game. The same seed gives the same files.
 
   sounds/music/chase.ogg               the enraged chase: about 48 s, loops cleanly (140 bpm, D minor, drums, bass, strings)
   sounds/event/divine_intervention.ogg the crucifix: a rumble that builds, a thunder crack as the clouds part, a held chord
+  sounds/omen/church_bell.ogg          a cracked church bell tolling three times far away (low, beating, the last toll flat)
+  sounds/omen/false_salvation.ogg      a choir-like chord swells as the sky opens, then sags a semitone and dies away
 
 Run from the repository root: python3 tools/sounds/make_christmas_sounds.py [RESOURCES_DIR ...]
 (default: the Forge resources; pass several folders to write the same files into each build).
@@ -189,6 +191,69 @@ def intervention():
     return out / (np.max(np.abs(out)) + 1e-9) * 0.9
 
 
+def reverb(x, seconds=3.0, decay=0.9, wet=0.45):
+    """A plain hall: the dry sound convolved with decaying noise (FFT convolution)."""
+    n = int(seconds * RATE)
+    tt = np.arange(n) / RATE
+    ir = rng.standard_normal(n) * np.exp(-tt / decay)
+    ir = lowpass(ir, 3000)
+    ir /= np.sqrt(np.sum(ir ** 2)) + 1e-9
+    size = len(x) + n
+    y = np.fft.irfft(np.fft.rfft(x, size) * np.fft.rfft(ir, size), size)[:len(x)]
+    return (1 - wet) * x + wet * y / (np.max(np.abs(y)) + 1e-9) * np.max(np.abs(x))
+
+
+def toll(n, f0):
+    """One strike of a cracked bell: inharmonic partials, each a beating pair, and a short buzzing rattle (the crack)."""
+    tt = np.arange(n) / RATE
+    out = np.zeros(n)
+    # hum, prime, tierce (a minor third: the church-bell sound), quint, nominal, and two upper partials
+    for ratio, amp, decay in ((0.5, 0.9, 4.5), (1.0, 0.7, 3.2), (1.19, 0.55, 2.6), (1.5, 0.35, 2.0),
+                              (2.0, 0.45, 1.8), (2.61, 0.25, 1.1), (3.32, 0.15, 0.8)):
+        for d in (-0.0035, 0.0035):  # a crack splits each partial in two: it beats
+            out += amp * np.sin(2 * np.pi * f0 * ratio * (1 + d) * tt) * np.exp(-tt / decay)
+    rattle = fft_band(rng.standard_normal(n), 300, 1600) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 23 * tt)))
+    out += 0.35 * rattle * np.exp(-tt / 0.25)
+    strike = fft_band(rng.standard_normal(n), 800, 5000) * np.exp(-tt / 0.03)
+    return out + 0.3 * strike
+
+
+def church_bell():
+    seconds = 15.0
+    total = int(seconds * RATE)
+    out = np.zeros(total)
+    f0 = 98.0  # low: a big old bell, well below a village bell's bright ring
+    for start, pitch, amp in ((0.0, 1.0, 1.0), (4.6, 1.0, 0.95), (9.2, 0.965, 0.85)):  # the last one is flat: wrong
+        i = int(start * RATE)
+        n = total - i
+        out[i:] += amp * toll(n, f0 * pitch)
+    out = lowpass(out, 1700)  # far away: the highs are gone
+    out = reverb(out, seconds=3.5, decay=1.1, wet=0.5)
+    out *= np.clip((seconds - t_axis(seconds)) / 2.0, 0, 1)
+    return out / (np.max(np.abs(out)) + 1e-9) * 0.9
+
+
+def false_salvation():
+    seconds = 9.5
+    total = int(seconds * RATE)
+    t = t_axis(seconds)
+    # High voices swell as the clouds open... then the whole chord sags a semitone and thins out to nothing.
+    bend = np.where(t < 4.5, 1.0, 2 ** (-np.clip((t - 4.5) / 3.0, 0, 1) / 12))
+    chord = np.zeros(total)
+    for k, m in enumerate((62, 69, 74, 78, 81, 86)):
+        for d in (-0.005, 0.0, 0.006):
+            f = midi(m) * (1 + d) * bend * (1 + 0.004 * np.sin(2 * np.pi * 5.1 * t + k))
+            ph = 2 * np.pi * np.cumsum(f) / RATE
+            fade = np.clip((7.5 - k * 0.35 - t) / 2.0, 0, 1)  # the voices drop out one by one
+            chord += (np.sin(ph) + 0.2 * np.sin(2 * ph)) * fade
+    chord = lowpass(chord, 5000) * np.clip(t / 2.5, 0, 1)
+    wind = lowpass(rng.standard_normal(total), 400) * np.clip((t - 6.0) / 2.0, 0, 1) * np.clip((seconds - t) / 1.0, 0, 1)
+    out = chord / (np.max(np.abs(chord)) + 1e-9) + 1.2 * wind / (np.max(np.abs(wind)) + 1e-9) * 0.25
+    out = reverb(out, seconds=3.0, decay=1.0, wet=0.4)
+    out *= np.clip((seconds - t) / 1.0, 0, 1)
+    return out / (np.max(np.abs(out)) + 1e-9) * 0.85
+
+
 def write_ogg(samples, path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     pcm = (np.clip(samples, -1, 1) * 32767).astype(np.int16)
@@ -207,10 +272,14 @@ def main():
     roots = sys.argv[1:] or [os.path.join("src", "main", "resources")]
     music = chase()
     event = intervention()
+    bell = church_bell()
+    salvation = false_salvation()
     for root in roots:
         base = os.path.join(root, "assets", "foglurker", "sounds")
         write_ogg(music, os.path.join(base, "music", "chase.ogg"))
         write_ogg(event, os.path.join(base, "event", "divine_intervention.ogg"))
+        write_ogg(bell, os.path.join(base, "omen", "church_bell.ogg"))
+        write_ogg(salvation, os.path.join(base, "omen", "false_salvation.ogg"))
         print("wrote", base)
 
 

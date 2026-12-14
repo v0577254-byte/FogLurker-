@@ -104,6 +104,9 @@ public final class ClientEffects {
         ClientOmens.clear();
         SleepVision.clear(); // (a sleep picture sent while in bed never shows in the next world)
         ChaseMusic.stopNow(); // (a chase never follows you into the next world)
+        Footprints.clear();
+        winter = 0F;
+        winterPrev = 0F;
         alwaysFog = com.foglurker.world.FogLurkerSavedData.DEFAULT_ALWAYS_FOG / 100F; // (each world sends its own)
     }
 
@@ -148,6 +151,8 @@ public final class ClientEffects {
         float ambientWanted = FogLurkerConfig.CLIENT.fogEffects.get() && mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD
                 ? alwaysFog : 0F;
         ambient += (ambientWanted - ambient) * 0.02F;
+        winterPrev = winter;
+        winter = com.foglurker.util.WinterFog.step(winter, winterTarget(mc));
         FogWisps.tick(mc, Math.max(fog, ambient));
         fogPrev = fog;
         // Rolls in faster than it lifts: thick within ~2 s when it attacks, a slow clear when it leaves.
@@ -175,6 +180,7 @@ public final class ClientEffects {
             DisguiseCache.cleanup(mc.level);
         }
         Apparitions.tick(mc);
+        Footprints.tick(mc);
         UnderBed.tick(mc);
         ClientOmens.tick(mc);
         // A heartbeat that gets faster and louder the closer it gets (the fog level is how close it is).
@@ -224,6 +230,27 @@ public final class ClientEffects {
         return was;
     }
 
+    // Winter fog (Christmas update): cold places and falling snow, see util/WinterFog. Only through Minecraft's own fog
+    // (so a shader pack's fog is left alone), and never in the fog veil or the wisps.
+    private static float winter;
+    private static float winterPrev;
+
+    private static float winterTarget(Minecraft mc) {
+        if (!FogLurkerConfig.CLIENT.fogEffects.get() || !FogLurkerConfig.CLIENT.winterFog.get() || mc.player == null
+                || mc.level.dimension() != net.minecraft.world.level.Level.OVERWORLD) {
+            return 0F;
+        }
+        net.minecraft.core.BlockPos at = net.minecraft.core.BlockPos.containing(mc.player.getEyePosition());
+        net.minecraft.world.level.biome.Biome biome = mc.level.getBiome(at).value();
+        boolean snowHere = biome.getPrecipitationAt(at) == net.minecraft.world.level.biome.Biome.Precipitation.SNOW;
+        return com.foglurker.util.WinterFog.target(biome.coldEnoughToSnow(at), snowHere ? mc.level.getRainLevel(1F) : 0F,
+                mc.level.getBrightness(net.minecraft.world.level.LightLayer.SKY, at), FogLurkerConfig.CLIENT.winterFogStrength.get());
+    }
+
+    static float winterAt(double partialTick) {
+        return Mth.lerp((float) partialTick, winterPrev, winter);
+    }
+
     /** The fog to draw in the world: the creature's, or the light fog that is always there, whichever is thicker. */
     static float fogAt(double partialTick) {
         return Math.max(fogNow(partialTick), Mth.lerp((float) partialTick, ambientPrev, ambient));
@@ -244,7 +271,7 @@ public final class ClientEffects {
         if (!FogLurkerConfig.CLIENT.fogEffects.get() || camera.getFluidInCamera() != FogType.NONE) {
             return; // under water, in lava or powder snow Minecraft's own fog is the right one
         }
-        float f = fogAt(partialTick);
+        float f = Math.max(fogAt(partialTick), winterAt(partialTick));
         if (DepthFog.SIMULATE_NO_WORLD_FOG) {
             return; // dev check only: as if another mod had switched Minecraft's fog off
         }
@@ -295,6 +322,14 @@ public final class ClientEffects {
             c.x = Math.max(c.x, floor * 0.95F);
             c.y = Math.max(c.y, floor * 0.98F);
             c.z = Math.max(c.z, floor * 1.05F);
+        }
+        // Winter fog: the same brightness, a colder, paler colour.
+        float w = FogLurkerConfig.CLIENT.fogEffects.get() ? winterAt(partialTick) / com.foglurker.util.WinterFog.MAX * 0.5F : 0F;
+        if (w >= 0.01F) {
+            float top = Math.max(c.x, Math.max(c.y, c.z));
+            c.x = Mth.lerp(w, c.x, top * 0.88F);
+            c.y = Mth.lerp(w, c.y, top * 0.94F);
+            c.z = Mth.lerp(w, c.z, top);
         }
         // Always remember the colour (also before the fog starts) so the screen veil matches the sky now.
         fogColor = ((int) (Mth.clamp(c.x, 0F, 1F) * 255) << 16) | ((int) (Mth.clamp(c.y, 0F, 1F) * 255) << 8)

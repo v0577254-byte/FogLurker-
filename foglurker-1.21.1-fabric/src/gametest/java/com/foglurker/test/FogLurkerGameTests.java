@@ -4803,6 +4803,383 @@ public final class FogLurkerGameTests implements FabricGameTest {
         h.succeed();
     }
 
+    // =================================================================== Christmas batch 2: winter omens
+
+    /** Snow layers over the floor of a flattened room (radius r). */
+    private static void snowFloor(GameTestHelper h, int r) {
+        var c = h.absolutePos(net.minecraft.core.BlockPos.ZERO);
+        var snow = net.minecraft.world.level.block.Blocks.SNOW.defaultBlockState();
+        for (int x = -r; x <= r; x++) {
+            for (int z = -r; z <= r; z++) {
+                h.getLevel().setBlock(c.offset(x, 0, z), snow, 2);
+            }
+        }
+    }
+
+    private static double flatDistance(Vec3 a, Vec3 b) {
+        return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z));
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "winter1", timeoutTicks = 200)
+    public void churchBellTollsFarAwayForOnePlayerWithItsOwnWait(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 24);
+            MinecraftServer server = h.getLevel().getServer();
+            ServerPlayer p1 = player(h, 1.5, 1.5);
+            ServerPlayer p2 = player(h, 4.5, 1.5);
+            kickOtherPlayers(server, p1, p2);
+            com.foglurker.brain.WinterOmens.everyoneHasModForTests = true;
+            try {
+                com.foglurker.brain.WinterOmens.clearWaitForTests(p1);
+                com.foglurker.brain.WinterOmens.clearWaitForTests(p2);
+                int chunks = h.getLevel().getChunkSource().getLoadedChunksCount();
+                RandomSource r = RandomSource.create(7);
+                check(com.foglurker.brain.WinterOmens.bell(p1, r), "the bell should toll");
+                var b = com.foglurker.brain.WinterOmens.lastBellForTests();
+                check(b != null && b.player().equals(p1.getUUID()) && !b.church(), "a bell for p1, from out in the dark");
+                double d = flatDistance(b.from(), p1.position());
+                check(d >= 69.9 && d <= 100.1, "far off: " + d);
+                check(!com.foglurker.brain.WinterOmens.bell(p1, r), "not again within its wait");
+                check(com.foglurker.brain.WinterOmens.bell(p2, r)
+                        && com.foglurker.brain.WinterOmens.lastBellForTests().player().equals(p2.getUUID()),
+                        "another player nearby has their own wait (and their own bell)");
+                for (int i = 0; i < 200; i++) { // the range, every time
+                    com.foglurker.brain.WinterOmens.clearWaitForTests(p1);
+                    check(com.foglurker.brain.WinterOmens.bell(p1, r), "the bell should toll again");
+                    double di = flatDistance(com.foglurker.brain.WinterOmens.lastBellForTests().from(), p1.position());
+                    check(di >= 69.9 && di <= 100.1, "always far off: " + di);
+                }
+                check(h.getLevel().getChunkSource().getLoadedChunksCount() == chunks, "no chunk may be loaded to look for a church");
+                // Muted: it is the mod's own sound (so scareVolume reaches it) on the ambient slider.
+                check(com.foglurker.registry.ModSounds.CHURCH_BELL.get().getLocation().getNamespace().equals(FogLurkerMod.MOD_ID),
+                        "the bell must be the mod's own sound");
+                com.foglurker.brain.WinterOmens.clearWaitForTests(p1);
+                com.foglurker.config.FogLurkerConfig.COMMON.churchBells.set(false);
+                check(!com.foglurker.brain.WinterOmens.bell(p1, r), "switched off: no bell");
+            } finally {
+                com.foglurker.config.FogLurkerConfig.COMMON.churchBells.set(true);
+                com.foglurker.brain.WinterOmens.everyoneHasModForTests = false;
+            }
+            h.succeed();
+        });
+    }
+
+    private static boolean allWool(GameTestHelper h) {
+        for (var d : h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Display.BlockDisplay.class,
+                new net.minecraft.world.phys.AABB(h.absolutePos(net.minecraft.core.BlockPos.ZERO)).inflate(80),
+                x -> x.getTags().contains(com.foglurker.brain.DivineIntervention.TAG))) {
+            String block = d.saveWithoutId(new net.minecraft.nbt.CompoundTag()).getCompound("block_state").getString("Name");
+            if (!block.endsWith("_wool")) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "winter2", timeoutTicks = 200)
+    public void falseSalvationOpensForNothingAndNeverTouchesTheCrucifix(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 24);
+            MinecraftServer server = h.getLevel().getServer();
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            p.setItemInHand(InteractionHand.MAIN_HAND, crucifix());
+            FogLurkerEntity l = hunter(h, p, 9.5, 1.5);
+            check(com.foglurker.brain.FalseSalvation.startForTests(p, true), "it should start");
+            check(com.foglurker.brain.FalseSalvation.cloudsForTests() == 10 && taggedDisplays(h) == 10,
+                    "a ring of ten clouds: " + taggedDisplays(h));
+            check(!com.foglurker.brain.FalseSalvation.startForTests(p, true), "one at a time for a player");
+            com.foglurker.brain.FalseSalvation.stepForTests(server, 100); // open wide
+            check(taggedDisplays(h) == 10 && allWool(h), "only clouds: no hand ever comes");
+            check(p.getMainHandItem().getCount() == 1 && p.getMainHandItem().is(com.foglurker.registry.ModItems.CRUCIFIX.get()),
+                    "the crucifix is never used by it");
+            check(l.brain().canIntervene() && !l.brain().inIntervention(), "and a real intervention is still possible");
+            com.foglurker.brain.FalseSalvation.stepForTests(server, 200);
+            check(com.foglurker.brain.FalseSalvation.active() == 0 && taggedDisplays(h) == 0
+                    && com.foglurker.brain.DivineIntervention.liveParts() == 0, "the sky closes and nothing is left");
+            // Under a roof: only the sound; nothing is put in the world.
+            check(com.foglurker.brain.FalseSalvation.startForTests(p, false) && com.foglurker.brain.FalseSalvation.active() == 0
+                    && taggedDisplays(h) == 0, "enclosed: the choir only");
+            l.brain().vanish(false);
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "winter3", timeoutTicks = 200)
+    public void falseSalvationGivesWayToTheRealThingAndEndsOnUnloadAndLeaving(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 24);
+            MinecraftServer server = h.getLevel().getServer();
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            // A real intervention ends a false one at once.
+            check(com.foglurker.brain.FalseSalvation.startForTests(p, true), "it should start");
+            FogLurkerEntity l = hunter(h, p, 6.5, 1.5);
+            l.brain().interveneUnderSkyForTests(p, com.foglurker.brain.DivineIntervention.Outcome.BANISHED);
+            check(com.foglurker.brain.FalseSalvation.active() == 0, "the real one ends the false one");
+            check(com.foglurker.brain.DivineIntervention.liveParts() == taggedDisplays(h) && taggedDisplays(h) == 22,
+                    "only the real scene is left: " + taggedDisplays(h));
+            // ...and none starts while a real one is on.
+            check(!com.foglurker.brain.FalseSalvation.startForTests(p, true), "never over a real one");
+            l.brain().vanish(false);
+            check(taggedDisplays(h) == 0, "the real scene cleaned up");
+            // A cloud unloaded with its chunk: the whole scene ends, nothing left.
+            check(com.foglurker.brain.FalseSalvation.startForTests(p, true), "it should start again");
+            var one = h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Display.BlockDisplay.class,
+                    new net.minecraft.world.phys.AABB(h.absolutePos(net.minecraft.core.BlockPos.ZERO)).inflate(80),
+                    x -> x.getTags().contains(com.foglurker.brain.DivineIntervention.TAG)).get(0);
+            one.remove(net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK);
+            com.foglurker.brain.FalseSalvation.stepForTests(server, 1);
+            check(com.foglurker.brain.FalseSalvation.active() == 0 && taggedDisplays(h) == 0
+                    && com.foglurker.brain.DivineIntervention.liveParts() == 0, "unloaded: nothing left");
+            // They leave: it ends.
+            check(com.foglurker.brain.FalseSalvation.startForTests(p, true), "it should start once more");
+            server.getPlayerList().remove(p);
+            com.foglurker.brain.FalseSalvation.stepForTests(server, 1);
+            check(com.foglurker.brain.FalseSalvation.active() == 0 && taggedDisplays(h) == 0, "they left: nothing left");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "winter4", timeoutTicks = 200)
+    public void footprintsLeadUpOnSnowOnlyAndFade(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 36);
+            snowFloor(h, 35);
+            ServerLevel level = h.getLevel();
+            MinecraftServer server = level.getServer();
+            ServerPlayer p = player(h, 0.5, 0.5);
+            kickOtherPlayers(server, p);
+            var c = h.absolutePos(net.minecraft.core.BlockPos.ZERO);
+            RandomSource r = RandomSource.create(3);
+            for (int i = 0; i < 20; i++) {
+                List<com.foglurker.world.FootprintTrails.Print> t = com.foglurker.brain.WinterOmens.footprintTrail(p, null, r);
+                check(t.size() >= com.foglurker.world.FootprintTrails.MIN_PRINTS && t.size() <= com.foglurker.world.FootprintTrails.MAX_PRINTS,
+                        "a trail of a sensible length: " + t.size());
+                for (var pr : t) {
+                    check(level.getBlockState(net.minecraft.core.BlockPos.containing(pr.x(), pr.y(), pr.z()))
+                            .is(net.minecraft.world.level.block.Blocks.SNOW), "every print lies in snow");
+                }
+                Vec3 last = new Vec3(t.get(t.size() - 1).x(), 0, t.get(t.size() - 1).z());
+                Vec3 first = new Vec3(t.get(0).x(), 0, t.get(0).z());
+                check(flatDistance(last, p.position()) < 8.5 && flatDistance(first, p.position()) > flatDistance(last, p.position()),
+                        "it leads up to them and stops short");
+                // The packet carries it to within a sixteenth of a block.
+                var back = com.foglurker.world.FootprintTrails.decode(com.foglurker.world.FootprintTrails.encode(t));
+                check(back.size() == t.size(), "decoded size");
+                for (int k = 0; k < t.size(); k++) {
+                    check(Math.abs(back.get(k).x() - t.get(k).x()) <= 1 / 32.0 + 1e-9 && back.get(k).y() == t.get(k).y()
+                            && Math.abs(back.get(k).z() - t.get(k).z()) <= 1 / 32.0 + 1e-9, "decoded print " + k);
+                }
+            }
+            int y = c.getY();
+            // Water across the way: the trail stops before it.
+            level.setBlock(c.offset(-10, 0, -6), net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 2);
+            var wet = com.foglurker.world.FootprintTrails.compute(level, Vec3.atBottomCenterOf(c.offset(-20, 0, -6)),
+                    Vec3.atBottomCenterOf(c.offset(0, 0, -6)), y);
+            check(!wet.isEmpty() && wet.stream().allMatch(pr -> pr.x() < c.getX() - 10), "it stops at the water: " + wet.size());
+            // A step of two blocks: it stops there.
+            level.setBlock(c.offset(-12, 0, 6), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+            level.setBlock(c.offset(-12, 1, 6), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+            level.setBlock(c.offset(-12, 2, 6), net.minecraft.world.level.block.Blocks.SNOW.defaultBlockState(), 2);
+            var steep = com.foglurker.world.FootprintTrails.compute(level, Vec3.atBottomCenterOf(c.offset(-20, 0, 6)),
+                    Vec3.atBottomCenterOf(c.offset(0, 0, 6)), y);
+            check(!steep.isEmpty() && steep.stream().allMatch(pr -> pr.x() < c.getX() - 12 && pr.y() == y), "it stops at the step");
+            // No snow: no trail.
+            for (int x = -22; x <= 2; x++) {
+                level.setBlock(c.offset(x, 0, 12), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            }
+            check(com.foglurker.world.FootprintTrails.compute(level, Vec3.atBottomCenterOf(c.offset(-20, 0, 12)),
+                    Vec3.atBottomCenterOf(c.offset(0, 0, 12)), y).isEmpty(), "no snow, no prints");
+            // A client's trails: bounded, revealed a print at a time, faded and gone after their life.
+            var some = com.foglurker.brain.WinterOmens.footprintTrail(p, null, r);
+            var store = new com.foglurker.world.FootprintTrails.Store();
+            for (int i = 0; i < 6; i++) {
+                store.add(new com.foglurker.world.FootprintTrails.Trail(some, 300));
+            }
+            check(store.trails().size() == com.foglurker.world.FootprintTrails.MAX_TRAILS, "at most a few trails at once");
+            var first = store.trails().get(0);
+            check(first.shown() == 1, "one print at first");
+            for (int i = 0; i < 299; i++) {
+                store.tick();
+            }
+            check(store.trails().size() == 3 && first.shown() == some.size() && first.alpha() < 0.02F, "all shown, faded out");
+            store.tick();
+            check(store.trails().isEmpty(), "gone after their life");
+            check(new com.foglurker.world.FootprintTrails.Trail(some, 5).life == com.foglurker.world.FootprintTrails.MIN_LIFE
+                    && new com.foglurker.world.FootprintTrails.Trail(some, 999_999).life == com.foglurker.world.FootprintTrails.MAX_LIFE,
+                    "life within its bounds");
+            // Its own wait, per player.
+            com.foglurker.brain.WinterOmens.everyoneHasModForTests = true;
+            try {
+                com.foglurker.brain.WinterOmens.clearWaitForTests(p);
+                FogLurkerSavedData data = FogLurkerSavedData.get(server);
+                check(com.foglurker.brain.WinterOmens.footprints(p, data, r), "a trail for them");
+                check(!com.foglurker.brain.WinterOmens.footprints(p, data, r), "not again within its wait");
+            } finally {
+                com.foglurker.brain.WinterOmens.everyoneHasModForTests = false;
+            }
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "winter5", timeoutTicks = 200)
+    public void frozenFigureOnlyInSnowfallInPlainSightAndToOneSide(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 36);
+            ServerLevel level = h.getLevel();
+            MinecraftServer server = level.getServer();
+            ServerPlayer p = player(h, 0.5, 0.5);
+            kickOtherPlayers(server, p);
+            RandomSource r = RandomSource.create(11);
+            com.foglurker.brain.WinterOmens.everyoneHasModForTests = true;
+            try {
+                com.foglurker.brain.WinterOmens.clearWaitForTests(p);
+                check(!com.foglurker.brain.WinterOmens.frozen(p, r, false), "never without falling snow");
+                Vec3 look = p.getViewVector(1F).multiply(1, 0, 1).normalize();
+                for (int i = 0; i < 30; i++) {
+                    var spot = com.foglurker.brain.WinterOmens.frozenSpot(p, r);
+                    check(spot != null, "a spot in an open field");
+                    Vec3 at = Vec3.atBottomCenterOf(spot);
+                    double d = flatDistance(at, p.position());
+                    check(d >= 21 && d <= 35, "far off: " + d);
+                    Vec3 to = new Vec3(at.x - p.getX(), 0, at.z - p.getZ()).normalize();
+                    double angle = Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, to.dot(look)))));
+                    check(angle >= 12 && angle <= 58, "to one side, never ahead or behind: " + angle);
+                    check(level.clip(new net.minecraft.world.level.ClipContext(p.getEyePosition(), at.add(0, 2, 0),
+                            net.minecraft.world.level.ClipContext.Block.VISUAL, net.minecraft.world.level.ClipContext.Fluid.NONE, p))
+                            .getType() == net.minecraft.world.phys.HitResult.Type.MISS, "in plain sight");
+                }
+                check(com.foglurker.brain.WinterOmens.frozen(p, r, true), "in falling snow it appears");
+                check(!com.foglurker.brain.WinterOmens.frozen(p, r, true), "not again within its wait");
+                // Walled in: nowhere it could be seen, so nothing.
+                var c = p.blockPosition();
+                for (int x = -3; x <= 3; x++) {
+                    for (int z = -3; z <= 3; z++) {
+                        if (Math.max(Math.abs(x), Math.abs(z)) == 3) {
+                            for (int yy = 0; yy < 4; yy++) {
+                                level.setBlock(c.offset(x, yy, z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+                            }
+                        }
+                    }
+                }
+                check(com.foglurker.brain.WinterOmens.frozenSpot(p, r) == null, "walled in: no place in sight");
+                com.foglurker.brain.WinterOmens.clearWaitForTests(p);
+                com.foglurker.config.FogLurkerConfig.COMMON.frozenApparitions.set(false);
+                check(!com.foglurker.brain.WinterOmens.frozen(p, r, true), "switched off: nothing");
+            } finally {
+                com.foglurker.config.FogLurkerConfig.COMMON.frozenApparitions.set(true);
+                com.foglurker.brain.WinterOmens.everyoneHasModForTests = false;
+            }
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "winter6", timeoutTicks = 100)
+    public void winterFogComesSlowlyOnlyWhereItIsColdAndKeepsTheView(GameTestHelper h) {
+        logged(h, () -> {
+            final float max = com.foglurker.util.WinterFog.MAX;
+            check(com.foglurker.util.WinterFog.target(false, 1F, 15, 100) == 0F, "warm places: none");
+            check(com.foglurker.util.WinterFog.target(true, 0F, 15, 100) == com.foglurker.util.WinterFog.COLD, "cold, clear");
+            check(Math.abs(com.foglurker.util.WinterFog.target(true, 1F, 15, 100) - max) < 1e-6, "cold and snowing: the most");
+            check(com.foglurker.util.WinterFog.target(true, 1F, 0, 100) == 0F, "under a roof or in a cave: none");
+            check(com.foglurker.util.WinterFog.target(true, 1F, 15, 0) == 0F, "strength 0: none");
+            check(Math.abs(com.foglurker.util.WinterFog.target(true, 1F, 15, 50) - max / 2) < 1e-6, "half strength: half");
+            float w = 0F;
+            int ticks = 0;
+            while (w < max * 0.9F && ticks < 10_000) {
+                float next = com.foglurker.util.WinterFog.step(w, max);
+                check(next >= w && next <= max, "never jumps past its target");
+                w = next;
+                ticks++;
+            }
+            check(ticks > 100 && ticks < 400, "it comes in over seconds, not at once: " + ticks + " ticks");
+            for (int i = 0; i < 2000; i++) {
+                w = com.foglurker.util.WinterFog.step(w, 0F);
+            }
+            check(w == 0F, "and lifts completely");
+            // Through the same fog curve as the creature's: you always still see a good way.
+            check(com.foglurker.util.FogCurve.far(max, 512F) >= 50F, "long render distance: " + com.foglurker.util.FogCurve.far(max, 512F));
+            check(com.foglurker.util.FogCurve.far(max, 64F) >= 30F, "short render distance: " + com.foglurker.util.FogCurve.far(max, 64F));
+        });
+        h.succeed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "winter7", timeoutTicks = 300)
+    public void winterOmensRespectTheirSwitchesAndStayCheap(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 36);
+            ServerLevel level = h.getLevel();
+            MinecraftServer server = level.getServer();
+            ServerPlayer p = player(h, 0.5, 0.5);
+            kickOtherPlayers(server, p);
+            FogLurkerSavedData data = FogLurkerSavedData.get(server);
+            RandomSource r = RandomSource.create(5);
+            var c = com.foglurker.config.FogLurkerConfig.COMMON;
+            com.foglurker.brain.WinterOmens.everyoneHasModForTests = true;
+            try {
+                // A world without snow: no prints, no figure; a bell still can toll.
+                com.foglurker.brain.WinterOmens.clearWaitForTests(p);
+                check(!com.foglurker.brain.WinterOmens.footprints(p, data, r), "no snow: no footprints");
+                check(!com.foglurker.brain.WinterOmens.frozen(p, r), "no snowfall here: no figure");
+                // Every one switched off: none of them runs as a haunting (the others are picked instead).
+                c.churchBells.set(false);
+                c.falseSalvation.set(false);
+                c.footprints.set(false);
+                c.frozenApparitions.set(false);
+                snowFloor(h, 35);
+                com.foglurker.brain.WinterOmens.clearWaitForTests(p);
+                for (var k : List.of(com.foglurker.brain.Hauntings.Kind.BELL, com.foglurker.brain.Hauntings.Kind.FALSE_SALVATION,
+                        com.foglurker.brain.Hauntings.Kind.FOOTPRINTS, com.foglurker.brain.Hauntings.Kind.FROZEN)) {
+                    check(!com.foglurker.brain.Hauntings.run(k, p, data, r), k + " ran while switched off");
+                }
+                check(taggedDisplays(h) == 0 && com.foglurker.brain.FalseSalvation.active() == 0, "nothing left in the world");
+                c.churchBells.set(true);
+                c.falseSalvation.set(true);
+                c.footprints.set(true);
+                c.frozenApparitions.set(true);
+                // Repeated encounters: what each one costs on the server, measured.
+                long t0 = System.nanoTime();
+                for (int i = 0; i < 500; i++) {
+                    com.foglurker.brain.WinterOmens.clearWaitForTests(p);
+                    check(com.foglurker.brain.WinterOmens.bell(p, r), "bell " + i);
+                }
+                long bell = System.nanoTime() - t0;
+                t0 = System.nanoTime();
+                for (int i = 0; i < 500; i++) {
+                    com.foglurker.brain.WinterOmens.clearWaitForTests(p);
+                    check(com.foglurker.brain.WinterOmens.footprints(p, data, r), "footprints " + i);
+                }
+                long prints = System.nanoTime() - t0;
+                t0 = System.nanoTime();
+                for (int i = 0; i < 500; i++) {
+                    com.foglurker.brain.WinterOmens.clearWaitForTests(p);
+                    check(com.foglurker.brain.WinterOmens.frozen(p, r, true), "frozen " + i);
+                }
+                long frozen = System.nanoTime() - t0;
+                t0 = System.nanoTime();
+                for (int i = 0; i < 50; i++) {
+                    com.foglurker.brain.WinterOmens.clearWaitForTests(p);
+                    check(com.foglurker.brain.FalseSalvation.startForTests(p, true), "false salvation " + i);
+                    com.foglurker.brain.FalseSalvation.stepForTests(server, 200);
+                }
+                long sky = System.nanoTime() - t0;
+                check(taggedDisplays(h) == 0 && com.foglurker.brain.FalseSalvation.active() == 0, "after 50 skies nothing is left");
+                FogLurkerMod.LOGGER.info("Winter omens measured: bell {} us, footprints {} us, frozen figure {} us each (500 runs); "
+                                + "false salvation {} us for a whole 190-tick scene (50 runs)",
+                        bell / 500 / 1000, prints / 500 / 1000, frozen / 500 / 1000, sky / 50 / 1000);
+                check(bell / 500 < 2_000_000 && prints / 500 < 5_000_000 && frozen / 500 < 5_000_000, "each well under a tick's budget");
+            } finally {
+                c.churchBells.set(true);
+                c.falseSalvation.set(true);
+                c.footprints.set(true);
+                c.frozenApparitions.set(true);
+                com.foglurker.brain.WinterOmens.everyoneHasModForTests = false;
+            }
+            h.succeed();
+        });
+    }
+
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "features", timeoutTicks = 100)
     public void accessibilityVolumeOnlyTouchesItsOwnSounds(GameTestHelper h) {
         logged(h, () -> {

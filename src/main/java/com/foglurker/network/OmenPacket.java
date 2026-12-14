@@ -16,6 +16,10 @@ import java.util.function.Supplier;
 public record OmenPacket(byte kind, int ticks, long[] positions) {
     public static final byte FAKE_SAVE = 0;
     public static final byte WINDOWS = 1;
+    /** Footprints in the snow: {@code positions} is the trail (see world/FootprintTrails), shown for {@code ticks}. */
+    public static final byte FOOTPRINTS = 2;
+    /** A frozen figure standing still at {@code positions[0]} for at most {@code ticks}. */
+    public static final byte FROZEN = 3;
 
     public static OmenPacket fakeSave(int ticks) {
         return new OmenPacket(FAKE_SAVE, ticks, new long[0]);
@@ -23,6 +27,14 @@ public record OmenPacket(byte kind, int ticks, long[] positions) {
 
     public static OmenPacket windows(int ticks, long[] windows) {
         return new OmenPacket(WINDOWS, ticks, windows);
+    }
+
+    public static OmenPacket footprints(int ticks, long[] trail) {
+        return new OmenPacket(FOOTPRINTS, ticks, trail);
+    }
+
+    public static OmenPacket frozen(int ticks, long pos) {
+        return new OmenPacket(FROZEN, ticks, new long[]{pos});
     }
 
     public void encode(FriendlyByteBuf buf) {

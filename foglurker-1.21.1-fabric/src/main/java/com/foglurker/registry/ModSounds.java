@@ -35,6 +35,9 @@ public final class ModSounds {
     public static final Reg<SoundEvent> CHASE_MUSIC = register("music.chase");
     /** The crucifix: the rumble, the clouds parting and the chord. */
     public static final Reg<SoundEvent> DIVINE_INTERVENTION = register("event.divine_intervention");
+    /** The winter omens: a cracked bell tolling far away, and the sky opening for nothing. */
+    public static final Reg<SoundEvent> CHURCH_BELL = register("omen.church_bell");
+    public static final Reg<SoundEvent> FALSE_SALVATION = register("omen.false_salvation");
 
     /**
      * The sudden sounds of the hauntings, one sound event each ({@code foglurker:scare.*}), so they can be replaced
