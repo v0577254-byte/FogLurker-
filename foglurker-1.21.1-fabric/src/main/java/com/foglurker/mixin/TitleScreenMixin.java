@@ -1,21 +1,24 @@
 package com.foglurker.mixin;
 
+import com.foglurker.client.SeasonalMenu;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.renderer.PanoramaRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.Redirect;
 
-/** The seasonal title screen (client/SeasonalMenu): drawn after the panorama, before the logo and the buttons. */
+/** In 1.21.1 the widgets are already drawn by the time the logo is rendered. */
 @Mixin(TitleScreen.class)
 public abstract class TitleScreenMixin {
-    @Inject(method = "render(Lnet/minecraft/client/gui/GuiGraphics;IIF)V", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/components/LogoRenderer;renderLogo(Lnet/minecraft/client/gui/GuiGraphics;IF)V"),
-            require = 0) // optional: if another mod draws the title screen its own way, it is simply not drawn
-    private void foglurker$seasonal(GuiGraphics g, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
-        Screen self = (Screen) (Object) this;
-        com.foglurker.client.SeasonalMenu.render(g, self.width, self.height, partialTick);
+    @Redirect(method = "renderPanorama", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/PanoramaRenderer;render(Lnet/minecraft/client/gui/GuiGraphics;IIFF)V"),
+            require = 0)
+    private void foglurker$background(PanoramaRenderer vanilla, GuiGraphics g, int w, int h, float fade, float tick) {
+        if (SeasonalMenu.enabled()) {
+            SeasonalMenu.render(g, w, h, tick);
+        } else {
+            vanilla.render(g, w, h, fade, tick);
+        }
     }
 }

@@ -51,7 +51,7 @@ public final class ClientSetup implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> ClientEffects.onLoggingOut());
         // The seasonal title screen's switch (see SeasonalMenu).
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
-            if (screen instanceof net.minecraft.client.gui.screens.TitleScreen) {
+            if (screen instanceof net.minecraft.client.gui.screens.TitleScreen && SeasonalMenu.initialize()) {
                 net.fabricmc.fabric.api.client.screen.v1.Screens.getButtons(screen).add(SeasonalMenu.button());
             }
         });

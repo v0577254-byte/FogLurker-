@@ -6339,13 +6339,17 @@ public final class FogLurkerGameTests implements FabricGameTest {
                     check(level.noCollision(new net.minecraft.world.phys.AABB(spot).inflate(2, 0, 2).expandTowards(0, 7, 0)),
                             "room for the tree");
                 }
+                // (counted before and after: the world may hold mobs or other tests' things of its own nearby)
+                var around = new net.minecraft.world.phys.AABB(p.blockPosition()).inflate(60);
+                java.util.function.Predicate<net.minecraft.world.entity.Entity> notPlayer = e -> !(e instanceof ServerPlayer);
+                var before = new java.util.HashSet<>(level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, around, notPlayer));
                 check(!com.foglurker.brain.SignsOmens.tree(p, data, r, false), "never in daylight without snow");
                 check(com.foglurker.brain.SignsOmens.tree(p, data, r, true), "in the dark it stands there");
                 check(!com.foglurker.brain.SignsOmens.tree(p, data, r, true), "not again within its wait");
                 // Nothing in the world changed: it is drawn on their game only.
-                check(level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class,
-                        new net.minecraft.world.phys.AABB(p.blockPosition()).inflate(60), e -> !(e instanceof ServerPlayer)).isEmpty(),
-                        "no entity was made for it");
+                var after = new java.util.HashSet<>(level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, around, notPlayer));
+                after.removeAll(before);
+                check(after.isEmpty(), "no entity was made for it: " + after);
                 // Walled in: nowhere it could be seen.
                 var cp = p.blockPosition();
                 for (int x = -3; x <= 3; x++) {

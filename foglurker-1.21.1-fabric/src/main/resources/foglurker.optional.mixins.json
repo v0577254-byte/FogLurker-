@@ -16,6 +16,7 @@
     "DisplayInvoker"
   ],
   "client": [
+    "SplashManagerMixin",
     "SheepAccessor",
     "FogArmorTextureMixin",
     "ScareVolumeMixin"

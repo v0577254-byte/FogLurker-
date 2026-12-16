@@ -226,7 +226,7 @@ public final class ClientEffects {
     /** The seasonal title screen's switch (see SeasonalMenu). */
     @SubscribeEvent
     public static void onScreenInit(net.minecraftforge.client.event.ScreenEvent.Init.Post event) {
-        if (event.getScreen() instanceof net.minecraft.client.gui.screens.TitleScreen) {
+        if (event.getScreen() instanceof net.minecraft.client.gui.screens.TitleScreen && SeasonalMenu.initialize()) {
             event.addListener(SeasonalMenu.button());
         }
     }

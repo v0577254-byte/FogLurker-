@@ -18,6 +18,7 @@
     "defaultRequire": 0
   },
   "client": [
+    "SplashManagerMixin",
     "FogArmorTextureMixin",
     "ScareVolumeMixin",
     "TitleScreenMixin"

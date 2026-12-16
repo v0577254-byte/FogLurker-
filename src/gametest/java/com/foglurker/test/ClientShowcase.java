@@ -2697,42 +2697,58 @@ public final class ClientShowcase {
         }
     }
 
-    /** The seasonal title screen: at the default size, at GUI scale 2, in a small window, and switched off. */
+    /** Dev-only title check. Wait out startup and resource reload before counting frames. */
     private static void menuScene(Minecraft mc) {
-        if (!(mc.screen instanceof net.minecraft.client.gui.screens.TitleScreen)) {
+        if (!(mc.screen instanceof net.minecraft.client.gui.screens.TitleScreen) || mc.getOverlay() != null) {
             return;
         }
-        int t = ++ticks;
         var c = com.foglurker.config.FogLurkerConfig.CLIENT;
-        switch (t) {
+        switch (++menuTicks) {
             case 1 -> {
-                com.foglurker.client.SeasonalMenu.showcaseFigures = true;
+                c.menuFog.set(true);
                 c.seasonalMenu.set("on");
+                mc.resizeDisplay();
             }
             case 80 -> shot(mc, "foglurker_menu_1_default.png");
             case 81 -> {
                 mc.options.guiScale().set(2);
                 mc.resizeDisplay();
             }
-            case 100 -> shot(mc, "foglurker_menu_2_gui2.png");
-            case 101 -> mc.getWindow().setWindowed(854, 480);
-            case 130 -> shot(mc, "foglurker_menu_3_small_window.png");
-            case 131 -> {
-                c.seasonalMenu.set("off");
+            case 110 -> shot(mc, "foglurker_menu_2_gui2.png");
+            case 111 -> mc.getWindow().setWindowed(854, 480);
+            case 145 -> shot(mc, "foglurker_menu_3_small_window.png");
+            case 146 -> {
                 mc.getWindow().setWindowed(1280, 720);
                 mc.options.guiScale().set(0);
                 mc.resizeDisplay();
             }
-            case 160 -> shot(mc, "foglurker_menu_4_off.png");
-            case 161 -> {
+            case 170, 200 -> mc.screen.children().stream()
+                    .filter(net.minecraft.client.gui.components.Button.class::isInstance)
+                    .map(net.minecraft.client.gui.components.Button.class::cast)
+                    .filter(b -> b.getX() == 4 && b.getY() == 4)
+                    .findFirst().orElseThrow().onPress();
+            case 195 -> shot(mc, "foglurker_menu_4_off.png");
+            case 205 -> {
+                c.seasonalMenu.set("off");
+                mc.resizeDisplay();
+            }
+            case 230 -> shot(mc, "foglurker_menu_5_vanilla.png");
+            case 231 -> {
                 c.seasonalMenu.set("on");
-                FogLurkerMod.LOGGER.info("Showcase: the title screen's widgets: {}", mc.screen.children().size());
+                mc.getWindow().setWindowed(1680, 720);
+                mc.resizeDisplay();
             }
-            case 170 -> mc.stop();
-            default -> {
-            }
+            case 260 -> shot(mc, "foglurker_menu_6_wide.png");
+            case 261 -> mc.reloadResourcePacks();
+            case 300 -> shot(mc, "foglurker_menu_7_reloaded.png");
+            case 301, 345 -> mc.getWindow().toggleFullScreen();
+            case 340 -> shot(mc, "foglurker_menu_8_fullscreen.png");
+            case 370 -> mc.stop();
+            default -> {}
         }
     }
+
+    private static int menuTicks;
 
     /** A snowy field: winter fog coming in, footprints walking up out of nowhere, a frozen figure far off. */
     private static void winterScene(Minecraft mc, MinecraftServer server) {

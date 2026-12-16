@@ -346,10 +346,12 @@ public final class FogLurkerConfig {
         public final ForgeConfigSpec.BooleanValue flashes;
         public final ForgeConfigSpec.BooleanValue jumpscareFaces;
         public final ForgeConfigSpec.IntValue scareVolume;
+        public final ForgeConfigSpec.IntValue splashChance;
         public final ForgeConfigSpec.BooleanValue candles;
         public final ForgeConfigSpec.BooleanValue reflections;
         public final ForgeConfigSpec.BooleanValue aftermath;
         public final ForgeConfigSpec.ConfigValue<String> seasonalMenu;
+        public final ForgeConfigSpec.BooleanValue menuFog;
 
         Client(ForgeConfigSpec.Builder b) {
             fogEffects = b.comment("Thick fog rolls in while the creature is hunting you.")
@@ -388,9 +390,11 @@ public final class FogLurkerConfig {
             aftermath = b.comment("After the Crucifix's scene: golden light and a clearer sky when it is banished; a darker sky and",
                             "distorted sounds when it breaks free. Off: neither.")
                     .define("aftermath", true);
-            seasonalMenu = b.comment("The seasonal title screen: fog and the odd figure over the title screen's background. \"on\",",
-                            "\"off\", or \"december\" (only in December, by this computer's own calendar). The button in the title",
-                            "screen's top-left corner switches it too.")
+            splashChance = b.comment("Chance of a Fog Lurker splash on a fresh title screen, in percent. Zero keeps normal splashes.")
+                    .defineInRange("splashChance", 75, 0, 100);
+            menuFog = b.comment("Soft mist over the winter background. Also controlled by the Fog button.")
+                    .define("menuFog", true);
+            seasonalMenu = b.comment("Winter title background: on, off (vanilla), or december (local calendar).")
                     .define("seasonalMenu", "on", com.foglurker.util.SeasonalMenuRule::valid);
             b.pop();
         }

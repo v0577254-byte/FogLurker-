@@ -93,7 +93,7 @@ Batch 5/5 (features 21–25, "Polish and Release Gates"): see "Batch 5/5" at the
 | 20 | Failed intervention aftermath | IMPLEMENTED (seen in game) | IMPLEMENTED (client drawing not seen) |
 | 21 | Secret advancements | IMPLEMENTED | IMPLEMENTED |
 | 22 | Creature animation expansion | IMPLEMENTED (4 new clips; 2 existing reused) | IMPLEMENTED (client drawing not seen) |
-| 23 | Optional seasonal title screen | IMPLEMENTED (client only, seen on screen) | IMPLEMENTED (client drawing not seen) |
+| 23 | Optional seasonal title screen | IMPLEMENTED: winter painting, mist, Fog Lurker splashes (seen on screen) | IMPLEMENTED (seen on screen) |
 | 24 | NeoForge 1.21.1 | DEFERRED (not authorized by the owner) | — |
 | 25 | Performance overhaul | IMPLEMENTED (measured; one hotspot fixed) | IMPLEMENTED (server measured; client not measurable) |
 
@@ -1990,3 +1990,62 @@ model, which this release does not have).
 
 No DOORS assets, no assets from any other game, no third-party samples, no placeholders. The owner-supplied
 texts listed in CLAUDE.md's rules are unchanged.
+
+## Winter menu update • Fog Lurker splash texts
+
+Private work on Forge 1.20.1 and Fabric 1.21.1, both still 2.11.0. This supersedes the older title-screen description above. The winter view now has a single stationary creature. The Fog button controls mist, and seasonalMenu selects the background. See FOGLURKER_PANORAMA_REPORT.md for the background checks.
+
+### Splash selection
+
+In the client config under `[accessibility]`, `splashChance` is an integer percentage. The default 75 leaves a 25% chance for Minecraft's normal selection, including resource packs and holiday messages. Zero always defers to the existing selection. At 100 a loaded custom pool always wins unless an earlier mod handles the request. The setting is independent of fog and background preferences. Vanilla still controls splash visibility, position, color, scaling and animation.
+
+Each active project adds the following files or changes.
+
+- `src/main/resources/assets/foglurker/texts/splashes.txt` contains the exact 50-line UTF-8 input. No vanilla file is replaced.
+- `src/main/java/com/foglurker/client/SplashPool.java` reads a new snapshot on reload. Blank lines and repeated entries are skipped. Missing, unreadable, malformed or empty resources clear the pool, so a failed reload cannot leave stale text.
+- `src/main/java/com/foglurker/mixin/SplashManagerMixin.java` hooks the typed resource apply method and fresh getSplash requests. It returns a vanilla SplashRenderer only for a custom choice. There is no frame hook, player lookup, network call or external service. An already selected line stays on the current screen.
+- `src/main/resources/foglurker.optional.mixins.json` registers this as an optional client mixin. `src/main/java/com/foglurker/config/FogLurkerConfig.java` defines the range and default.
+
+### Automated splash checks
+
+`tools/SplashPoolTest.java` ran against each project's real pool and file. Both matched the original SHA-256 `e1e40bfe6313c3e9be5bd38edfeb141675000035e9aa79f152c6326ae0509c7c`. Both selected all 50 distinct entries and exactly 7,552 custom results in 10,000 seeded requests at 75%. Both passed 0%, 100%, replacement, missing file, recovery, empty file, malformed UTF-8 and duplicate/blank handling.
+
+To repeat from the repository root with a JDK 17 or newer, run
+
+```sh
+testfile="$PWD/tools/SplashPoolTest.java"
+for target in . foglurker-1.21.1-fabric; do
+    (cd "$target" && out=$(mktemp -d) &&
+     javac -encoding UTF-8 -d "$out" src/main/java/com/foglurker/client/SplashPool.java "$testfile" &&
+     java -ea -cp "$out" SplashPoolTest)
+done
+```
+
+### Builds and visual review
+
+Both Gradle builds and both dev client runs passed. `tools/check_jar.py` passed on both local JARs. The text files inside both JARs matched the supplied bytes. The Forge refmap includes both SplashManager methods. No version changes, public uploads or releases.
+
+The temporary client profiles used 100% for reliable screenshots, then were restored. Forge showed “Go outside.” and Fabric showed “That wasn't there yesterday.” in the normal animated yellow splash. The choice stayed stable through GUI-scale and window changes, fog off/on, the vanilla background, resource reload and fullscreen. The private review archive contains eight new captures per loader under `screenshots/splashes`. The two title screens passed `tools/panorama/check.py`. Comparing rows 300–659 of the 1280 × 720 fog-off view against pre-splash captures gave identical pixels on Fabric. Forge differed only at the 24 × 24 Mods notification icon. The panorama assets, fog rendering and controls were unchanged by the splash addition.
+
+The selection code is called from getSplash only. The client runs exercised a real resource reload with the current text retained. Resource replacement, missing files, the probability endpoints and seeded distribution were checked in the standalone test. No third-party menu replacement was installed. Earlier server-side panorama regression runs are separate from these client tests. Those Forge runs reported world-dependent tree, structure-height or ship-placement failures. No gameplay or server test assertions were changed for this work.
+
+### Integration into the repository (16 Dec)
+
+The winter menu and splash work above arrived as a set of changed files on top of e14a8c2 and was applied unchanged,
+after a review of every file (client-only mixins in the optional configs with `require = 0`, no network, no new
+saved data; the tool scripts only read and write local images). The painting shows the mod's own creature in an
+original blocky forest.
+
+- **Splash test** (`tools/SplashPoolTest.java`): passed on both builds (50 lines, 7,552 of 10,000 custom at 75%).
+- **Game tests:** Fabric 1.21.1 passed 138/138 with the menu files alone. Forge 1.20.1 failed one,
+  `theChristmasTreeStandsFarOffInSightAndOnlyInTheDark` ("no entity was made for it"), the same world-dependent
+  failure reported above. The check asserted that no non-player entity at all stood within 60 blocks, so any mob
+  in a freshly generated test world failed it whatever the tree did. It now compares the entities before and after
+  the tree calls (they run in the same tick), which is what it means to check; the tree code is unchanged. After
+  that: **Forge 138/138, Fabric 138/138**.
+- **On screen** (dev showcase `menu`, both clients, eight screenshots each): the painting with the creature to the
+  right of the buttons, a Fog Lurker splash, the Fog button switching the mist, `seasonalMenu=off` giving the vanilla
+  panorama with no extra button, a wide window, after a resource reload, and full screen. `tools/panorama/check.py`
+  passed on the Forge captures.
+- The structure-height and ship-placement failures reported above did not occur in these runs.
+

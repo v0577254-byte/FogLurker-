@@ -125,5 +125,5 @@
   "advancements.foglurker.he_was_watching.description": "Live through something a Book of Prophecies foretold",
   "foglurker.menu.seasonal.on": "Fog: on",
   "foglurker.menu.seasonal.off": "Fog: off",
-  "foglurker.menu.seasonal.tooltip": "Fog Lurker's seasonal title screen (client setting seasonalMenu)"
+  "foglurker.menu.seasonal.tooltip": "Toggle drifting mist. Set seasonalMenu to off in the client config for the vanilla background."
 }

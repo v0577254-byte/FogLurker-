@@ -68,6 +68,9 @@ loom {
             }
             if (project.hasProperty('showcase')) {
                 vmArg '-Dfoglurker.showcase=true'
+                if (project.findProperty('foglurkerScene') == 'menu') {
+                    vmArg '-Dfoglurker.scene=menu'
+                }
                 programArgs '--width', '1280', '--height', '720'
             }
         }
