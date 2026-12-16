@@ -2166,3 +2166,17 @@ integrations); wave 2 tried to disprove each finding against the NeoForge, Fabri
     two only differ in the debug world.
 
 **Game tests after all of this: Forge 144/144, Fabric 144/144, NeoForge 144/144.**
+
+### The Crucifix: a metal look, and a totem pop
+- **New texture** (the owner asked for something metal, like an old copper crucifix): 64x64, drawn by
+  `tools/textures/crucifix.py` (rewritten). An old cast-metal Latin cross of worn bronze-copper: short arms above and to
+  the sides, a long foot, budded three-lobed ends, a recessed disc behind the crossing with a raised rim, a rivet at the
+  heart, a raised border and a cast groove along the beams, lit from the upper left, with a fixed-seed wear pattern.
+  Original: drawn from shapes in the script, nothing copied from any game or picture. The model is unchanged (a
+  handheld item), so it shows in the hand, the inventory and the hotbar.
+- **Totem pop:** when the Crucifix answers the killing blow it is used up the way a Totem of Undying is: the totem's
+  particle burst around the player (everyone sees it), the totem sound (as before), and on their own screen the
+  Crucifix rushes up and spins (Minecraft's own totem animation, `displayItemActivation`, given the Crucifix). Sent with
+  the existing omen packet (a new kind), so no new network channel. Seen in the Fabric dev client: a real killing blow
+  with a Crucifix in hand (`-PfoglurkerScene=crucifix`) showed the Crucifix spinning up the screen in the burst.
+

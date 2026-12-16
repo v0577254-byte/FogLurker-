@@ -28,6 +28,12 @@ public record OmenPacket(byte kind, int ticks, long[] positions) implements Cust
     /** After the Crucifix's scene: banished (golden, clearer) or broke free (darker), for at most {@code ticks}. */
     public static final byte DIVINE = 7;
     public static final byte FAILED = 8;
+    /** The Crucifix is used up: it flies up and spins in front of them, as a Totem of Undying does (their screen only). */
+    public static final byte CRUCIFIX_POP = 9;
+
+    public static OmenPacket crucifixPop() {
+        return new OmenPacket(CRUCIFIX_POP, 0, new long[0]);
+    }
     public static final StreamCodec<RegistryFriendlyByteBuf, OmenPacket> CODEC =
             CustomPacketPayload.codec(OmenPacket::write, OmenPacket::read);
 

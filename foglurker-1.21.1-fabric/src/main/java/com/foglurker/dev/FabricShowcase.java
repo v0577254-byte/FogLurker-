@@ -79,8 +79,7 @@ public final class FabricShowcase {
                 cmd(mc, "time set 6000");
                 cmd(mc, "weather clear");
                 cmd(mc, "gamemode survival");
-                cmd(mc, "effect give @s resistance 600 4 true");
-                cmd(mc, "tp @s ~ 160 ~ 0 -60");
+                cmd(mc, "tp @s ~ 160 ~ 0 -20");
                 cmd(mc, "fill ~-20 159 ~-20 ~20 159 ~20 minecraft:grass_block");
             }
             case 80 -> mc.getSingleplayerServer().execute(() -> {
@@ -89,10 +88,18 @@ public final class FabricShowcase {
                 if (l != null) {
                     l.teleportTo(me.getX(), me.getY(), me.getZ() + 2.5); // at melee range, like a real killing blow
                     l.brain().huntNow();
-                    l.brain().interveneUnderSkyForTests(me, com.foglurker.brain.DivineIntervention.Outcome.ESCAPED);
-                    say("scene started at distance " + String.format("%.1f", l.distanceTo(me)));
+                    // A real killing blow with a Crucifix in hand: it pops like a Totem of Undying, and the scene starts.
+                    me.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+                            new net.minecraft.world.item.ItemStack(com.foglurker.registry.ModItems.CRUCIFIX.get()));
+                    me.setHealth(1F);
+                    me.invulnerableTime = 0;
+                    l.doHurtTarget(me);
+                    say("scene started: " + l.brain().inIntervention() + " alive " + me.isAlive() + " crucifix left "
+                            + me.getMainHandItem().getCount() + " at distance " + String.format("%.1f", l.distanceTo(me)));
                 }
             });
+            case 83 -> shot(mc, "fabric_crucifix_pop_1.png");
+            case 87 -> shot(mc, "fabric_crucifix_pop_2.png");
             case 90 -> recordFrom = 90;
             case 200 -> shot(mc, "fabric_crucifix_1.png");
             case 260 -> shot(mc, "fabric_crucifix_2.png");

@@ -193,6 +193,11 @@ public final class DivineIntervention {
         held.shrink(1); // (one, even from a stack made by commands)
         victim.level().playSound(null, victim.getX(), victim.getY(), victim.getZ(), SoundEvents.TOTEM_USE,
                 SoundSource.PLAYERS, 0.6F, 0.6F);
+        // Popped like a Totem of Undying: the burst everyone sees, and the Crucifix spinning up on their own screen.
+        if (victim.level() instanceof ServerLevel sl) {
+            sl.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, victim.getX(), victim.getY() + 1.0, victim.getZ(), 60, 0.4, 0.8, 0.4, 0.5);
+        }
+        com.foglurker.network.ModNetwork.send(victim, com.foglurker.network.OmenPacket.crucifixPop());
         double chance = FogLurkerConfig.COMMON.crucifixBanishChance.get()
                 * NaughtyOrNice.factor(victim, NaughtyOrNice.Worse.CRUCIFIX); // (less for someone who has been bad)
         brain.startIntervention(victim, chooseOutcome(chance, lurker.getRandom()));

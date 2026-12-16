@@ -61,6 +61,9 @@ public final class ClientOmens {
             AftermathEffects.divine(ticks);
         } else if (kind == OmenPacket.FAILED) {
             AftermathEffects.failed(ticks);
+        } else if (kind == OmenPacket.CRUCIFIX_POP) {
+            // Minecraft's own Totem of Undying animation, with the Crucifix: it rushes up at you and spins as it is used up.
+            mc.gameRenderer.displayItemActivation(new net.minecraft.world.item.ItemStack(com.foglurker.registry.ModItems.CRUCIFIX.get()));
         }
     }
 
