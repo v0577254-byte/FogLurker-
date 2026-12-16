@@ -30,6 +30,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -81,7 +82,10 @@ public final class DivineIntervention {
     private static final Set<UUID> LIVE = ConcurrentHashMap.newKeySet();
 
     static {
-        com.foglurker.world.ServerStateReset.register("DivineIntervention", LIVE::clear);
+        com.foglurker.world.ServerStateReset.register("DivineIntervention", () -> {
+            LIVE.clear();
+            DivineIntervention.SENT.clear(); // (qualified: it is declared further down)
+        });
     }
 
     private final LurkerBrain brain;
@@ -107,14 +111,60 @@ public final class DivineIntervention {
         this.mob = brain.mob;
         this.savedId = saved.getUUID();
         this.outcome = outcome;
-        this.base = mob.position();
         ServerLevel level = brain.level();
         this.sky = forceSky || !level.dimensionType().hasCeiling() && level.dimensionType().hasSkyLight()
-                && level.canSeeSky(BlockPos.containing(base).above(3));
+                && level.canSeeSky(BlockPos.containing(mob.position()).above(3));
+        if (sky) {
+            flungBack(level, saved, forceSky); // (the killing blow comes from right next to you: the hand would close around you too)
+        }
+        this.base = mob.position();
         level.playSound(null, base.x, base.y, base.z, ModSounds.DIVINE_INTERVENTION.get(), SoundSource.AMBIENT, 4.0F, 1.0F);
         FalseSalvation.cancelNear(level, base, 128); // the real thing: no false one plays out over it
         if (sky) {
             spawnScene(level);
+        }
+    }
+
+    /** How far from the one it was about to kill the hand takes it: far enough that the hand never reaches the camera. */
+    public static final double CLEAR_OF_HAND = 9.0;
+
+    /**
+     * The light throws it back from the one it was about to kill, to {@link #CLEAR_OF_HAND} blocks away, onto ground it
+     * fits on; where nothing fits it stays where it is.
+     */
+    private void flungBack(ServerLevel level, ServerPlayer saved, boolean forceSky) {
+        Vec3 from = saved.position();
+        Vec3 away = mob.position().subtract(from).multiply(1, 0, 1);
+        if (away.lengthSqr() >= CLEAR_OF_HAND * CLEAR_OF_HAND) {
+            return;
+        }
+        if (away.lengthSqr() < 1e-4) {
+            away = saved.getViewVector(1F).multiply(1, 0, 1);
+            if (away.lengthSqr() < 1e-4) {
+                away = new Vec3(0, 0, 1);
+            }
+        }
+        away = away.normalize();
+        for (double turn : new double[]{0, 0.5, -0.5, 1.0, -1.0}) { // (straight back first, then a little to either side)
+            Vec3 dir = away.yRot((float) turn);
+            for (double dist = CLEAR_OF_HAND; dist <= CLEAR_OF_HAND + 3; dist += 1.5) {
+                Vec3 to = from.add(dir.scale(dist));
+                BlockPos g = SpotFinder.ground(level, net.minecraft.util.Mth.floor(to.x), net.minecraft.util.Mth.floor(to.z),
+                        net.minecraft.util.Mth.floor(mob.getY()), false);
+                if (g == null || Math.abs(g.getY() - mob.getY()) > 4) {
+                    continue;
+                }
+                Vec3 spot = Vec3.atBottomCenterOf(g);
+                if (!level.noCollision(mob, mob.getBoundingBox().move(spot.subtract(mob.position())))
+                        || !forceSky && !level.canSeeSky(g.above(3))) {
+                    continue;
+                }
+                level.sendParticles(ParticleTypes.END_ROD, mob.getX(), mob.getY() + 0.8, mob.getZ(), 20, 0.4, 0.5, 0.4, 0.15);
+                level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.HOSTILE, 1.5F, 0.5F);
+                mob.teleportTo(spot.x, spot.y, spot.z);
+                mob.setDeltaMovement(Vec3.ZERO);
+                return;
+            }
         }
     }
 
@@ -470,8 +520,8 @@ public final class DivineIntervention {
             double a = Math.PI * 2 * i / clouds.size();
             float rad = 5F + 9F * open + (i % 2) * 2F;
             float sx = 7F, sy = 1.6F + (i % 3) * 0.4F, sz = 7F;
-            setPose(clouds.get(i), (float) Math.cos(a) * rad - sx / 2, CLOUD_Y + (i % 2), (float) Math.sin(a) * rad - sz / 2,
-                    sx, sy, sz);
+            place(clouds.get(i), (float) Math.cos(a) * rad - sx / 2, CLOUD_Y + (i % 2), (float) Math.sin(a) * rad - sz / 2,
+                    new org.joml.Quaternionf(), sx, sy, sz);
         }
     }
 
@@ -492,6 +542,7 @@ public final class DivineIntervention {
     static void discardAll(List<Display.BlockDisplay> displays) {
         for (Display.BlockDisplay d : displays) {
             LIVE.remove(d.getUUID());
+            SENT.remove(d);
             if (!d.isRemoved()) {
                 d.discard();
             }
@@ -505,19 +556,45 @@ public final class DivineIntervention {
         List<DivineHand.Placed> placed = DivineHand.place(pose, pitch, yaw, roll, leftHand);
         for (int i = 0; i < hand.size() && i < placed.size(); i++) {
             DivineHand.Placed p = placed.get(i);
-            setPose(hand.get(i), wx + p.corner().x() * HAND_SCALE, wy + p.corner().y() * HAND_SCALE, wz + p.corner().z() * HAND_SCALE,
+            place(hand.get(i), wx + p.corner().x() * HAND_SCALE, wy + p.corner().y() * HAND_SCALE, wz + p.corner().z() * HAND_SCALE,
                     p.rot(), p.size().x() * HAND_SCALE, p.size().y() * HAND_SCALE, p.size().z() * HAND_SCALE);
         }
     }
 
-    private static void setPose(Display.BlockDisplay d, float x, float y, float z, float sx, float sy, float sz) {
-        setPose(d, x, y, z, new org.joml.Quaternionf(), sx, sy, sz);
+    /** The pose each part was last sent (by identity: entities do not override equals). */
+    private static final Map<Display.BlockDisplay, float[]> SENT = new java.util.WeakHashMap<>();
+
+    /**
+     * Moves a part of a scene, smoothly. Nothing is sent when it has not moved: every new interpolation start makes the
+     * client play its last move again from the start if the shape itself did not change (Minecraft 1.21.1 only builds
+     * a new "from" state when the shape changes), so re-sending a still part every 2 ticks made it jump back and forth
+     * (the clouds flickering between closed and open). The first pose is where the part starts, at once: interpolated,
+     * it would fly up from the ground where it was made.
+     */
+    static void place(Display.BlockDisplay d, float x, float y, float z, org.joml.Quaternionf rot, float sx, float sy, float sz) {
+        float[] pose = {x, y, z, rot.x(), rot.y(), rot.z(), rot.w(), sx, sy, sz};
+        float[] last = SENT.get(d);
+        if (last != null && samePose(last, pose)) {
+            return;
+        }
+        SENT.put(d, pose);
+        setPose(d, x, y, z, rot, sx, sy, sz, last == null ? 0 : STEP);
+    }
+
+    private static boolean samePose(float[] a, float[] b) {
+        for (int i = 0; i < a.length; i++) {
+            if (Math.abs(a[i] - b[i]) > 1e-4F) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** False once setting it directly has failed (the optional mixin did not apply): from then on, the NBT way. */
     private static boolean direct = true;
 
-    private static void setPose(Display.BlockDisplay d, float x, float y, float z, org.joml.Quaternionf rot, float sx, float sy, float sz) {
+    private static void setPose(Display.BlockDisplay d, float x, float y, float z, org.joml.Quaternionf rot, float sx, float sy, float sz,
+                                int duration) {
         if (d.isRemoved()) {
             return;
         }
@@ -527,7 +604,7 @@ public final class DivineIntervention {
             try {
                 set.foglurker$setTransformation(new com.mojang.math.Transformation(new org.joml.Vector3f(x, y, z),
                         new org.joml.Quaternionf(rot), new org.joml.Vector3f(sx, sy, sz), new org.joml.Quaternionf()));
-                set.foglurker$setInterpolationDuration(STEP);
+                set.foglurker$setInterpolationDuration(duration);
                 set.foglurker$setInterpolationDelay(0);
                 return;
             } catch (LinkageError | RuntimeException e) {
@@ -535,11 +612,12 @@ public final class DivineIntervention {
                 com.foglurker.FogLurkerMod.LOGGER.warn("Fog Lurker: moving the crucifix scene's parts directly failed ({}); using NBT", e.toString());
             }
         }
-        setPoseByTag(d, x, y, z, rot, sx, sy, sz);
+        setPoseByTag(d, x, y, z, rot, sx, sy, sz, duration);
     }
 
     /** The NBT way (the fallback, and what the game tests compare the direct way with). */
-    private static void setPoseByTag(Display.BlockDisplay d, float x, float y, float z, org.joml.Quaternionf rot, float sx, float sy, float sz) {
+    private static void setPoseByTag(Display.BlockDisplay d, float x, float y, float z, org.joml.Quaternionf rot, float sx, float sy, float sz,
+                                     int duration) {
         CompoundTag tag = d.saveWithoutId(new CompoundTag());
         CompoundTag tf = new CompoundTag();
         tf.put("translation", floats(x, y, z));
@@ -547,18 +625,24 @@ public final class DivineIntervention {
         tf.put("scale", floats(sx, sy, sz));
         tf.put("right_rotation", floats(0, 0, 0, 1));
         tag.put("transformation", tf);
-        tag.putInt("interpolation_duration", STEP);
+        tag.putInt("interpolation_duration", duration);
         tag.putInt("start_interpolation", 0);
         d.load(tag);
+    }
+
+    /** For the game tests: moves a part the way the scene does (nothing sent when it has not moved). */
+    public static void placeForTests(Display.BlockDisplay d, float x, float y, float z, org.joml.Quaternionf rot, float sx, float sy,
+                                     float sz) {
+        place(d, x, y, z, rot, sx, sy, sz);
     }
 
     /** For the game tests: poses a display one way or the other; returns whether the direct way is in use. */
     public static boolean poseForTests(Display.BlockDisplay d, float x, float y, float z, org.joml.Quaternionf rot, float sx, float sy,
                                        float sz, boolean byTag) {
         if (byTag) {
-            setPoseByTag(d, x, y, z, rot, sx, sy, sz);
+            setPoseByTag(d, x, y, z, rot, sx, sy, sz, STEP);
         } else {
-            setPose(d, x, y, z, rot, sx, sy, sz);
+            setPose(d, x, y, z, rot, sx, sy, sz, STEP);
         }
         return direct;
     }

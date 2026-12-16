@@ -2,7 +2,8 @@
 
 ## Version numbers: MAJOR.FEATURES.PATCH
 
-The same version goes on every active build (Forge 1.20.1 and Fabric 1.21.1):
+The same version goes on every active build (Forge 1.20.1, Fabric 1.21.1 and NeoForge 1.21.1, the last added on 16 Dec 2026
+at the owner's request):
 `mod_version` in each `gradle.properties` and the version in each README (title, install line, build line, "New in").
 Retired builds keep their last version: the private build is archived at 2.11.0, and Fabric 1.21.11 is legacy from
 Mon 14 Dec 2026 07:00 (Budapest). Neither gets changes or ports.
@@ -29,7 +30,7 @@ handed out (a new model plus new features in the same release is one MAJOR step,
 - Everything done in it is a single unreleased release (see above): `mod_version` and the READMEs stay at 2.11.0
   until release day, then the version is decided once from all of it since 2.11.0 (for example a brand new model →
   3.0.0, new features or a model tweak → 2.12.0, fixes only → 2.11.1).
-- Builds in scope: Forge 1.20.1 (primary) and Fabric 1.21.1. Every change goes to both; game tests on both before
-  each commit.
-- Release day (24 Dec, before 12:00): all game tests, build both jars, check them with `tools/check_jar.py`, bump the
+- Builds in scope: Forge 1.20.1 (primary), Fabric 1.21.1 and NeoForge 1.21.1 (`foglurker-1.21.1-neoforge`, its game
+  code shared with the Fabric build). Every change goes to all three; game tests on all three before each commit.
+- Release day (24 Dec, before 12:00): all game tests, build the three jars, check them with `tools/check_jar.py`, bump the
   version and READMEs, commit and push, then hand out the jars at 12:00.

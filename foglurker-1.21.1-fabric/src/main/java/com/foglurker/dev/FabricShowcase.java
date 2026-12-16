@@ -33,6 +33,82 @@ public final class FabricShowcase {
 
     public static void init() {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> tick());
+        if ("crucifix".equals(System.getProperty("foglurker.scene"))) {
+            net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.LAST.register(ctx -> crucifixFrame(
+                    ctx.tickCounter().getGameTimeDeltaPartialTick(false)));
+        }
+    }
+
+    // ---- the crucifix scene: is what is drawn of the hands and clouds smooth from one frame to the next?
+    private static final java.util.Map<Integer, org.joml.Vector3f> LAST_DRAWN = new java.util.HashMap<>();
+    private static int frames;
+    private static int jumps;
+    private static int recordFrom = Integer.MAX_VALUE;
+
+    private static void crucifixFrame(float partial) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || t < recordFrom) {
+            return;
+        }
+        frames++;
+        int n = 0;
+        for (var e : mc.level.entitiesForRendering()) {
+            if (!(e instanceof net.minecraft.world.entity.Display.BlockDisplay d) || d.renderState() == null) {
+                continue;
+            }
+            float progress = d.calculateInterpolationProgress(partial);
+            org.joml.Vector3f at = new org.joml.Vector3f(d.renderState().transformation().get(progress).getTranslation());
+            org.joml.Vector3f before = LAST_DRAWN.put(d.getId(), at);
+            if (before != null && before.distance(at) > 2.5F) {
+                jumps++;
+                if (jumps <= 25) {
+                    say("JUMP frame " + frames + " tick " + t + " display " + d.getId() + " from " + before + " to " + at
+                            + " progress " + progress + " age " + d.tickCount);
+                }
+            }
+            if (n++ == 0 && frames % 20 == 0) {
+                say("frame " + frames + " tick " + t + " display " + d.getId() + " at " + at + " progress " + progress);
+            }
+        }
+    }
+
+    private static void crucifixScene(Minecraft mc, ServerPlayer sp) {
+        switch (t) {
+            case 40 -> {
+                LurkerDirector.naturalSpawnsPaused = true;
+                cmd(mc, "time set 6000");
+                cmd(mc, "weather clear");
+                cmd(mc, "gamemode survival");
+                cmd(mc, "effect give @s resistance 600 4 true");
+                cmd(mc, "tp @s ~ 160 ~ 0 -60");
+                cmd(mc, "fill ~-20 159 ~-20 ~20 159 ~20 minecraft:grass_block");
+            }
+            case 80 -> mc.getSingleplayerServer().execute(() -> {
+                ServerPlayer me = mc.getSingleplayerServer().getPlayerList().getPlayers().get(0);
+                FogLurkerEntity l = LurkerDirector.spawn(me, com.foglurker.entity.Disguise.CRAWLER, Boolean.TRUE);
+                if (l != null) {
+                    l.teleportTo(me.getX(), me.getY(), me.getZ() + 2.5); // at melee range, like a real killing blow
+                    l.brain().huntNow();
+                    l.brain().interveneUnderSkyForTests(me, com.foglurker.brain.DivineIntervention.Outcome.ESCAPED);
+                    say("scene started at distance " + String.format("%.1f", l.distanceTo(me)));
+                }
+            });
+            case 90 -> recordFrom = 90;
+            case 200 -> shot(mc, "fabric_crucifix_1.png");
+            case 260 -> shot(mc, "fabric_crucifix_2.png");
+            case 330 -> say("RESULT frames " + frames + " jumps " + jumps + " lurkers " + lurkers(mc).size());
+            case 335, 395, 455 -> {
+                for (FogLurkerEntity e : lurkers(mc)) {
+                    say("t=" + t + " after: enraged " + e.isEnraged() + " dist " + String.format("%.1f", e.distanceTo(sp)));
+                }
+                if (lurkers(mc).isEmpty()) {
+                    say("t=" + t + " after: no creature");
+                }
+            }
+            case 470 -> mc.stop();
+            default -> {
+            }
+        }
     }
 
     private static void say(String s) {
@@ -150,6 +226,10 @@ public final class FabricShowcase {
         }
         t++;
         ServerPlayer sp = mc.getSingleplayerServer().getPlayerList().getPlayers().get(0);
+        if ("crucifix".equals(System.getProperty("foglurker.scene"))) {
+            crucifixScene(mc, sp);
+            return;
+        }
         switch (t) {
             case 40 -> say("key history " + keyHistory(mc));
             case 60 -> {

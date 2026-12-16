@@ -4712,6 +4712,80 @@ public final class FogLurkerGameTests implements FabricGameTest {
         });
     }
 
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "crucifix6", timeoutTicks = 40)
+    public void aStillPartOfTheCrucifixSceneIsNotSentAgain(GameTestHelper h) {
+        logged(h, () -> {
+            ServerLevel level = h.getLevel();
+            net.minecraft.world.entity.Display.BlockDisplay d = new net.minecraft.world.entity.Display.BlockDisplay(
+                    net.minecraft.world.entity.EntityType.BLOCK_DISPLAY, level);
+            d.setPos(h.absoluteVec(new Vec3(1.5, 2, 1.5)));
+            level.addFreshEntity(d);
+            try {
+                org.joml.Quaternionf rot = new org.joml.Quaternionf();
+                com.foglurker.brain.DivineIntervention.placeForTests(d, 1F, 30F, 2F, rot, 7F, 2F, 7F);
+                check(d.saveWithoutId(new net.minecraft.nbt.CompoundTag()).getInt("interpolation_duration") == 0,
+                        "its first pose is where it starts, at once (not a flight up from where it was made)");
+                d.getEntityData().packDirty();
+                com.foglurker.brain.DivineIntervention.placeForTests(d, 1F, 30F, 2F, rot, 7F, 2F, 7F);
+                check(!d.getEntityData().isDirty(), "a part that has not moved must not be sent again (the client replays its last move)");
+                com.foglurker.brain.DivineIntervention.placeForTests(d, 1F, 29F, 2F, rot, 7F, 2F, 7F);
+                check(d.getEntityData().isDirty(), "a part that moved is sent");
+                check(d.saveWithoutId(new net.minecraft.nbt.CompoundTag()).getInt("interpolation_duration") == 2, "and glides there");
+                h.succeed();
+            } finally {
+                d.discard();
+            }
+        });
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "crucifix6", timeoutTicks = 200)
+    public void aKillingBlowAtArmsLengthFlingsItClearOfTheHand(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 24);
+            MinecraftServer server = h.getLevel().getServer();
+            server.setDifficulty(Difficulty.NORMAL, true);
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            h.runAfterDelay(80, () -> logged(h, () -> { // (after the 3 s a new player cannot be hurt)
+                FogLurkerEntity l = hunter(h, p, 3.5, 1.5);
+                l.brain().interveneUnderSkyForTests(p, com.foglurker.brain.DivineIntervention.Outcome.BANISHED);
+                double d = Math.hypot(l.getX() - p.getX(), l.getZ() - p.getZ());
+                check(d >= com.foglurker.brain.DivineIntervention.CLEAR_OF_HAND - 1, "thrown clear of the hand: " + d);
+                check(h.getLevel().noCollision(l), "onto ground it fits on");
+                l.brain().stepInterventionForTests(400);
+                check(l.brain().isEnded(), "carried away all the same");
+                check(com.foglurker.brain.DivineIntervention.liveParts() == 0 && taggedDisplays(h) == 0, "the hands and clouds are gone");
+                LurkerDirector.leaveAlone(p, 0);
+                h.succeed();
+            }));
+        });
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "crucifix6", timeoutTicks = 300)
+    public void theEnragedChaseIsNotCalledOffByItsLandingDistance(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 54);
+            MinecraftServer server = h.getLevel().getServer();
+            server.setDifficulty(Difficulty.NORMAL, true);
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            h.runAfterDelay(80, () -> logged(h, () -> {
+                FogLurkerEntity l = hunter(h, p, 6.5, 1.5);
+                // Where it lands when it breaks free: about 50 blocks off (45 to 55).
+                l.brain().breakFreeForTests(p, new Vec3(p.getX() + 51, l.getY(), p.getZ()));
+                check(l.brain().isEnraged() && l.distanceTo(p) > 48, "enraged, far off: " + l.distanceTo(p));
+                int headStart = com.foglurker.config.FogLurkerConfig.COMMON.enragedHeadStartSeconds.get() * 20;
+                for (int i = 0; i < headStart + 40 && !l.brain().isEnded(); i++) {
+                    l.brain().tick();
+                }
+                check(!l.brain().isEnded() && !l.isRemoved() && l.brain().isEnraged(),
+                        "after its head start it comes for them, it does not just go: " + l.brain().describe());
+                l.brain().vanish(false);
+                h.succeed();
+            }));
+        });
+    }
+
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "crucifix5", timeoutTicks = 200)
     public void unloadingMidInterventionLeavesNothingAndChangesNoEntityListAtOnce(GameTestHelper h) {
         logged(h, () -> {
@@ -6119,16 +6193,30 @@ public final class FogLurkerGameTests implements FabricGameTest {
                 other.homeKnown = false;
 
                 // Left as a haunting: once per wait, at most two unopened.
-                check(com.foglurker.brain.SignsOmens.present(p, data, r), "a present for them");
+                // (The test players of earlier tests stood here too, and their saved homes would keep every present
+                // away: set aside while this test runs, then put back.)
+                List<com.foglurker.learning.PlayerBehaviorProfile> homesAside = new ArrayList<>();
+                for (var prof : data.profiles().values()) {
+                    if (prof.homeKnown && prof != data.profile(p.getUUID())) {
+                        prof.homeKnown = false;
+                        homesAside.add(prof);
+                    }
+                }
                 var o = data.profile(p.getUUID()).omens;
-                check(o.presents.size() == 1, "it is remembered");
-                var pos = net.minecraft.core.BlockPos.of(o.presents.get(0).pos());
-                check(level.getBlockState(pos).is(present), "and it is there");
-                check(!com.foglurker.brain.SignsOmens.present(p, data, r), "not again within its wait");
-                o.signsAt.clear();
-                check(com.foglurker.brain.SignsOmens.present(p, data, r), "a second one");
-                o.signsAt.clear();
-                check(!com.foglurker.brain.SignsOmens.present(p, data, r), "never more than two unopened");
+                net.minecraft.core.BlockPos pos;
+                try {
+                    check(com.foglurker.brain.SignsOmens.present(p, data, r), "a present for them");
+                    check(o.presents.size() == 1, "it is remembered");
+                    pos = net.minecraft.core.BlockPos.of(o.presents.get(0).pos());
+                    check(level.getBlockState(pos).is(present), "and it is there");
+                    check(!com.foglurker.brain.SignsOmens.present(p, data, r), "not again within its wait");
+                    o.signsAt.clear();
+                    check(com.foglurker.brain.SignsOmens.present(p, data, r), "a second one");
+                    o.signsAt.clear();
+                    check(!com.foglurker.brain.SignsOmens.present(p, data, r), "never more than two unopened");
+                } finally {
+                    homesAside.forEach(prof -> prof.homeKnown = true);
+                }
 
                 // Opened once: whoever clicks, however fast.
                 var box = new net.minecraft.world.phys.AABB(pos).inflate(2);

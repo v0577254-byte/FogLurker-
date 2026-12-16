@@ -3,6 +3,7 @@
 
     python3 tools/check_jar.py forge  build/libs/FogLurker-2.4.2.jar 2.4.2
     python3 tools/check_jar.py fabric foglurker-1.21.11-fabric/build/libs/FogLurker-2.4.2-Fabric-1.21.11.jar 2.4.2
+    python3 tools/check_jar.py neoforge foglurker-1.21.1-neoforge/build/libs/FogLurker-2.11.0-NeoForge-1.21.1.jar 2.11.0
 
 It needs no Minecraft server (running one would mean accepting the Minecraft EULA). It fails (exit 1) when:
 - the mod metadata is missing or has the wrong version;
@@ -26,7 +27,7 @@ def fail(problems):
 
 
 def main():
-    if len(sys.argv) != 4 or sys.argv[1] not in ("forge", "fabric"):
+    if len(sys.argv) != 4 or sys.argv[1] not in ("forge", "fabric", "neoforge"):
         print(__doc__)
         sys.exit(2)
     loader, path, version = sys.argv[1:]
@@ -49,6 +50,18 @@ def main():
             configs = [c.strip() for c in m.group(1).split(",")] if m else []
             if 'modId="foglurker"' not in text("META-INF/mods.toml"):
                 problems.append("mods.toml does not declare modId foglurker")
+        elif loader == "neoforge":
+            toml = "META-INF/neoforge.mods.toml"
+            if toml not in names:
+                fail(["no META-INF/neoforge.mods.toml"])
+            if 'modId="foglurker"' not in text(toml):
+                problems.append("neoforge.mods.toml does not declare modId foglurker")
+            m = re.search(r'\[\[mods\]\][^\[]*?version="([^"]+)"', text(toml))
+            if not m or m.group(1) != version:
+                problems.append(f"neoforge.mods.toml version is {m.group(1) if m else None}, expected {version}")
+            configs = re.findall(r'\[\[mixins\]\]\s*config="([^"]+)"', text(toml))
+            if "com/foglurker/FogLurkerMod.class" not in names:
+                problems.append("the @Mod class com.foglurker.FogLurkerMod is not in the jar")
         else:
             if "fabric.mod.json" not in names:
                 fail(["no fabric.mod.json"])
@@ -104,7 +117,7 @@ def main():
                         sound = sound.get("name", "")
                     if sound.startswith("foglurker:") and f"{base}sounds/{sound[len('foglurker:'):]}.ogg" not in names:
                         problems.append(f"{event} plays {sound}, which is not in the jar")
-        loot = "data/foglurker/loot_tables/" if loader == "forge" else None
+        loot = "data/foglurker/loot_tables/" if loader == "forge" else None  # (1.21: loot_table/)
         loot_dirs = [loot] if loot else ["data/foglurker/loot_table/", "data/foglurker/loot_tables/"]
         if not any(n.startswith(d) and n.endswith(".json") for d in loot_dirs for n in names):
             problems.append("no loot tables")
@@ -122,6 +135,14 @@ def main():
                 problems.append("META-INF/jarjar/metadata.json does not list GeckoLib")
             if 'modId="geckolib"' not in text("META-INF/mods.toml"):
                 problems.append("mods.toml does not depend on geckolib")
+        elif loader == "neoforge":
+            inner = [n for n in names if re.fullmatch(r"META-INF/jarjar/geckolib-neoforge-[^/]+\.jar", n)]
+            if not inner:
+                problems.append("GeckoLib is not packed inside (META-INF/jarjar/geckolib-neoforge-*.jar)")
+            elif "META-INF/jarjar/metadata.json" not in names or "geckolib" not in text("META-INF/jarjar/metadata.json"):
+                problems.append("META-INF/jarjar/metadata.json does not list GeckoLib")
+            if 'modId="geckolib"' not in text("META-INF/neoforge.mods.toml"):
+                problems.append("neoforge.mods.toml does not declare geckolib")
         else:
             inner = [n for n in names if re.fullmatch(r"META-INF/jars/geckolib-fabric-[^/]+\.jar", n)]
             if not inner:
@@ -165,7 +186,7 @@ def main():
 
         # --- what must never ship
         for n in names:
-            if n.startswith("com/foglurker/test/") or "/gametest/" in n:
+            if n.startswith("com/foglurker/test/") or "/gametest/" in n or n.startswith("com/foglurker/dev/"):
                 problems.append(f"test code shipped: {n}")
                 break
         if "private" not in path and any("Discord" in n for n in names):

@@ -3,8 +3,8 @@
 Private development toward the release handed out on 24 Dec 2026 at 12:00 Budapest time. Nothing here is published or released; the version stays
 2.11.0 until the owner decides the release version (CLAUDE.md, "Release plan").
 
-**Targets:** Forge 1.20.1 (primary) and Fabric 1.21.1. Not Fabric 1.21.11 (legacy) and not the archived private build.
-NeoForge was not authorized: feature 24 is DEFERRED.
+**Targets:** Forge 1.20.1 (primary), Fabric 1.21.1 and, from 16 Dec, NeoForge 1.21.1 (feature 24: the owner asked for it
+then). Not Fabric 1.21.11 (legacy) and not the archived private build.
 
 ## Resume checklist
 
@@ -58,7 +58,7 @@ Batch 5/5 (features 21–25, "Polish and Release Gates"): see "Batch 5/5" at the
 - [x] 21. Secret advancements — Forge
 - [x] 22. Creature animation expansion — Forge
 - [x] 23. Optional seasonal title screen — Forge (seen on screen)
-- [x] 24. NeoForge 1.21.1 — DEFERRED (not authorized)
+- [x] 24. NeoForge 1.21.1 — IMPLEMENTED on 16 Dec, when the owner asked for it (see feature 24)
 - [x] 25. Performance — measured (server, client, profile, loading); one demonstrated hotspot fixed
 - [x] Port 21–25 to Fabric 1.21.1, game tests on both
 - [x] Final gates: status audit, builds, `check_jar.py`, secret scan, owner checklist, draft changelog, asset manifest
@@ -94,11 +94,11 @@ Batch 5/5 (features 21–25, "Polish and Release Gates"): see "Batch 5/5" at the
 | 21 | Secret advancements | IMPLEMENTED | IMPLEMENTED |
 | 22 | Creature animation expansion | IMPLEMENTED (4 new clips; 2 existing reused) | IMPLEMENTED (client drawing not seen) |
 | 23 | Optional seasonal title screen | IMPLEMENTED: winter painting, mist, Fog Lurker splashes (seen on screen) | IMPLEMENTED (seen on screen) |
-| 24 | NeoForge 1.21.1 | DEFERRED (not authorized by the owner) | — |
+| 24 | NeoForge 1.21.1 | IMPLEMENTED 16 Dec: `foglurker-1.21.1-neoforge`, the Fabric 1.21.1 game code on NeoForge (141/141 game tests, client seen) | (shares the Fabric code) |
 | 25 | Performance overhaul | IMPLEMENTED (measured; one hotspot fixed) | IMPLEMENTED (server measured; client not measurable) |
 
 Nothing in 1–10 existed before these batches (8 extends the existing fog, 10 the existing apparitions, 6 and 9 the
-existing hauntings). **Deferred:** 24 (NeoForge, not authorized). **Blocked:** none. **Placeholders:** none (every
+existing hauntings). **Deferred:** none (24, NeoForge, was deferred until the owner asked for it on 16 Dec). **Blocked:** none. **Placeholders:** none (every
 asset is original and final; see the asset manifest in "Batch 5/5"). The open items are listed under each batch's
 "Not verified" and in the owner test checklist.
 
@@ -1629,11 +1629,31 @@ four transitions that were still cuts:
 - **Seen on screen (Forge, `-PfoglurkerScene=menu`):** 1280×720 at the default GUI scale, at GUI scale 2, in a
   small 854×480 window, and switched off (`foglurker_menu_1_default`, `_2_gui2`, `_3_small_window`, `_4_off`).
 
-## 24. NeoForge 1.21.1 — DEFERRED
+## 24. NeoForge 1.21.1 — IMPLEMENTED (16 Dec, at the owner's request)
 
-Not authorized: the owner has not approved NeoForge as a supported target. Following the prompt, nothing was
-started. No NeoForge build, dependency check or port exists; the Forge 1.20.1 and Fabric 1.21.1 builds do not
-depend on it in any way.
+Deferred through batch 5 because NeoForge had not been approved. On 16 Dec the owner asked for it ("get me the
+neoforge 1.21.1, one"), so it is now the third active build (CLAUDE.md updated): `foglurker-1.21.1-neoforge`.
+
+- **What it is:** the Fabric 1.21.1 game code, unchanged where the game is concerned, on NeoForge 21.1 (ModDevGradle
+  2.0, NeoForge 21.1.268), with GeckoLib 4.9.6 for NeoForge packed inside (jar-in-jar) and the Simple Voice Chat API
+  as an optional compile-only dependency. NeoForge 1.21.1 runs with Mojang's names, so the Fabric build's mixins apply
+  as they are (two mixin configs, 28 mixins; the optional one stays optional).
+- **What differs:** only the loader glue. Registration runs once from the first `RegisterEvent` (NeoForge unfreezes
+  every registry for the whole registration phase, so the shared registration code is called as it is). Networking
+  uses NeoForge's payload registrar (optional, so a vanilla client is not refused). Server, player, block and chat
+  events use their NeoForge equivalents. The crucifix stops the killing blow at the same moment as on Forge
+  (`LivingDamageEvent.Pre`, damage set to 0). The loader calls (fake players, loaded mods, the config folder, block
+  breaking permission) go through one small `util/Loader` class.
+- **Tests:** the same 141 game tests as the other two builds, in a separate dev-only test mod (`foglurker_gametest`),
+  all passing. Three of them needed loader-neutral rewrites: resources are read through the main mod's own class
+  (each mod has its own module on NeoForge), and the leftover-hand check looks for the entity being absent (NeoForge
+  refuses it before it is added; Fabric adds and then removes it).
+- **On screen:** the dev showcase ran the whole client script on NeoForge: the fog, the disguises, the creature
+  hunting at night (from 53 to 19 blocks), the in-game self-check (server 76 passed, 0 failed; on the client only
+  the dev account's missing Mojang skin failed, as on every dev run), the fog surge, the statues and the face under
+  the bed (eight screenshots).
+- **Jar:** `FogLurker-2.11.0-NeoForge-1.21.1.jar` passes `tools/check_jar.py neoforge` (which now knows NeoForge:
+  `META-INF/neoforge.mods.toml`, its mixin entries, GeckoLib inside) and the secret scan.
 
 ## 25. Performance — IMPLEMENTED (measured; one demonstrated hotspot fixed, nothing else changed)
 
@@ -1803,7 +1823,7 @@ The EULA was not accepted (`eula=false`). No jar was handed out.
 ## Release readiness
 
 **READY FOR OWNER TESTING.** Every automated gate passes on both active builds: all 138 game tests each, both
-jars built and checked, no secrets in them. Feature 24 (NeoForge) is DEFERRED by design; nothing is blocked; there are
+jars built and checked, no secrets in them. Feature 24 (NeoForge) followed on 16 Dec (now 141 tests on all three builds); nothing is blocked; there are
 no placeholder assets. What remains is the owner's: the manual playtest below (the whole cinematic, the sound mix,
 visibility, balance, real-GPU performance, both church variants, multiplayer, an old world), choosing the version, and
 confirming the 24 Dec 12:00 release. No public beta, nothing published.
@@ -1851,7 +1871,8 @@ batch 4; the game's behaviour is unchanged.
 
 ## Decisions and deviations (batch 5)
 
-- **24 is DEFERRED without asking**, as the prompt instructs when NeoForge has not been approved.
+- **24 was DEFERRED without asking**, as the prompt instructs when NeoForge has not been approved; it was done on
+  16 Dec when the owner asked for it.
 - **The title screen is on by default** (`seasonalMenu = "on"`), because the prompt asks to avoid real-world dates
   unless configured; `december` is there for owners who want it seasonal only.
 - **Two of the six requested animations already existed** (resisting = `held_struggle`, escaping = `break_free`, from
@@ -2049,3 +2070,30 @@ original blocky forest.
   passed on the Forge captures.
 - The structure-height and ship-placement failures reported above did not occur in these runs.
 
+## Owner playtest fixes (16 Dec)
+
+The owner's Fabric 1.21.1 playtest (a video of a failed banishment on a beach) found two bugs. Both were in code shared
+by all three builds, so all three are fixed.
+
+- **"When the creature was dropped it just despawned."** After it breaks free it lands 45 to 55 blocks away, enraged.
+  The attack phase gives up on anything more than 48 blocks away (and on a creature that has used up its bites), so
+  as soon as its 3 s head start ended it usually vanished. On Forge the owner's landing spot was simply closer. The
+  enraged chase now has only its own ends: the configured chase length, more than 128 blocks away, a minute and a
+  half without getting any closer, or the target escaping into water.
+- **"The clouds are bugging."** The scene's 66 parts are moved every 2 ticks. A part that had not moved (the closed
+  cloud ring before the sky parts, a waiting hand) was sent again anyway. Each send restarts the client's
+  interpolation, and when the shape itself has not changed Minecraft does not make a new starting point, so the part
+  replayed its last move from the beginning. For the clouds that move was the flight up from the ground where they
+  were made, so every 2 ticks they jumped between there and the sky. A dev-client log of every frame showed 529 such
+  jumps in one scene before and none after (the 8 left are the hand's real, fast break-free gesture at about 15 fps).
+  Now a part is sent only when it moves, and its first pose is set at once.
+- **The hand passing through the camera.** The killing blow comes from arm's length, and the scene used to play out
+  where the creature stood, so the giant hand closed around the player too. The light now first throws the creature
+  back to 9 blocks away, onto ground it fits on (straight back, or a little to either side; where nothing fits it
+  stays put).
+- **Tests:** three new game tests (a still part is not sent again and its first pose is immediate; a blow at arm's
+  length throws it clear of the hand; the enraged chase is not called off by its landing distance) and a fix to the
+  presents test (other players' saved homes from earlier tests are set aside for all of its present calls, not just
+  the first). **Forge 141/141, Fabric 141/141, NeoForge 141/141.**
+- **Dev showcase:** Fabric has a `crucifix` scene (`-Pshowcase -PfoglurkerScene=crucifix`) that plays the escape at
+  arm's length and logs any part that jumps more than 2.5 blocks between frames.

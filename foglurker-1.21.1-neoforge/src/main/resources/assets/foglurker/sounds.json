@@ -1,0 +1,282 @@
+{
+  "lurker.scream": {
+    "subtitle": "subtitles.foglurker.lurker.scream",
+    "sounds": [
+      "foglurker:elevenlabs/lurker/scream"
+    ]
+  },
+  "lurker.reveal": {
+    "subtitle": "subtitles.foglurker.lurker.reveal",
+    "sounds": [
+      "foglurker:elevenlabs/lurker/reveal"
+    ]
+  },
+  "lurker.whisper": {
+    "subtitle": "subtitles.foglurker.lurker.whisper",
+    "sounds": [
+      "foglurker:elevenlabs/lurker/whisper"
+    ]
+  },
+  "lurker.vanish": {
+    "subtitle": "subtitles.foglurker.lurker.vanish",
+    "sounds": [
+      "foglurker:lurker/vanish_1",
+      "foglurker:lurker/vanish_2"
+    ]
+  },
+  "lurker.heartbeat": {
+    "subtitle": "subtitles.foglurker.lurker.heartbeat",
+    "sounds": [
+      "foglurker:lurker/heartbeat_1",
+      "foglurker:lurker/heartbeat_2"
+    ]
+  },
+  "lurker.hurt": {
+    "subtitle": "subtitles.foglurker.lurker.hurt",
+    "sounds": [
+      "foglurker:lurker/hurt_1",
+      "foglurker:lurker/hurt_2"
+    ]
+  },
+  "lurker.attack": {
+    "subtitle": "subtitles.foglurker.lurker.attack",
+    "sounds": [
+      "foglurker:lurker/attack_1",
+      "foglurker:lurker/attack_2"
+    ]
+  },
+  "lurker.whisper_see": {
+    "subtitle": "subtitles.foglurker.lurker.whisper_see",
+    "sounds": [
+      "foglurker:whisper/can_you_see_me_1",
+      "foglurker:whisper/can_you_see_me_2"
+    ]
+  },
+  "lurker.whisper_scared": {
+    "subtitle": "subtitles.foglurker.lurker.whisper_scared",
+    "sounds": [
+      "foglurker:whisper/dont_be_scared_1",
+      "foglurker:whisper/dont_be_scared_2"
+    ]
+  },
+  "lurker.whisper_house": {
+    "subtitle": "subtitles.foglurker.lurker.whisper_house",
+    "sounds": [
+      "foglurker:whisper/interesting_house_1",
+      "foglurker:whisper/interesting_house_2"
+    ]
+  },
+  "scare.scream_behind": {
+    "subtitle": "subtitles.foglurker.scare.scream_behind",
+    "sounds": [
+      "foglurker:scare/scream_behind_1",
+      "foglurker:scare/scream_behind_2"
+    ]
+  },
+  "scare.roar_far": {
+    "subtitle": "subtitles.foglurker.scare.roar_far",
+    "sounds": [
+      "foglurker:scare/roar_far_1",
+      "foglurker:scare/roar_far_2"
+    ]
+  },
+  "scare.whisper_ear": {
+    "subtitle": "subtitles.foglurker.scare.whisper_ear",
+    "sounds": [
+      "foglurker:scare/whisper_ear_1",
+      "foglurker:scare/whisper_ear_2"
+    ]
+  },
+  "scare.fog_whisper": {
+    "subtitle": "subtitles.foglurker.scare.fog_whisper",
+    "sounds": [
+      "foglurker:scare/fog_whisper_1",
+      "foglurker:scare/fog_whisper_2"
+    ]
+  },
+  "scare.heartbeat": {
+    "subtitle": "subtitles.foglurker.scare.heartbeat",
+    "sounds": [
+      "foglurker:scare/heartbeat_1",
+      "foglurker:scare/heartbeat_2"
+    ]
+  },
+  "scare.face_shriek": {
+    "subtitle": "subtitles.foglurker.scare.face_shriek",
+    "sounds": [
+      {
+        "name": "foglurker:elevenlabs/scare/face_shriek",
+        "pitch": 1.82
+      }
+    ]
+  },
+  "scare.face_scream": {
+    "subtitle": "subtitles.foglurker.scare.face_scream",
+    "sounds": [
+      "foglurker:scare/face_scream_1",
+      "foglurker:scare/face_scream_2"
+    ]
+  },
+  "scare.shriek": {
+    "subtitle": "subtitles.foglurker.scare.shriek",
+    "sounds": [
+      "foglurker:scare/shriek_1",
+      "foglurker:scare/shriek_2"
+    ]
+  },
+  "scare.distant_scream": {
+    "subtitle": "subtitles.foglurker.scare.distant_scream",
+    "sounds": [
+      {
+        "name": "foglurker:elevenlabs/scare/distant_scream",
+        "pitch": 1.33
+      }
+    ]
+  },
+  "scare.sniff": {
+    "subtitle": "subtitles.foglurker.scare.sniff",
+    "sounds": [
+      "foglurker:scare/sniff_1",
+      "foglurker:scare/sniff_2"
+    ]
+  },
+  "scare.giggle": {
+    "subtitle": "subtitles.foglurker.scare.giggle",
+    "sounds": [
+      "foglurker:scare/giggle_1",
+      "foglurker:scare/giggle_2"
+    ]
+  },
+  "scare.wall_slam": {
+    "subtitle": "subtitles.foglurker.scare.wall_slam",
+    "sounds": [
+      "foglurker:scare/wall_slam_1",
+      "foglurker:scare/wall_slam_2"
+    ]
+  },
+  "scare.glass_break": {
+    "subtitle": "subtitles.foglurker.scare.glass_break",
+    "sounds": [
+      "foglurker:scare/glass_break_1",
+      "foglurker:scare/glass_break_2"
+    ]
+  },
+  "scare.hum": {
+    "subtitle": "subtitles.foglurker.scare.hum",
+    "sounds": [
+      "foglurker:scare/hum_1",
+      "foglurker:scare/hum_2"
+    ]
+  },
+  "lurker.step": {
+    "subtitle": "subtitles.foglurker.lurker.step",
+    "sounds": [
+      "foglurker:lurker/step_1",
+      "foglurker:lurker/step_2",
+      "foglurker:lurker/step_3",
+      "foglurker:lurker/step_4"
+    ]
+  },
+  "lurker.step_sprint": {
+    "subtitle": "subtitles.foglurker.lurker.step_sprint",
+    "sounds": [
+      "foglurker:lurker/step_sprint_1",
+      "foglurker:lurker/step_sprint_2",
+      "foglurker:lurker/step_sprint_3",
+      "foglurker:lurker/step_sprint_4"
+    ]
+  },
+  "lurker.tail_drag": {
+    "subtitle": "subtitles.foglurker.lurker.tail_drag",
+    "sounds": [
+      "foglurker:lurker/tail_drag_1",
+      "foglurker:lurker/tail_drag_2"
+    ]
+  },
+  "lurker.breathe": {
+    "subtitle": "subtitles.foglurker.lurker.breathe",
+    "sounds": [
+      "foglurker:lurker/breathe_1",
+      "foglurker:lurker/breathe_2"
+    ]
+  },
+  "lurker.jaw_clack": {
+    "subtitle": "subtitles.foglurker.lurker.jaw_clack",
+    "sounds": [
+      "foglurker:lurker/jaw_clack_1",
+      "foglurker:lurker/jaw_clack_2"
+    ]
+  },
+  "lurker.bone_crack": {
+    "subtitle": "subtitles.foglurker.lurker.bone_crack",
+    "sounds": [
+      "foglurker:lurker/bone_crack_1",
+      "foglurker:lurker/bone_crack_2"
+    ]
+  },
+  "lurker.alert": {
+    "subtitle": "subtitles.foglurker.lurker.alert",
+    "sounds": [
+      "foglurker:lurker/alert_1",
+      "foglurker:lurker/alert_2"
+    ]
+  },
+  "lurker.stand_creak": {
+    "subtitle": "subtitles.foglurker.lurker.stand_creak",
+    "sounds": [
+      "foglurker:lurker/stand_creak_1",
+      "foglurker:lurker/stand_creak_2"
+    ]
+  },
+  "lurker.death_fall": {
+    "subtitle": "subtitles.foglurker.lurker.death_fall",
+    "sounds": [
+      "foglurker:lurker/death_fall_1",
+      "foglurker:lurker/death_fall_2"
+    ]
+  },
+  "lurker.hang_creak": {
+    "subtitle": "subtitles.foglurker.lurker.hang_creak",
+    "sounds": [
+      "foglurker:lurker/hang_creak_1",
+      "foglurker:lurker/hang_creak_2"
+    ]
+  },
+  "music.chase": {
+    "subtitle": "subtitles.foglurker.music.chase",
+    "sounds": [
+      {
+        "name": "foglurker:music/chase",
+        "stream": true
+      }
+    ]
+  },
+  "event.divine_intervention": {
+    "subtitle": "subtitles.foglurker.event.divine_intervention",
+    "sounds": [
+      {
+        "name": "foglurker:event/divine_intervention",
+        "stream": true
+      }
+    ]
+  },
+  "omen.church_bell": {
+    "subtitle": "subtitles.foglurker.omen.church_bell",
+    "sounds": [
+      {
+        "name": "foglurker:omen/church_bell",
+        "stream": true,
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "omen.false_salvation": {
+    "subtitle": "subtitles.foglurker.omen.false_salvation",
+    "sounds": [
+      {
+        "name": "foglurker:omen/false_salvation",
+        "stream": true
+      }
+    ]
+  }
+}

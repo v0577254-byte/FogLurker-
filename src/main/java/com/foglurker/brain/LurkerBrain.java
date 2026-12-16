@@ -1701,9 +1701,11 @@ public final class LurkerBrain {
         // While you are fighting it (you hit it in the last 90 s) it stands its ground: it does not run off after its
         // last bite, and the hunt is not cut short.
         boolean fighting = age - lastStruckAt < 20 * 90;
-        if (hits >= difficulty().maxHitsPerEncounter() && !fighting) {
+        // Enraged (it broke free of the hand) none of this applies: it lands about 50 blocks off and its chase has its
+        // own end (enragedChaseSeconds), so neither the distance nor the bites it already had can call it off.
+        if (hits >= difficulty().maxHitsPerEncounter() && !fighting && !enraged) {
             setPhase(Phase.FLEE);
-        } else if (phaseAge > 20 * (fighting ? 300 : 120) || attackStall > 20 * 90 || dist > 48) {
+        } else if (attackStall > 20 * 90 || !enraged && (phaseAge > 20 * (fighting ? 300 : 120) || dist > 48)) {
             vanish(false); // a long hunt, or a minute and a half without getting any closer
         }
     }

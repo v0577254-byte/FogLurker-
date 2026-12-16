@@ -1,0 +1,27 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.foglurker.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "com.foglurker.mixinsupport.FogLurkerMixinPlugin",
+  "mixins": [
+    "FogArmorDefenseMixin",
+    "FogArmorAnvilMixin",
+    "StructureTemplatePoolAccessor",
+    "FogWellTemplateAccessor",
+    "PoolPieceGroundAccessor",
+    "VillageWellPlacementMixin",
+    "LivingEntityAccessor",
+    "WolfInvoker",
+    "DisplayInvoker"
+  ],
+  "client": [
+    "SplashManagerMixin",
+    "SheepAccessor",
+    "FogArmorTextureMixin",
+    "ScareVolumeMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

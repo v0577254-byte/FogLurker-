@@ -1,0 +1,19 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+
+[[mods]]
+modId="foglurker_gametest"
+version="0.0.0"
+displayName="Fog Lurker game tests (dev only)"
+description='''The in-game tests. Never shipped.'''
+
+[[mixins]]
+config="foglurker-gametest.mixins.json"
+
+[[dependencies.foglurker_gametest]]
+    modId="foglurker"
+    type="required"
+    versionRange="[0,)"
+    ordering="AFTER"
+    side="BOTH"

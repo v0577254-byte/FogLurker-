@@ -1,0 +1,43 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "foglurker:block/corrupted_present_side",
+    "side": "foglurker:block/corrupted_present_side",
+    "top": "foglurker:block/corrupted_present_top",
+    "bottom": "foglurker:block/corrupted_present_bottom",
+    "bow": "foglurker:block/corrupted_present_bow"
+  },
+  "elements": [
+    {
+      "from": [1, 0, 1],
+      "to": [15, 12, 15],
+      "faces": {
+        "down":  { "uv": [1, 1, 15, 15], "texture": "#bottom", "cullface": "down" },
+        "up":    { "uv": [1, 1, 15, 15], "texture": "#top" },
+        "north": { "uv": [1, 4, 15, 16], "texture": "#side" },
+        "south": { "uv": [1, 4, 15, 16], "texture": "#side" },
+        "west":  { "uv": [1, 4, 15, 16], "texture": "#side" },
+        "east":  { "uv": [1, 4, 15, 16], "texture": "#side" }
+      }
+    },
+    {
+      "from": [2, 12, 8],
+      "to": [14, 17, 8],
+      "shade": false,
+      "faces": {
+        "north": { "uv": [2, 5, 14, 10], "texture": "#bow" },
+        "south": { "uv": [2, 5, 14, 10], "texture": "#bow" }
+      }
+    },
+    {
+      "from": [8, 12, 2],
+      "to": [8, 17, 14],
+      "shade": false,
+      "faces": {
+        "west": { "uv": [2, 5, 14, 10], "texture": "#bow" },
+        "east": { "uv": [2, 5, 14, 10], "texture": "#bow" }
+      }
+    }
+  ]
+}
