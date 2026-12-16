@@ -17,12 +17,14 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.TamableAnimal;
-import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.NetherWartBlock;
+import net.minecraft.world.level.block.state.BlockState;
 
 import javax.annotation.Nullable;
 import java.util.LinkedHashMap;
@@ -31,25 +33,30 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 /**
- * Naughty or nice (Christmas update): every {@link #PERIOD_TICKS} a player plays (40 minutes, two in-game days), Santa
- * looks at what they did since the last look, from their own game statistics (nothing new is recorded about them).
- * <ul>
- *   <li>Nice (more good than bad): a present goes straight into their inventory, or at their feet if it is full; and
- *       if being bad made anything worse, one of those things (picked at random) gets a step better again, never better
- *       than normal.</li>
- *   <li>Naughty (more bad than good): no present, and one thing gets worse for them, one step at a time: how often it
- *       comes (1x, 1.25x, 1.5x, 2x), how fast it is while it hunts them and how hard it hits them (the same steps), or
- *       how often their Crucifix banishes it (1x, 0.75x, 0.5x).</li>
- *   <li>Neither (nothing good or bad done): nothing happens.</li>
- * </ul>
- * Each look moves at most one thing by one step, either way.
+ * Naughty or nice (Christmas update): every player has naughty-or-nice points, one slider: nice points above 0,
+ * naughty points below, never both (being good pays off naughty points first, and being bad uses up nice points
+ * first). What they do moves it at once ({@link #KILL_PASSIVE} and the rest, as the owner set them).
  *
- * <p><b>Santa is FURIOUS</b> (see {@link #onKill}): killing innocent animals five or more in a row counts, and a player
- * who has counted 150 such kills (or killed 5 villagers, or is as bad as it gets and is bad again) makes Santa FURIOUS.
- * Then, for that player only, the FogLurker comes every 7.5 minutes, always attacks, is 3x as fast, kills in one hit
- * and no Crucifix banishes it; their steps above stay saved as they were (and can still get worse, never better).
- * Good deeds can earn Santa's forgiveness: the fury ends and those saved steps come back exactly. But once FURIOUS,
- * never again a present, and never again a step undone.
+ * <p>Every {@link #PERIOD_TICKS} a player plays (40 minutes, two in-game days) Santa looks at how the points moved since
+ * the last look (and adds what their statistics show of trading, raids and breeding):
+ * <ul>
+ *   <li>Nice (up): a present goes straight into their inventory, or at their feet if it is full; and if being bad made
+ *       anything worse, one of those things (picked at random) gets a step better again, never better than normal.</li>
+ *   <li>Naughty (down): no present, and one thing gets worse for them, one step at a time: how often it comes (1x,
+ *       1.25x, 1.5x, 2x), how fast it is while it hunts them and how hard it hits them (the same steps), or how often
+ *       their Crucifix banishes it (1x, 0.75x, 0.5x).</li>
+ *   <li>Neither: nothing happens.</li>
+ * </ul>
+ *
+ * <p><b>Killstreaks:</b> {@link #STREAK_MIN} bad kills (passive mobs, villagers, iron golems) with no more than a minute
+ * between them is a killstreak: they are told when it becomes one, and when it ends (a minute after the last kill)
+ * what it cost them.
+ *
+ * <p><b>Santa is FURIOUS</b> at {@code santaFuriousPoints} naughty points (a warning first, at
+ * {@code santaWarningPoints}). Then, for that player only, the FogLurker comes every 7.5 minutes, always attacks, is 3x
+ * as fast, kills in one hit and no Crucifix banishes it; their steps above stay saved as they were (and can still get
+ * worse, never better). Good deeds that bring them back under the warning line earn Santa's forgiveness: the fury ends
+ * and those saved steps come back exactly. But once FURIOUS, never again a present, and never again a step undone.
  */
 public final class NaughtyOrNice {
     /** 40 minutes of play: two in-game days. */
@@ -58,6 +65,16 @@ public final class NaughtyOrNice {
     public static final double[] STEPS = {1.0, 1.25, 1.5, 2.0};
     /** ...and for the chance a Crucifix banishes it. */
     public static final double[] CRUCIFIX_STEPS = {1.0, 0.75, 0.5};
+
+    /** The points, as the owner set them: nice is up, naughty is down. */
+    public static final int KILL_PASSIVE = -2;
+    public static final int KILL_HOSTILE = 2;
+    public static final int KILL_IRON_GOLEM = -5;
+    public static final int KILL_VILLAGER = -5;
+    public static final int KILL_FOGLURKER = 10;
+    public static final int CROP_HARVESTED = 2;
+    public static final int CROP_DESTROYED = -2;
+    public static final int FARMLAND_TRAMPLED = -2;
 
     public enum Worse {
         SPAWNS("spawn rate"), SPEED("speed"), DAMAGE("damage"), CRUCIFIX("crucifix chance");
@@ -69,39 +86,225 @@ public final class NaughtyOrNice {
         }
     }
 
-    /** What they did, from their statistics: a stat's name, and how many points each one is worth (and the most it counts). */
+    /** Good deeds only their statistics show (counted at each look): a stat's name, its points, the most it counts. */
     private record Deed(String name, Supplier<Stat<?>> stat, int points, int cap) {
     }
 
     private static final Deed[] DEEDS = {
-            // Good: helping villagers, and looking after animals.
             new Deed("traded", () -> Stats.CUSTOM.get(Stats.TRADED_WITH_VILLAGER), 1, 8),
             new Deed("raid_won", () -> Stats.CUSTOM.get(Stats.RAID_WIN), 10, 20),
-            new Deed("bred", () -> Stats.CUSTOM.get(Stats.ANIMALS_BRED), 1, 5),
-            new Deed("killed_zombie", () -> Stats.ENTITY_KILLED.get(EntityType.ZOMBIE), 1, 4),
-            new Deed("killed_husk", () -> Stats.ENTITY_KILLED.get(EntityType.HUSK), 1, 2),
-            new Deed("killed_drowned", () -> Stats.ENTITY_KILLED.get(EntityType.DROWNED), 1, 2),
-            new Deed("killed_pillager", () -> Stats.ENTITY_KILLED.get(EntityType.PILLAGER), 1, 4),
-            new Deed("killed_vindicator", () -> Stats.ENTITY_KILLED.get(EntityType.VINDICATOR), 1, 4),
-            new Deed("killed_evoker", () -> Stats.ENTITY_KILLED.get(EntityType.EVOKER), 2, 4),
-            new Deed("killed_ravager", () -> Stats.ENTITY_KILLED.get(EntityType.RAVAGER), 2, 4),
-            new Deed("killed_witch", () -> Stats.ENTITY_KILLED.get(EntityType.WITCH), 1, 2),
-            // Bad: hurting the ones who live there, and their protectors and pets.
-            new Deed("killed_villager", () -> Stats.ENTITY_KILLED.get(EntityType.VILLAGER), -10, 100),
-            new Deed("killed_trader", () -> Stats.ENTITY_KILLED.get(EntityType.WANDERING_TRADER), -5, 50),
-            new Deed("killed_iron_golem", () -> Stats.ENTITY_KILLED.get(EntityType.IRON_GOLEM), -5, 50),
-            new Deed("killed_snow_golem", () -> Stats.ENTITY_KILLED.get(EntityType.SNOW_GOLEM), -3, 30),
-            new Deed("killed_cat", () -> Stats.ENTITY_KILLED.get(EntityType.CAT), -3, 30),
-            new Deed("killed_wolf", () -> Stats.ENTITY_KILLED.get(EntityType.WOLF), -3, 30),
-            new Deed("killed_parrot", () -> Stats.ENTITY_KILLED.get(EntityType.PARROT), -3, 30),
-            new Deed("killed_fox", () -> Stats.ENTITY_KILLED.get(EntityType.FOX), -2, 20)};
+            new Deed("bred", () -> Stats.CUSTOM.get(Stats.ANIMALS_BRED), 1, 5)};
 
     private NaughtyOrNice() {
     }
 
+    // =================================================================== the points
+
+    public static int nicePoints(NiceList list) {
+        return Math.max(0, list.points);
+    }
+
+    public static int naughtyPoints(NiceList list) {
+        return Math.max(0, -list.points);
+    }
+
+    /** Their list (null when naughty or nice is off, or for a fake player). */
+    @Nullable
+    private static NiceList listOf(@Nullable ServerPlayer p) {
+        if (p == null || Ver.fake(p) || !FogLurkerConfig.COMMON.naughtyOrNice.get()) {
+            return null;
+        }
+        return FogLurkerSavedData.get(p.server).profile(p.getUUID()).omens.nice;
+    }
+
+    /**
+     * Moves their points (up is nice, down is naughty), and lets Santa react: a warning, FURIOUS, or forgiveness.
+     * @return the change made
+     */
+    public static int change(ServerPlayer p, NiceList list, int delta) {
+        if (delta == 0) {
+            return 0;
+        }
+        int before = list.points;
+        list.points = NiceList.clampPoints(list.points + delta);
+        int naughty = naughtyPoints(list);
+        if (list.furious && delta > 0 && naughty < FogLurkerConfig.COMMON.santaWarningPoints.get()) {
+            forgiven(p, list);
+        } else if (!list.furious && delta < 0) {
+            if (!list.warned && naughty >= FogLurkerConfig.COMMON.santaWarningPoints.get()) {
+                list.warned = true;
+                p.sendSystemMessage(Component.literal("WARNING:\nyouve been VERY bad.\nafter killing 25 innocent animals.\n"
+                        + "santa will not forgive you.\nnor will the FogLurker.").withStyle(ChatFormatting.RED));
+            }
+            if (naughty >= FogLurkerConfig.COMMON.santaFuriousPoints.get()) {
+                makeFurious(p, list);
+            }
+        }
+        FogLurkerSavedData.get(p.server).setDirty();
+        return list.points - before;
+    }
+
+    /** "You currently have 52 naughty points and 0 nice points" (/foglurker points). */
+    public static Component pointsLine(ServerPlayer p) {
+        if (!FogLurkerConfig.COMMON.naughtyOrNice.get()) {
+            return Component.literal("Santa isn't watching on this server (naughtyOrNice is off).").withStyle(ChatFormatting.GRAY);
+        }
+        NiceList list = FogLurkerSavedData.get(p.server).profile(p.getUUID()).omens.nice;
+        return Component.literal("You currently have " + naughtyPoints(list) + " naughty points and " + nicePoints(list) + " nice points")
+                .withStyle(list.points < 0 ? ChatFormatting.RED : ChatFormatting.GREEN);
+    }
+
+    // =================================================================== what they do
+
+    /** A passive mob: animals, fish, bats, pets, wandering traders, snow golems. Not monsters, villagers or iron golems. */
+    public static boolean passive(LivingEntity e) {
+        if (!(e instanceof Mob) || e instanceof Enemy) {
+            return false;
+        }
+        MobCategory c = e.getType().getCategory();
+        return c != MobCategory.MONSTER && (c != MobCategory.MISC || e.getType() == EntityType.SNOW_GOLEM);
+    }
+
+    /** What killing this is worth (0: nothing), the FogLurker aside (see {@link #onLurkerBeaten}). */
+    public static int killPoints(LivingEntity victim) {
+        if (victim instanceof com.foglurker.entity.FogLurkerEntity) {
+            return 0;
+        }
+        if (victim.getType() == EntityType.VILLAGER) {
+            return KILL_VILLAGER;
+        }
+        if (victim.getType() == EntityType.IRON_GOLEM) {
+            return KILL_IRON_GOLEM;
+        }
+        if (victim instanceof Enemy) {
+            return KILL_HOSTILE;
+        }
+        return passive(victim) ? KILL_PASSIVE : 0;
+    }
+
+    /** The player whose own hit (or arrow, or trident) killed it; null for anything else (falls, lava, other mobs...). */
+    @Nullable
+    public static ServerPlayer killer(DamageSource source) {
+        return source.getEntity() instanceof ServerPlayer sp && !Ver.fake(sp) ? sp : null;
+    }
+
+    /** Something died. Called once per real death (not a puppet coming apart: that death is cancelled). */
+    public static void onDeath(LivingEntity victim, DamageSource source) {
+        ServerPlayer p = killer(source);
+        if (victim.level().isClientSide) {
+            return;
+        }
+        NiceList list = listOf(p);
+        if (list == null) {
+            return;
+        }
+        int points = killPoints(victim);
+        if (points < 0) {
+            onBadKill(p, list, points);
+        } else if (points > 0) {
+            change(p, list, points);
+        }
+    }
+
+    /** A block they broke: a grown crop harvested is good, one torn up before it was ripe is bad. */
+    public static void onBlockBroken(@Nullable ServerPlayer p, BlockState state) {
+        int points = cropPoints(state);
+        NiceList list = points == 0 ? null : listOf(p);
+        if (list != null) {
+            change(p, list, points);
+        }
+    }
+
+    /** What breaking this block is worth: {@link #CROP_HARVESTED}, {@link #CROP_DESTROYED}, or 0 for anything not a crop. */
+    public static int cropPoints(BlockState state) {
+        if (state.getBlock() instanceof CropBlock crop) {
+            return crop.isMaxAge(state) ? CROP_HARVESTED : CROP_DESTROYED;
+        }
+        if (state.getBlock() instanceof NetherWartBlock) {
+            return state.getValue(NetherWartBlock.AGE) >= 3 ? CROP_HARVESTED : CROP_DESTROYED;
+        }
+        return 0;
+    }
+
+    /** They jumped on farmland and trampled it back to dirt. */
+    public static void onFarmlandTrampled(@Nullable ServerPlayer p) {
+        NiceList list = listOf(p);
+        if (list != null) {
+            change(p, list, FARMLAND_TRAMPLED);
+        }
+    }
+
+    // =================================================================== killstreaks
+
+    /** Bad kills in a row before it is a killstreak, and the most time between two of them (a minute of play). */
+    public static final int STREAK_MIN = 5;
+    public static final int STREAK_GAP_TICKS = 1200;
+    public static final String STREAK_MESSAGE = "You're on a killstreak! Stop killing things or santa will be mad!!";
+
+    /** A bad kill (a passive mob, a villager, an iron golem): its points, and the killstreak it is part of. */
+    public static int onBadKill(ServerPlayer p, NiceList list, int points) {
+        if (list.streak > 0 && list.clock - list.streakLastAt > STREAK_GAP_TICKS) {
+            endStreak(p, list);
+        }
+        if (list.streak == 0) {
+            list.streakStart = list.points;
+            list.streakBase = 0;
+            list.streakAnnounced = false;
+        }
+        list.streak++;
+        list.streakLastAt = list.clock;
+        int extra = 0;
+        if (list.streak == STREAK_MIN) {
+            if (list.doubleUntil > list.clock) {
+                list.streakDoubled = true; // the FogLurker's victory: this killstreak is judged twice as harshly...
+                list.streakDoubleUntil = list.doubleUntil; // ...until the day it gave runs out
+                list.doubleUntil = 0; // (used up)
+                extra = list.streakBase; // (the first kills of it count twice too)
+            }
+            list.streakAnnounced = true;
+            p.sendSystemMessage(Component.literal(STREAK_MESSAGE).withStyle(ChatFormatting.RED));
+        }
+        list.streakBase += points;
+        int counted = points * (doubledNow(list) ? 2 : 1) + extra;
+        return change(p, list, counted);
+    }
+
+    /** This killstreak is still judged twice as harshly. */
+    public static boolean doubledNow(NiceList list) {
+        return list.streakDoubled && list.clock < list.streakDoubleUntil;
+    }
+
+    /** The killstreak is over: if it was one, they are told what it cost them. */
+    public static void endStreak(@Nullable ServerPlayer p, NiceList list) {
+        if (list.streakAnnounced && p != null) {
+            p.sendSystemMessage(streakSummary(list.streakStart, list.points));
+        }
+        list.streak = 0;
+        list.streakBase = 0;
+        list.streakAnnounced = false;
+        list.streakDoubled = false;
+        list.streakDoubleUntil = 0;
+    }
+
+    /**
+     * "You've lost: 13 nice points now: 0 and gained 43 naughty points now: 43" and "currently: 0 nice points and 43
+     * naughty points", from the points before and after.
+     */
+    public static Component streakSummary(int before, int after) {
+        int niceBefore = Math.max(0, before);
+        int niceAfter = Math.max(0, after);
+        int naughtyBefore = Math.max(0, -before);
+        int naughtyAfter = Math.max(0, -after);
+        int lost = Math.max(0, niceBefore - niceAfter);
+        int gained = Math.max(0, naughtyAfter - naughtyBefore);
+        return Component.literal("You've lost: " + lost + " nice points now: " + niceAfter + " and gained " + gained
+                + " naughty points now: " + naughtyAfter + "\ncurrently: " + niceAfter + " nice points and " + naughtyAfter
+                + " naughty points").withStyle(ChatFormatting.GOLD);
+    }
+
     // =================================================================== every second
 
-    /** Counts their play time, and looks at them when a period is up. Called once a second. */
+    /** Counts their play time, ends killstreaks, and looks at them when a period is up. Called once a second. */
     public static void tickSecond(MinecraftServer server, FogLurkerSavedData data) {
         if (!FogLurkerConfig.COMMON.naughtyOrNice.get()) {
             return;
@@ -113,12 +316,14 @@ public final class NaughtyOrNice {
             NiceList list = data.profile(p.getUUID()).omens.nice;
             if (list.snapshot.isEmpty()) {
                 takeSnapshot(p, list); // their first time: only what they do from now counts
+                list.lookFrom = list.points;
                 data.setDirty();
             }
             list.playedTicks += 20;
             list.clock += 20;
             if (list.streak > 0 && list.clock - list.streakLastAt > STREAK_GAP_TICKS) {
-                endStreak(list);
+                endStreak(p, list);
+                data.setDirty();
             }
             if (list.furious) {
                 furiousTick(p, list);
@@ -137,7 +342,7 @@ public final class NaughtyOrNice {
         }
     }
 
-    /** Points for what they did since the last look: more than 0 is nice, less is naughty. */
+    /** Points for the good deeds only their statistics show (trading, raids, breeding) since the last look. */
     public static int score(ServerPlayer p, NiceList list) {
         int score = 0;
         for (Deed d : DEEDS) {
@@ -150,16 +355,18 @@ public final class NaughtyOrNice {
     }
 
     /**
-     * The look: a present, a step worse, or nothing. While FURIOUS, good deeds count towards being forgiven instead
-     * (and nothing gets better); once ever FURIOUS, no present and no step undone, ever again.
+     * The look: a present, a step worse, or nothing, from how their points moved since the last look. While FURIOUS
+     * nothing gets better; once ever FURIOUS, no present and no step undone, ever again.
      * @return 1 nice, -1 naughty, 0 neither
      */
     public static int check(ServerPlayer p, NiceList list, RandomSource r) {
-        int deeds = score(p, list) - list.streakPoints; // (what earns forgiveness: not the FogLurker's bonus)
-        int verdict = Integer.signum(deeds + list.bonusPoints);
+        change(p, list, score(p, list)); // (what only their statistics show)
+        int verdict = Integer.signum(list.points - list.lookFrom);
         if (verdict > 0) {
             if (list.furious) {
-                redeem(p, list, Math.max(0, deeds));
+                p.sendSystemMessage(Component.literal("Santa saw you being good. He is still FURIOUS. (" + naughtyPoints(list)
+                        + " naughty points: under " + FogLurkerConfig.COMMON.santaWarningPoints.get() + " to be forgiven)")
+                        .withStyle(ChatFormatting.GRAY));
             } else if (list.everFurious) {
                 p.sendSystemMessage(Component.literal("Santa saw you being good. But there are no more presents for you.")
                         .withStyle(ChatFormatting.GRAY));
@@ -172,8 +379,7 @@ public final class NaughtyOrNice {
                 makeFurious(p, list); // as bad as it gets, and bad again
             }
         }
-        list.streakPoints = 0;
-        list.bonusPoints = 0;
+        list.lookFrom = list.points;
         list.playedTicks = 0;
         list.checks++;
         list.lastVerdict = verdict;
@@ -363,6 +569,7 @@ public final class NaughtyOrNice {
         return prof != null && prof.omens.nice.furious;
     }
 
+
     /** What they see with /foglurker santa: where they stand. */
     public static Component status(ServerPlayer p) {
         FogLurkerSavedData data = FogLurkerSavedData.get(p.server);
@@ -371,109 +578,25 @@ public final class NaughtyOrNice {
             return Component.literal("Santa isn't watching on this server (naughtyOrNice is off).").withStyle(ChatFormatting.GRAY);
         }
         int minutes = Math.max(0, (PERIOD_TICKS - list.playedTicks) / 1200);
-        int score = (list.snapshot.isEmpty() ? 0 : score(p, list)) - list.streakPoints + list.bonusPoints;
-        String leaning = score > 0 ? "nice" : score < 0 ? "naughty" : "neither, so far";
+        String points = naughtyPoints(list) + " naughty points and " + nicePoints(list) + " nice points";
         String steps = "Spawn rate " + x(stepFactor(list, Worse.SPAWNS)) + ", speed " + x(stepFactor(list, Worse.SPEED)) + ", damage "
                 + x(stepFactor(list, Worse.DAMAGE)) + ", crucifix " + x(stepFactor(list, Worse.CRUCIFIX)) + ".";
         if (list.furious) {
-            return Component.literal("SANTA IS FURIOUS! Forgiveness: " + list.redemption + "/"
-                    + FogLurkerConfig.COMMON.santaRedemptionPoints.get() + " good-deed points. Next look in about " + minutes
-                    + " min. Saved for after: " + steps).withStyle(ChatFormatting.DARK_RED);
+            return Component.literal("SANTA IS FURIOUS! " + points + ": under " + FogLurkerConfig.COMMON.santaWarningPoints.get()
+                    + " naughty points to be forgiven. Next look in about " + minutes + " min. Saved for after: " + steps)
+                    .withStyle(ChatFormatting.DARK_RED);
         }
-        return Component.literal("Santa's list: " + leaning + ". Next look in about " + minutes + " min. " + steps
+        return Component.literal("Santa's list: " + points + ". Next look in about " + minutes + " min. " + steps
                 + (list.everFurious ? " No more presents." : "")).withStyle(ChatFormatting.GOLD);
     }
 
     // =================================================================== Santa is FURIOUS
 
-    /** Kills in a row before a spree counts (and then all of them count), and the most time between two of them. */
-    public static final int STREAK_MIN = 5;
-    public static final int STREAK_GAP_TICKS = 2400;
     /** How often it comes for a FURIOUS player (7.5 minutes of their play), and how fast it is then. */
     public static final int FURIOUS_SPAWN_TICKS = 9000;
     public static final double FURIOUS_SPEED = 3.0;
-    /** Beating the FogLurker: nice points, and how long the next spree is judged twice as harshly (a Minecraft day). */
-    public static final int LURKER_BONUS = 10;
+    /** How long the next killstreak is judged twice as harshly after beating the FogLurker (a Minecraft day). */
     public static final int DOUBLE_TICKS = 24000;
-
-    /** An innocent animal: farm animals and the like. Not monsters, and not pets and foxes (Santa counts those already). */
-    public static boolean innocent(LivingEntity e) {
-        return e instanceof Animal && !(e instanceof Enemy) && !(e instanceof TamableAnimal)
-                && !(e instanceof net.minecraft.world.entity.animal.Fox) && !(e instanceof net.minecraft.world.entity.animal.Parrot);
-    }
-
-    /** The player whose own hit (or arrow, or trident) killed it; null for anything else (falls, lava, other mobs...). */
-    @Nullable
-    public static ServerPlayer killer(DamageSource source) {
-        return source.getEntity() instanceof ServerPlayer sp && !Ver.fake(sp) ? sp : null;
-    }
-
-    /** Something died. Called once per real death (not a puppet coming apart: that death is cancelled). */
-    public static void onDeath(LivingEntity victim, DamageSource source) {
-        ServerPlayer p = killer(source);
-        if (p == null || victim.level().isClientSide || !FogLurkerConfig.COMMON.naughtyOrNice.get()) {
-            return;
-        }
-        FogLurkerSavedData data = FogLurkerSavedData.get(p.server);
-        NiceList list = data.profile(p.getUUID()).omens.nice;
-        if (victim.getType() == EntityType.VILLAGER) {
-            onVillagerKilled(p, list);
-            data.setDirty();
-        } else if (innocent(victim)) {
-            onInnocentKilled(p, list);
-            data.setDirty();
-        }
-    }
-
-    /** One innocent animal killed. @return the naughty points it added (0 until the spree reaches 5) */
-    public static int onInnocentKilled(ServerPlayer p, NiceList list) {
-        if (list.streak > 0 && list.clock - list.streakLastAt > STREAK_GAP_TICKS) {
-            endStreak(list);
-        }
-        list.streak++;
-        list.streakLastAt = list.clock;
-        int counted = list.streak == STREAK_MIN ? STREAK_MIN : list.streak > STREAK_MIN ? 1 : 0;
-        if (counted == 0) {
-            return 0; // (just food, so far)
-        }
-        if (list.streak == STREAK_MIN && list.doubleUntil > list.clock) {
-            list.streakDoubled = true; // the FogLurker's victory: this spree is judged twice as harshly...
-            list.streakDoubleUntil = list.doubleUntil; // ...until the day it gave runs out
-            list.doubleUntil = 0; // (used up)
-        }
-        int points = counted * (doubledNow(list) ? 2 : 1);
-        list.streakPoints += points;
-        list.lifetimeQualifying += counted;
-        int since = list.lifetimeQualifying - list.baseQualifying;
-        if (since >= FogLurkerConfig.COMMON.santaWarningKills.get() && !list.warned) {
-            list.warned = true;
-            p.sendSystemMessage(Component.literal("WARNING:\nyouve been VERY bad.\nafter killing 25 innocent animals.\n"
-                    + "santa will not forgive you.\nnor will the FogLurker.").withStyle(ChatFormatting.RED));
-        }
-        if (since >= FogLurkerConfig.COMMON.santaFuriousKills.get() && !list.furious) {
-            makeFurious(p, list);
-        }
-        return points;
-    }
-
-    /** This spree is still judged twice as harshly. */
-    public static boolean doubledNow(NiceList list) {
-        return list.streakDoubled && list.clock < list.streakDoubleUntil;
-    }
-
-    private static void endStreak(NiceList list) {
-        list.streak = 0;
-        list.streakDoubled = false;
-        list.streakDoubleUntil = 0;
-    }
-
-    /** A villager killed (Santa's -10 for it comes from their statistics, as before: this only counts them). */
-    public static void onVillagerKilled(ServerPlayer p, NiceList list) {
-        list.lifetimeVillagers++;
-        if (list.lifetimeVillagers - list.baseVillagers >= FogLurkerConfig.COMMON.santaFuriousVillagers.get() && !list.furious) {
-            makeFurious(p, list);
-        }
-    }
 
     /** SANTA IS FURIOUS! Their saved steps are left exactly as they are. */
     public static void makeFurious(ServerPlayer p, NiceList list) {
@@ -482,7 +605,8 @@ public final class NaughtyOrNice {
         }
         list.furious = true;
         list.everFurious = true; // (no presents, and no step undone, ever again)
-        list.redemption = 0;
+        // (FURIOUS is at least the fury line, however it came: being bad again with everything at its worst too)
+        list.points = Math.min(list.points, -FogLurkerConfig.COMMON.santaFuriousPoints.get());
         list.nextFuriousSpawnAt = list.clock + FURIOUS_SPAWN_TICKS;
         p.sendSystemMessage(Component.literal("santa is FURIOUS!\n\neven the FogLurker is impressed.").withStyle(ChatFormatting.DARK_RED,
                 ChatFormatting.BOLD));
@@ -490,20 +614,10 @@ public final class NaughtyOrNice {
         FogLurkerSavedData.get(p.server).setDirty();
     }
 
-    /** Good deeds while FURIOUS: towards forgiveness. */
-    static void redeem(ServerPlayer p, NiceList list, int points) {
-        list.redemption += points;
-        int need = FogLurkerConfig.COMMON.santaRedemptionPoints.get();
-        if (list.redemption < need) {
-            p.sendSystemMessage(Component.literal("Santa saw you being good. He is still FURIOUS. (" + list.redemption + "/" + need + ")")
-                    .withStyle(ChatFormatting.GRAY));
-            return;
-        }
-        list.furious = false; // the saved steps are back, exactly as they were
-        list.redemption = 0;
-        list.baseQualifying = list.lifetimeQualifying; // (what was already counted never makes him FURIOUS again...)
-        list.baseVillagers = list.lifetimeVillagers;
-        list.warned = false; // (...but new kills can)
+    /** Good deeds brought them back under the warning line: the fury ends, and the saved steps are back exactly. */
+    static void forgiven(ServerPlayer p, NiceList list) {
+        list.furious = false;
+        list.warned = false; // (new bad deeds can make him FURIOUS again)
         p.sendSystemMessage(Component.literal("Santa has forgiven you.\nBut he hasn't forgotten.\nYour punishment has ended. "
                 + "Your consequences remain.").withStyle(ChatFormatting.GOLD));
     }
@@ -528,18 +642,17 @@ public final class NaughtyOrNice {
                 }
             });
 
-    /** A player really killed the FogLurker: +10 nice points, and the next spree is judged twice as harshly for a day. */
+    /** A player really killed the FogLurker: +10 nice points, but the next killstreak is judged twice as harshly for a day. */
     public static boolean onLurkerBeaten(ServerPlayer p, java.util.UUID lurker) {
         if (Ver.fake(p) || !FogLurkerConfig.COMMON.naughtyOrNice.get() || !BEATEN.add(lurker)) {
             return false;
         }
         FogLurkerSavedData data = FogLurkerSavedData.get(p.server);
         NiceList list = data.profile(p.getUUID()).omens.nice;
-        list.bonusPoints += LURKER_BONUS;
         list.doubleUntil = list.clock + DOUBLE_TICKS; // (another victory starts the day again: never more than 2x)
-        data.setDirty();
         p.sendSystemMessage(Component.literal("Santa acknowledges your victory.\n+10 Nice points.\nYour next qualifying killstreak "
                 + "will be judged more harshly for one Minecraft day.").withStyle(ChatFormatting.GOLD));
+        change(p, list, KILL_FOGLURKER); // (the consequence: the next killstreak, above)
         return true;
     }
 

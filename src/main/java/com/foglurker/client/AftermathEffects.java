@@ -114,7 +114,8 @@ public final class AftermathEffects {
                 SoundEvent s = r.nextBoolean() ? ModSounds.BREATHE.get() : ModSounds.HANG_CREAK.get();
                 // The creature's own sounds, slowed right down and far off: distorted, never loud.
                 mc.getSoundManager().play(new SimpleSoundInstance(s, SoundSource.HOSTILE,
-                        0.35F * Accessibility.volume(FogLurkerConfig.CLIENT.scareVolume.get()), 0.5F + r.nextFloat() * 0.1F, r,
+                        0.35F, // (capped by scareVolume like all its sounds: ScareVolumeMixin)
+                        0.5F + r.nextFloat() * 0.1F, r,
                         mc.player.getX() + Math.cos(a) * 12, mc.player.getY() + 1, mc.player.getZ() + Math.sin(a) * 12));
             }
         }

@@ -18,7 +18,7 @@ public abstract class AnvilMenuMixin {
     @Final
     private DataSlot cost;
 
-    @Inject(method = "createResult", at = @At("TAIL"))
+    @Inject(method = "createResult", at = @At("RETURN")) // (every return: NeoForge returns early when a mod sets the result)
     private void foglurker$noProtectorMerging(CallbackInfo ci) {
         ItemCombinerMenuAccessor self = (ItemCombinerMenuAccessor) this;
         if (ProtectorOfTheFogItem.blocksAnvil(self.foglurker$inputSlots().getItem(0), self.foglurker$inputSlots().getItem(1))) {

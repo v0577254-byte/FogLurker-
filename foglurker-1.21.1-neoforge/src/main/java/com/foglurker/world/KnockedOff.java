@@ -9,7 +9,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Players it has just knocked off their tower: the blow is what hurts, so the fall that follows does not (once, and
- * only until they are down or 15 seconds have gone by).
+ * only until they are down or 15 seconds have gone by). Also the creature itself, dropped from the hand when it breaks
+ * free of the crucifix's scene.
  */
 public final class KnockedOff {
     private static final Map<UUID, Long> UNTIL = new ConcurrentHashMap<>();
@@ -21,9 +22,9 @@ public final class KnockedOff {
     private KnockedOff() {
     }
 
-    public static void mark(ServerPlayer p, int ticks) {
-        UNTIL.put(p.getUUID(), p.level().getGameTime() + ticks);
-        p.fallDistance = 0F;
+    public static void mark(LivingEntity e, int ticks) {
+        UNTIL.put(e.getUUID(), e.level().getGameTime() + ticks);
+        e.fallDistance = 0F;
     }
 
     public static void clear(ServerPlayer p) {

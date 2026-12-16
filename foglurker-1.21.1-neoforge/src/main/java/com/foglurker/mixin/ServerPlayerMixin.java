@@ -14,9 +14,13 @@ import java.util.OptionalInt;
 
 @Mixin(ServerPlayer.class)
 public abstract class ServerPlayerMixin {
-    /** A menu was opened (chest, barrel, shulker box...): where it is tells it where you live. */
-    @Inject(method = "openMenu", at = @At("RETURN"))
-    private void foglurker$menuOpened(MenuProvider provider, CallbackInfoReturnable<OptionalInt> cir) {
+    /**
+     * A menu was opened (chest, barrel, shulker box...): where it is tells it where you live. NeoForge has a second
+     * openMenu (with extra data for modded menus) that the plain one calls: hooking that one catches every menu, once.
+     */
+    @Inject(method = "openMenu(Lnet/minecraft/world/MenuProvider;Ljava/util/function/Consumer;)Ljava/util/OptionalInt;", at = @At("RETURN"))
+    private void foglurker$menuOpened(MenuProvider provider, java.util.function.Consumer<net.minecraft.network.RegistryFriendlyByteBuf> extra,
+                                      CallbackInfoReturnable<OptionalInt> cir) {
         if (cir.getReturnValue().isPresent()) {
             ServerPlayer self = (ServerPlayer) (Object) this;
             ModEvents.onMenuOpened(self, self.containerMenu);

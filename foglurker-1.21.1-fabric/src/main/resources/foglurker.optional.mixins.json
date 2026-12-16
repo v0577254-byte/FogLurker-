@@ -13,7 +13,8 @@
     "VillageWellPlacementMixin",
     "LivingEntityAccessor",
     "WolfInvoker",
-    "DisplayInvoker"
+    "DisplayInvoker",
+    "FarmBlockMixin"
   ],
   "client": [
     "SplashManagerMixin",

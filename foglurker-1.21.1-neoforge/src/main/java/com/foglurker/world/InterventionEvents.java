@@ -13,11 +13,13 @@ public final class InterventionEvents {
     }
 
     public static void register() {
-        // The last moment before a hit lands: after armour and absorption, before health is taken and before a Totem
-        // of Undying is looked at. A Crucifix that answers the killing blow takes the whole hit away, so no totem is
-        // ever used for it.
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (LivingDamageEvent.Pre e) -> {
-            if (e.getEntity() instanceof ServerPlayer p && DivineIntervention.tryIntervene(p, e.getSource(), e.getNewDamage())) {
+        // The last moment before a hit lands: after armour (and after every other mod's change to it: LOWEST), before
+        // health is taken and before a Totem of Undying is looked at. NeoForge takes absorption hearts off only after
+        // this event, so they are taken off here: a hit they soak up is no killing blow. A Crucifix that answers the
+        // killing blow takes the whole hit away, so no totem is ever used for it.
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (LivingDamageEvent.Pre e) -> {
+            if (e.getEntity() instanceof ServerPlayer p
+                    && DivineIntervention.tryIntervene(p, e.getSource(), Math.max(0F, e.getNewDamage() - p.getAbsorptionAmount()))) {
                 e.setNewDamage(0F);
             }
         });

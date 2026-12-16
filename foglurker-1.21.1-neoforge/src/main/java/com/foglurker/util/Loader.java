@@ -26,7 +26,7 @@ public final class Loader {
 
     /** Their game has the mod and knows this packet (a vanilla client, or an older Fog Lurker, does not). */
     public static boolean canSend(ServerPlayer p, CustomPacketPayload.Type<?> type) {
-        return p.connection != null && p.connection.hasChannel(type);
+        return !(p instanceof FakePlayer) && p.connection != null && p.connection.hasChannel(type); // (a fake player's has no channel)
     }
 
     public static boolean isModLoaded(String id) {

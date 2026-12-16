@@ -978,6 +978,8 @@ The test players now record the system chat they are sent (used to check who saw
 
 ## Owner's addition: naughty or nice — IMPLEMENTED
 
+> **Superseded on 16 Dec:** the scoring below was replaced by the owner's points slider; see "Owner requests (16 Dec, evening)" at the end.
+
 `brain/NaughtyOrNice.java` and `learning/NiceList.java` (saved with the player). Setting: `naughtyOrNice` (on).
 
 ### The look
@@ -1210,6 +1212,8 @@ while the owner had just asked for a nice look to undo a step. Asked, the owner 
 - **Normal punishment is unchanged:** one random step not yet at its worst, per naughty look.
 
 ## 3. SANTA IS FURIOUS!
+
+> **Superseded on 16 Dec:** the scoring below was replaced by the owner's points slider; see "Owner requests (16 Dec, evening)" at the end.
 
 Only they are told (verbatim): "santa is FURIOUS! // even the FogLurker is impressed." They also hear a wither's cry
 that only they hear.
@@ -2097,3 +2101,68 @@ by all three builds, so all three are fixed.
   the first). **Forge 141/141, Fabric 141/141, NeoForge 141/141.**
 - **Dev showcase:** Fabric has a `crucifix` scene (`-Pshowcase -PfoglurkerScene=crucifix`) that plays the escape at
   arm's length and logs any part that jumps more than 2.5 blocks between frames.
+
+## Owner requests (16 Dec, evening)
+
+All in Forge 1.20.1, Fabric 1.21.1 and NeoForge 1.21.1.
+
+### "When it gets dropped it disappears without a trace"
+The previous fix kept the enraged chase going, but the drop itself still looked like a despawn. Torn free of the hand,
+the creature falls from about 16 blocks up; one second later, while it was still in the air, it was teleported 45 to 55
+blocks away. Now it comes down where it was dropped: on the dry ground below it, falling in sight, and the fall does not
+hurt it. Only if that ground is unsafe (water, where it would scream and vanish) does it go to the nearest dry ground
+within 12 blocks; the far spot is the last resort. A game test plays the whole escape with real ticks and checks that it
+lands within a few blocks of where it was taken, unhurt and enraged.
+
+### Crucifix recipe
+Shaped: iron bars, iron ingot, iron bars / iron ingot, gold block or iron block, iron ingot / nothing, iron ingot,
+nothing. One Crucifix. It shows in the recipe book once the player has iron bars, an iron block or a gold block. A game
+test checks every slot of the recipe.
+
+### Naughty or nice: one points slider (replaces the earlier scoring)
+- **Points, at once, as the owner set them:** killing a passive mob -2, an aggressive mob +2, a villager -5, an iron
+  golem -5, the FogLurker +10 (with its consequence kept: the next killstreak is judged twice as harshly for a day);
+  harvesting a grown crop +2; tearing up an unripe crop -2; trampling farmland -2. Trading, raids and breeding still count
+  at each 40-minute look, from the statistics, as before. Kills only count when they are the player's own.
+- **One slider:** nice points above 0, naughty below; never both. Good deeds pay off naughty points first.
+- **`/foglurker points`** (anyone): "You currently have 52 naughty points and 0 nice points".
+- **Killstreaks:** 5 bad kills (passive mobs, villagers, iron golems) with no more than 1 minute between them. At the 5th:
+  "You're on a killstreak! Stop killing things or santa will be mad!!". A minute after the last kill it ends with what it
+  cost, e.g. "You've lost: 4 nice points now: 0 and gained 16 naughty points now: 16" / "currently: 0 nice points and 16
+  naughty points". Fewer than 5 kills: no message.
+- **Santa's mood:** the owner's warning at 200 naughty points, FURIOUS at 250 (`santaWarningPoints`,
+  `santaFuriousPoints`; they replace `santaWarningKills`, `santaFuriousKills`, `santaFuriousVillagers` and
+  `santaRedemptionPoints`). Forgiven when good deeds bring them back under 200. The 40-minute look now judges how the
+  points moved: up is a present (and a step undone), down is a step worse, as before. The owner's texts are unchanged.
+- **Saves:** older lists load with 0 points and nothing else lost.
+- **Hooks:** crop breaking uses each loader's break event; trampling uses Forge's and NeoForge's farmland event and, on
+  Fabric (no such event), an optional mixin on `FarmBlock.turnToDirt`.
+- **Tests:** the eight Santa tests were rewritten for the slider, among them one that walks through every deed with real
+  kills, breaks and a real trample, the killstreak messages and `/foglurker points`.
+
+### NeoForge review (two waves of reviewers)
+Wave 1 read the NeoForge port area by area (events, client and network, registration and packaging, mixins and
+integrations); wave 2 tried to disprove each finding against the NeoForge, Fabric and Forge sources.
+- **Fixed:**
+  - **Crucifix and absorption hearts (NeoForge):** NeoForge takes absorption off after the damage event the Crucifix
+    listens to, so a hit the golden hearts would soak up counted as a killing blow and used the Crucifix up. Absorption
+    is now taken off first, and the hook runs last (LOWEST) on NeoForge and on Forge, so all three agree on what a
+    killing blow is. Game test added (all three).
+  - **Scare volume (all three builds):** the `scareVolume` setting only reached the chase music; screams, whispers,
+    bells and heartbeats started at full volume. Their starting volume is now capped too (one sound had its own cap,
+    removed so it is not applied twice).
+  - **The tree apparition in the fog (NeoForge):** what the mod draws at the end of the world was drawn after Minecraft
+    had switched the fog off, so the tree stood out sharply through thick fog. The world's fog is now kept for it, as
+    on Fabric.
+  - **NeoForge menus:** the "where you live" hook now sits on the `openMenu` every menu goes through (NeoForge has two).
+  - **Anvil (NeoForge, and Fabric to match):** the Protector of the Fog's anvil block now runs on every return, so
+    another mod's anvil recipe cannot get round it.
+  - **NeoForge activity:** right-clicking an armour stand counts as activity (not being AFK); sending to a fake player is
+    refused safely.
+- **Found and left (low impact):**
+  - On Forge and NeoForge a server crash skips the shutdown bookkeeping (an escape mid-chase is not counted, and the
+    spawn countdown is not floored), as before; Fabric runs it. Fixing it means a new mixin into server shutdown.
+  - On Forge and NeoForge crop points are counted just before the block breaks, on Fabric just after; in vanilla the
+    two only differ in the debug world.
+
+**Game tests after all of this: Forge 144/144, Fabric 144/144, NeoForge 144/144.**

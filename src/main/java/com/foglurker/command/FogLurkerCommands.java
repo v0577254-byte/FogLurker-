@@ -187,6 +187,8 @@ public final class FogLurkerCommands {
                                 .executes(ctx -> safeSetKey(ctx, StringArgumentType.getString(ctx, "key")))))
                 .then(Commands.literal("santa") // (anyone: where they stand on Santa's list)
                         .executes(FogLurkerCommands::santa))
+                .then(Commands.literal("points") // (anyone: their naughty and nice points)
+                        .executes(FogLurkerCommands::points))
                 .then(Commands.literal("geministatus")
                         .requires(FogLurkerCommands::isAdmin)
                         .executes(FogLurkerCommands::geminiStatus))
@@ -1003,6 +1005,12 @@ public final class FogLurkerCommands {
         // Chat now goes to Google too: everyone online who was not told that yet is told now (the rest when they join).
         com.foglurker.world.PlayerEvents.chatNoticeForEveryone(src.getServer());
         testGemini(src);
+        return 1;
+    }
+
+    private static int points(CommandContext<CommandSourceStack> ctx) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = ctx.getSource().getPlayerOrException();
+        ctx.getSource().sendSuccess(() -> com.foglurker.brain.NaughtyOrNice.pointsLine(p), false);
         return 1;
     }
 

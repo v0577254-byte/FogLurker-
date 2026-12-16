@@ -24,6 +24,22 @@ public final class PlayerEvents {
         com.foglurker.brain.NaughtyOrNice.onDeath(event.getEntity(), event.getSource());
     }
 
+    /** Santa's list: a crop harvested, or torn up before it was ripe (after every other mod: a cancelled break is none). */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void onBlockBroken(net.minecraftforge.event.level.BlockEvent.BreakEvent event) {
+        if (event.getPlayer() instanceof ServerPlayer p) {
+            com.foglurker.brain.NaughtyOrNice.onBlockBroken(p, event.getState());
+        }
+    }
+
+    /** Santa's list: farmland trampled back to dirt by a player. */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void onFarmlandTrampled(net.minecraftforge.event.level.BlockEvent.FarmlandTrampleEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p) {
+            com.foglurker.brain.NaughtyOrNice.onFarmlandTrampled(p);
+        }
+    }
+
     @SubscribeEvent
     public static void onServerStarted(net.minecraftforge.event.server.ServerStartedEvent event) {
         com.foglurker.voice.VoiceRetention.onStart(System.currentTimeMillis());

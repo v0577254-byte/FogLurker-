@@ -129,6 +129,12 @@ public final class ModEvents {
                 AfkTracker.onActivity(e.getEntity());
             }
         });
+        // (Fabric's one entity-use callback covers both: armour stands only ever get this "interact at" one.)
+        bus.addListener((PlayerInteractEvent.EntityInteractSpecific e) -> {
+            if (!e.getLevel().isClientSide()) {
+                AfkTracker.onActivity(e.getEntity());
+            }
+        });
         bus.addListener((AttackEntityEvent e) -> {
             if (!e.getEntity().level().isClientSide()) {
                 AfkTracker.onActivity(e.getEntity());
@@ -142,6 +148,14 @@ public final class ModEvents {
         bus.addListener(EventPriority.LOWEST, false, (BlockEvent.BreakEvent e) -> {
             if (!e.getLevel().isClientSide() && !(e.getPlayer() instanceof net.neoforged.neoforge.common.util.FakePlayer)) {
                 AfkTracker.onActivity(e.getPlayer());
+                if (e.getPlayer() instanceof ServerPlayer sp) {
+                    com.foglurker.brain.NaughtyOrNice.onBlockBroken(sp, e.getState()); // (a crop harvested, or torn up)
+                }
+            }
+        });
+        bus.addListener(EventPriority.LOWEST, false, (BlockEvent.FarmlandTrampleEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer sp) {
+                com.foglurker.brain.NaughtyOrNice.onFarmlandTrampled(sp);
             }
         });
 

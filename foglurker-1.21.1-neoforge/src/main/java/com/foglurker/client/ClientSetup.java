@@ -73,9 +73,18 @@ public final class ClientSetup {
             }
         });
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent e) -> {
-            if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
-                DepthFog.onEndMain(e.getCamera(), e.getModelViewMatrix(), e.getProjectionMatrix(),
-                        e.getPartialTick().getGameTimeDeltaPartialTick(false));
+            if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER) {
+                WorldFog.save(); // (the world's fog, while it is still set: Minecraft switches it off before AFTER_LEVEL)
+            } else if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+                // Drawn with the world's fog, as on Fabric (its last world stage still has it): the tree apparition's
+                // body is meant to stand in the fog like everything else.
+                WorldFog.restore();
+                try {
+                    DepthFog.onEndMain(e.getCamera(), e.getModelViewMatrix(), e.getProjectionMatrix(),
+                            e.getPartialTick().getGameTimeDeltaPartialTick(false));
+                } finally {
+                    net.minecraft.client.renderer.FogRenderer.setupNoFog();
+                }
             }
         });
 

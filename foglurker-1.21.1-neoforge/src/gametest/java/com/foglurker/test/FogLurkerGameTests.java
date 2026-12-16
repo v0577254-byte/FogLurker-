@@ -4790,6 +4790,94 @@ public final class FogLurkerGameTests {
         });
     }
 
+    @GameTest(template = "empty", batch = "crucifix7", timeoutTicks = 500)
+    public static void brokenFreeItDropsInSightAndStays(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 24);
+            MinecraftServer server = h.getLevel().getServer();
+            server.setDifficulty(Difficulty.NORMAL, true);
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            h.runAfterDelay(80, () -> logged(h, () -> {
+                FogLurkerEntity l = hunter(h, p, 13.5, 1.5);
+                Vec3 from = l.position();
+                l.brain().interveneUnderSkyForTests(p, com.foglurker.brain.DivineIntervention.Outcome.ESCAPED);
+                // The whole scene with real ticks: lifted, torn free, dropped... and then it is still there.
+                h.runAfterDelay(com.foglurker.brain.DivineIntervention.END_AT_FOR_TESTS + 60, () -> logged(h, () -> {
+                    check(!l.isRemoved() && !l.brain().isEnded(), "it must still be there after it is dropped: " + l.brain().describe());
+                    check(l.brain().isEnraged(), "enraged");
+                    double moved = Math.hypot(l.getX() - from.x, l.getZ() - from.z);
+                    check(moved < 4, "it came down where it was dropped, in sight, not far away: " + moved + " blocks");
+                    check(Math.abs(l.getY() - from.y) < 1.5 && l.onGround(), "on the ground: y " + l.getY() + " (from " + from.y + ")");
+                    check(l.getHealth() >= l.getMaxHealth() - 0.01F, "the fall did not hurt it: " + l.getHealth());
+                    l.brain().vanish(false);
+                    LurkerDirector.leaveAlone(p, 0);
+                    h.succeed();
+                }));
+            }));
+        });
+    }
+
+    @GameTest(template = "empty", batch = "recipes", timeoutTicks = 20)
+    public static void theCrucifixIsCraftedFromIronBarsIngotsAndAGoldOrIronBlock(GameTestHelper h) {
+        logged(h, () -> {
+            var server = h.getLevel().getServer();
+            var recipe = server.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("foglurker", "crucifix")).map(r -> (Object) r.value()).orElse(null);
+            check(recipe instanceof net.minecraft.world.item.crafting.ShapedRecipe, "a shaped crafting recipe for the crucifix: " + recipe);
+            var shaped = (net.minecraft.world.item.crafting.ShapedRecipe) recipe;
+            check(shaped.getResultItem(server.registryAccess()).is(com.foglurker.registry.ModItems.CRUCIFIX.get())
+                    && shaped.getResultItem(server.registryAccess()).getCount() == 1, "it makes one crucifix");
+            check(shaped.getWidth() == 3 && shaped.getHeight() == 3, "a 3x3 grid");
+            var in = shaped.getIngredients();
+            ItemStack bars = new ItemStack(Items.IRON_BARS);
+            ItemStack ingot = new ItemStack(Items.IRON_INGOT);
+            // Row 1: bars, ingot, bars. Row 2: ingot, gold or iron block, ingot. Row 3: nothing, ingot, nothing.
+            check(in.get(0).test(bars) && in.get(1).test(ingot) && in.get(2).test(bars), "row 1: iron bars, iron ingot, iron bars");
+            check(in.get(3).test(ingot) && in.get(5).test(ingot), "row 2: iron ingots at the sides");
+            check(in.get(4).test(new ItemStack(Items.GOLD_BLOCK)) && in.get(4).test(new ItemStack(Items.IRON_BLOCK))
+                    && !in.get(4).test(new ItemStack(Items.DIAMOND_BLOCK)), "row 2 middle: a gold block or an iron block");
+            check(in.get(6).isEmpty() && in.get(7).test(ingot) && in.get(8).isEmpty(), "row 3: nothing, iron ingot, nothing");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", batch = "crucifix8", timeoutTicks = 300)
+    public static void aHitAbsorptionHeartsSoakUpIsNoKillingBlow(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 24);
+            MinecraftServer server = h.getLevel().getServer();
+            server.setDifficulty(Difficulty.NORMAL, true);
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            h.runAfterDelay(80, () -> logged(h, () -> { // (after the 3 s a new player cannot be hurt)
+                FogLurkerEntity l = hunter(h, p, 12.5, 1.5);
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(com.foglurker.registry.ModItems.CRUCIFIX.get()));
+                // 6 health and 8 absorption, hit for 10: the golden hearts take 8, they live on 4. No killing blow. (Absorption
+                // II, as from a golden apple: since 1.20.2 the hearts are capped by what the effect gives.)
+                p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.ABSORPTION, 1200, 1));
+                p.setHealth(6F);
+                p.setAbsorptionAmount(8F);
+                p.invulnerableTime = 0;
+                p.hurt(p.damageSources().mobAttack(l), 10F);
+                check(!l.brain().inIntervention() && p.getMainHandItem().getCount() == 1,
+                        "absorbed: the crucifix is not used (health " + p.getHealth() + ", absorption " + p.getAbsorptionAmount() + ")");
+                check(Math.abs(p.getHealth() - 4F) < 0.01F && p.getAbsorptionAmount() < 0.01F, "4 health left: " + p.getHealth());
+                // The same hit with only 2 absorption: it would kill, and the crucifix answers.
+                p.setHealth(6F);
+                p.setAbsorptionAmount(2F);
+                p.invulnerableTime = 0;
+                p.hurt(p.damageSources().mobAttack(l), 10F);
+                check(l.brain().inIntervention() && p.isAlive() && p.getMainHandItem().isEmpty(), "the killing blow: the crucifix answers");
+                l.brain().stepInterventionForTests(400);
+                if (!l.brain().isEnded()) {
+                    l.brain().vanish(false);
+                }
+                LurkerDirector.leaveAlone(p, 0);
+                h.succeed();
+            }));
+        });
+    }
+
     @GameTest(template = "empty", batch = "crucifix5", timeoutTicks = 200)
     public static void unloadingMidInterventionLeavesNothingAndChangesNoEntityListAtOnce(GameTestHelper h) {
         logged(h, () -> {
@@ -6080,17 +6168,11 @@ public final class FogLurkerGameTests {
         if (!c.naughtyOrNice.get()) {
             c.naughtyOrNice.set(true);
         }
-        if (c.santaWarningKills.get() != 125) {
-            c.santaWarningKills.set(125);
+        if (c.santaWarningPoints.get() != 200) {
+            c.santaWarningPoints.set(200);
         }
-        if (c.santaFuriousKills.get() != 150) {
-            c.santaFuriousKills.set(150);
-        }
-        if (c.santaFuriousVillagers.get() != 5) {
-            c.santaFuriousVillagers.set(5);
-        }
-        if (c.santaRedemptionPoints.get() != 100) {
-            c.santaRedemptionPoints.set(100);
+        if (c.santaFuriousPoints.get() != 250) {
+            c.santaFuriousPoints.set(250);
         }
         if (!c.naughtyOrNice.get()) {
             c.naughtyOrNice.set(true);
@@ -6746,9 +6828,10 @@ public final class FogLurkerGameTests {
                 }
                 // Good deeds since the last look: a present, straight into the inventory.
                 com.foglurker.brain.NaughtyOrNice.takeSnapshot(p, list);
+                list.lookFrom = list.points;
                 p.awardStat(net.minecraft.stats.Stats.TRADED_WITH_VILLAGER, 3);
-                p.awardStat(net.minecraft.stats.Stats.ENTITY_KILLED.get(net.minecraft.world.entity.EntityType.PILLAGER), 2);
-                check(com.foglurker.brain.NaughtyOrNice.score(p, list) == 5, "3 trades and 2 pillagers: 5 points");
+                p.awardStat(net.minecraft.stats.Stats.ANIMALS_BRED, 2);
+                check(com.foglurker.brain.NaughtyOrNice.score(p, list) == 5, "3 trades and 2 breedings: 5 points");
                 int[] levels = {1, 2, 0, 1};
                 list.spawnLevel = levels[0];
                 list.speedLevel = levels[1];
@@ -7295,70 +7378,91 @@ public final class FogLurkerGameTests {
     private static final String VICTORY = "Santa acknowledges your victory.\n+10 Nice points.\nYour next qualifying killstreak will be judged more harshly for one Minecraft day.";
 
     @GameTest(template = "empty", batch = "santa3", timeoutTicks = 200)
-    public static void santaCountsKillingSpreesNotFood(GameTestHelper h) {
+    public static void santaCountsEveryDeedOnOneSlider(GameTestHelper h) {
         logged(h, () -> {
             signsOn();
             flatten(h, 24);
             MinecraftServer server = h.getLevel().getServer();
+            ServerLevel level = h.getLevel();
             ServerPlayer p = player(h, 0.5, 0.5);
             kickOtherPlayers(server, p);
-            var N = com.foglurker.brain.NaughtyOrNice.class;
             var list = nice(p);
+            list.points = 0;
+            list.streak = 0;
             RandomSource r = RandomSource.create(5);
-            var cow = net.minecraft.world.entity.EntityType.COW;
             var hit = p.damageSources().playerAttack(p);
-            // Food: 4 in a row counts nothing.
-            for (int i = 0; i < 4; i++) {
-                check(killWith(h, cow, hit), "the cow should die");
-            }
-            check(list.streak == 4 && list.streakPoints == 0 && list.lifetimeQualifying == 0, "4 cows are food: " + list.streak + "/" + list.streakPoints);
-            // The 5th: all five count, once.
-            killWith(h, cow, hit);
-            check(list.streakPoints == 5 && list.lifetimeQualifying == 5, "the 5th counts the five: " + list.streakPoints);
-            // The 6th: only itself.
-            killWith(h, net.minecraft.world.entity.EntityType.PIG, hit);
-            check(list.streakPoints == 6 && list.lifetimeQualifying == 6 && list.streak == 6, "the 6th adds one");
-            // Monsters, pets (counted already from the statistics), and deaths that were not their kill: nothing.
-            killWith(h, net.minecraft.world.entity.EntityType.ZOMBIE, hit);
+            SYSTEM_CHAT.clear();
+            check(com.foglurker.brain.NaughtyOrNice.STREAK_GAP_TICKS == 1200, "a killstreak's timer is one minute");
+            // The owner's points, one deed at a time (one slider: nice above 0, naughty below).
+            check(killWith(h, net.minecraft.world.entity.EntityType.ZOMBIE, hit) && list.points == 2, "an aggressive mob: +2: " + list.points);
             killWith(h, net.minecraft.world.entity.EntityType.CREEPER, hit);
-            killWith(h, net.minecraft.world.entity.EntityType.WOLF, hit);
-            killWith(h, net.minecraft.world.entity.EntityType.CAT, hit);
-            killWith(h, net.minecraft.world.entity.EntityType.FOX, hit);
-            killWith(h, cow, h.getLevel().damageSources().fall());
-            killWith(h, cow, h.getLevel().damageSources().lava());
-            check(list.streak == 6 && list.streakPoints == 6 && list.lifetimeQualifying == 6, "monsters, pets, falls and lava count nothing");
-            // Crops: harvesting wheat is no kill at all.
-            var wheatPos = h.absolutePos(new net.minecraft.core.BlockPos(6, 0, 6));
-            h.getLevel().setBlockAndUpdate(wheatPos.below(), net.minecraft.world.level.block.Blocks.FARMLAND.defaultBlockState());
-            h.getLevel().setBlockAndUpdate(wheatPos, net.minecraft.world.level.block.Blocks.WHEAT.defaultBlockState()
+            check(list.points == 4 && list.streak == 0, "another: +2, and monsters are no killstreak: " + list.points);
+            SYSTEM_CHAT.clear(); // (the first monster earns Minecraft's Monster Hunter advancement: that message aside)
+            killWith(h, net.minecraft.world.entity.EntityType.COW, hit);
+            check(list.points == 2 && list.streak == 1, "a passive mob: -2: " + list.points);
+            killWith(h, net.minecraft.world.entity.EntityType.IRON_GOLEM, hit);
+            check(list.points == -3 && list.streak == 2, "an iron golem: -5, the nice points used up first: " + list.points);
+            check(com.foglurker.brain.NaughtyOrNice.nicePoints(list) == 0 && com.foglurker.brain.NaughtyOrNice.naughtyPoints(list) == 3, "never both: 0 nice, 3 naughty");
+            killWith(h, net.minecraft.world.entity.EntityType.VILLAGER, hit);
+            check(list.points == -8 && list.streak == 3, "a villager: -5: " + list.points);
+            // Deaths that were not their kill: nothing.
+            killWith(h, net.minecraft.world.entity.EntityType.COW, level.damageSources().fall());
+            killWith(h, net.minecraft.world.entity.EntityType.COW, level.damageSources().lava());
+            check(list.points == -8 && list.streak == 3, "falls and lava count nothing");
+            // Crops (broken the way a player breaks them): grown +2, torn up unripe -2. Farmland jumped on: -2.
+            var crop = h.absolutePos(new net.minecraft.core.BlockPos(6, 0, 6));
+            level.setBlockAndUpdate(crop.below(), net.minecraft.world.level.block.Blocks.FARMLAND.defaultBlockState());
+            level.setBlockAndUpdate(crop, net.minecraft.world.level.block.Blocks.WHEAT.defaultBlockState()
                     .setValue(net.minecraft.world.level.block.CropBlock.AGE, 7));
-            h.getLevel().destroyBlock(wheatPos, true, p);
-            check(list.streak == 6 && list.streakPoints == 6, "farming crops counts nothing");
-            // Two minutes with no kill: the spree is over (what was counted stays counted).
-            list.clock += com.foglurker.brain.NaughtyOrNice.STREAK_GAP_TICKS + 1;
-            killWith(h, cow, hit);
-            check(list.streak == 1 && list.streakPoints == 6 && list.lifetimeQualifying == 6, "after 2 minutes a new spree starts");
-            // ...but kills within 2 minutes of each other keep it going.
-            for (int i = 0; i < 4; i++) {
-                list.clock += com.foglurker.brain.NaughtyOrNice.STREAK_GAP_TICKS;
-                killWith(h, cow, hit);
-            }
-            check(list.streak == 5 && list.streakPoints == 11 && list.lifetimeQualifying == 11, "2 minutes apart is still a spree");
-            // The second-by-second clock ends a spree too (counting only while they play).
+            check(p.gameMode.destroyBlock(crop) && list.points == -6, "a grown crop harvested: +2: " + list.points);
+            level.setBlockAndUpdate(crop, net.minecraft.world.level.block.Blocks.WHEAT.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.CropBlock.AGE, 3));
+            check(p.gameMode.destroyBlock(crop) && list.points == -8, "an unripe crop torn up: -2: " + list.points);
+            level.setBlockAndUpdate(crop, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            var soil = level.getBlockState(crop.below());
+            check(soil.is(net.minecraft.world.level.block.Blocks.FARMLAND), "farmland");
+            soil.getBlock().fallOn(level, soil, crop.below(), p, 10F);
+            check(level.getBlockState(crop.below()).is(net.minecraft.world.level.block.Blocks.DIRT) && list.points == -10,
+                    "farmland trampled: -2: " + list.points);
+            check(said(p).isEmpty(), "nothing said yet: " + said(p));
+            // The 5th bad kill within a minute of the last: a killstreak, and they are told (once).
+            list.clock += com.foglurker.brain.NaughtyOrNice.STREAK_GAP_TICKS;
+            killWith(h, net.minecraft.world.entity.EntityType.COW, hit);
+            check(list.streak == 4 && said(p).isEmpty(), "4 bad kills: no killstreak yet");
+            killWith(h, net.minecraft.world.entity.EntityType.PIG, hit);
+            check(list.streak == 5 && said(p).equals(List.of(com.foglurker.brain.NaughtyOrNice.STREAK_MESSAGE)), "the killstreak message: " + said(p));
+            killWith(h, net.minecraft.world.entity.EntityType.SHEEP, hit);
+            check(list.streak == 6 && said(p).size() == 1 && list.points == -16, "told once: " + said(p));
+            // A minute with no bad kill (on their play clock): it ends, and they are told what it cost them.
             list.streakLastAt = list.clock - com.foglurker.brain.NaughtyOrNice.STREAK_GAP_TICKS;
             long clock = list.clock;
             com.foglurker.brain.NaughtyOrNice.tickSecond(server, FogLurkerSavedData.get(server));
             check(list.clock == clock + 20 && list.streak == 0, "ended by the clock");
-            // Villagers: counted on their own, never in a spree.
-            check(killWith(h, net.minecraft.world.entity.EntityType.VILLAGER, hit), "the villager should die");
-            check(list.lifetimeVillagers == 1 && list.streak == 0 && list.lifetimeQualifying == 11, "a villager is not an animal");
-            // At the next look the spree points make them naughty: one step, and the points are used up.
+            String summary = "You've lost: 4 nice points now: 0 and gained 16 naughty points now: 16\ncurrently: 0 nice points and 16 naughty points";
+            check(said(p).equals(List.of(com.foglurker.brain.NaughtyOrNice.STREAK_MESSAGE, summary)), "the summary: " + said(p));
+            // Fewer than 5 is no killstreak: it ends without a word.
+            SYSTEM_CHAT.clear();
+            for (int i = 0; i < 4; i++) {
+                killWith(h, net.minecraft.world.entity.EntityType.CHICKEN, hit);
+            }
+            list.clock += com.foglurker.brain.NaughtyOrNice.STREAK_GAP_TICKS + 1;
+            com.foglurker.brain.NaughtyOrNice.tickSecond(server, FogLurkerSavedData.get(server));
+            check(list.streak == 0 && said(p).isEmpty() && list.points == -24, "4 kills: no killstreak, no summary: " + said(p));
+            // Their points, asked for.
+            SYSTEM_CHAT.clear();
+            server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "foglurker points");
+            check(said(p).equals(List.of("You currently have 24 naughty points and 0 nice points")), "/foglurker points: " + said(p));
+            list.points = 52;
+            check(com.foglurker.brain.NaughtyOrNice.pointsLine(p).getString().equals("You currently have 0 naughty points and 52 nice points"), "nice");
+            list.points = -24;
+            // At the next look the points they lost make them naughty: one step.
             com.foglurker.brain.NaughtyOrNice.takeSnapshot(p, list);
+            list.lookFrom = 0;
             list.spawnLevel = list.speedLevel = list.damageLevel = list.crucifixLevel = 0;
-            check(com.foglurker.brain.NaughtyOrNice.check(p, list, r) == -1, "killing sprees are naughty");
-            check(list.spawnLevel + list.speedLevel + list.damageLevel + list.crucifixLevel == 1 && list.streakPoints == 0,
-                    "one step worse, points used");
-            check(!list.furious && N != null, "not furious for that");
+            check(com.foglurker.brain.NaughtyOrNice.check(p, list, r) == -1, "losing points is naughty");
+            check(list.spawnLevel + list.speedLevel + list.damageLevel + list.crucifixLevel == 1 && list.lookFrom == list.points,
+                    "one step worse, and the next look starts from here");
+            check(!list.furious, "not furious for that");
             h.succeed();
         });
     }
@@ -7379,61 +7483,53 @@ public final class FogLurkerGameTests {
             RandomSource r = RandomSource.create(7);
             SYSTEM_CHAT.clear();
             try {
-                // 124 counted kills: nothing said yet. The 125th: the owner's warning, once.
+                check(c.santaWarningPoints.get() == 200 && c.santaFuriousPoints.get() == 250, "the warning at 200, FURIOUS at 250");
+                // 199 naughty points: nothing said yet. 200: the owner's warning, once.
                 var list = nice(p);
-                for (int i = 0; i < 124; i++) {
-                    com.foglurker.brain.NaughtyOrNice.onInnocentKilled(p, list);
-                }
-                check(list.lifetimeQualifying == 124 && said(p).isEmpty(), "no warning before 125");
-                com.foglurker.brain.NaughtyOrNice.onInnocentKilled(p, list);
-                check(said(p).equals(List.of(WARNING)) && list.warned, "the warning at 125: " + said(p));
-                for (int i = 0; i < 24; i++) {
-                    com.foglurker.brain.NaughtyOrNice.onInnocentKilled(p, list);
-                }
-                check(!list.furious && said(p).size() == 1, "the warning only once, and not furious at 149");
-                com.foglurker.brain.NaughtyOrNice.onInnocentKilled(p, list);
-                check(list.furious && list.everFurious && said(p).equals(List.of(WARNING, FURIOUS)), "FURIOUS at 150: " + said(p));
+                com.foglurker.brain.NaughtyOrNice.change(p, list, -199);
+                check(said(p).isEmpty() && !list.warned, "no warning before 200");
+                com.foglurker.brain.NaughtyOrNice.change(p, list, -1);
+                check(said(p).equals(List.of(WARNING)) && list.warned, "the warning at 200: " + said(p));
+                com.foglurker.brain.NaughtyOrNice.change(p, list, -49);
+                check(!list.furious && said(p).size() == 1, "the warning only once, and not furious at 249");
+                com.foglurker.brain.NaughtyOrNice.change(p, list, -1);
+                check(list.furious && list.everFurious && said(p).equals(List.of(WARNING, FURIOUS)), "FURIOUS at 250: " + said(p));
                 check(said(v).isEmpty() && said(good).isEmpty(), "only they are told");
-                // One spree crossing both: the warning, then the fury.
-                c.santaWarningKills.set(5);
-                c.santaFuriousKills.set(5);
+                // One step past both: the warning, then the fury.
                 var bl = nice(both);
-                for (int i = 0; i < 5; i++) {
-                    com.foglurker.brain.NaughtyOrNice.onInnocentKilled(both, bl);
-                }
+                com.foglurker.brain.NaughtyOrNice.change(both, bl, -300);
                 check(bl.furious && said(both).equals(List.of(WARNING, FURIOUS)), "both, in order: " + said(both));
-                c.santaWarningKills.set(125);
-                c.santaFuriousKills.set(150);
-                // Villagers: 4 is not enough, the 5th is (real kills, the first and the last).
+                // Real kills get there (villagers, at -5, with the lines set low).
+                c.santaWarningPoints.set(9);
+                c.santaFuriousPoints.set(10);
                 var vl = nice(v);
                 check(killWith(h, net.minecraft.world.entity.EntityType.VILLAGER, v.damageSources().playerAttack(v)), "villager dies");
-                for (int i = 0; i < 3; i++) {
-                    com.foglurker.brain.NaughtyOrNice.onVillagerKilled(v, vl);
-                }
-                check(vl.lifetimeVillagers == 4 && !vl.furious, "4 villagers: not yet");
+                check(vl.points == -5 && !vl.furious && said(v).isEmpty(), "one villager: not yet");
                 killWith(h, net.minecraft.world.entity.EntityType.VILLAGER, v.damageSources().playerAttack(v));
-                check(vl.lifetimeVillagers == 5 && vl.furious && said(v).equals(List.of(FURIOUS)), "the 5th villager: " + said(v));
-                check(vl.lifetimeQualifying == 0 && vl.streakPoints == 0, "villagers never count as animals");
-                // As bad as it gets, and bad again: FURIOUS (the steps stay at their worst).
+                check(vl.points == -10 && vl.furious && said(v).equals(List.of(WARNING, FURIOUS)), "the 2nd villager: " + said(v));
+                c.santaWarningPoints.set(200);
+                c.santaFuriousPoints.set(250);
+                // As bad as it gets, and bad again: FURIOUS (the steps stay at their worst), and at the fury line.
                 var ml = nice(m);
                 com.foglurker.brain.NaughtyOrNice.takeSnapshot(m, ml);
+                ml.lookFrom = ml.points;
                 ml.spawnLevel = ml.speedLevel = ml.damageLevel = 3;
                 ml.crucifixLevel = 1;
-                m.awardStat(net.minecraft.stats.Stats.ENTITY_KILLED.get(net.minecraft.world.entity.EntityType.VILLAGER), 1);
-                check(com.foglurker.brain.NaughtyOrNice.check(m, ml, r) == -1 && ml.crucifixLevel == 2 && !ml.furious,
-                        "not all at the worst yet: one more step, no fury");
-                m.awardStat(net.minecraft.stats.Stats.ENTITY_KILLED.get(net.minecraft.world.entity.EntityType.VILLAGER), 1);
+                com.foglurker.brain.NaughtyOrNice.change(m, ml, -2);
+                check(com.foglurker.brain.NaughtyOrNice.check(m, ml, r) == -1 && ml.crucifixLevel == 2 && !ml.furious, "not all at the worst yet: one more step, no fury");
+                com.foglurker.brain.NaughtyOrNice.change(m, ml, -2);
                 check(com.foglurker.brain.NaughtyOrNice.check(m, ml, r) == -1 && ml.furious, "all at the worst and bad again: FURIOUS");
                 check(ml.spawnLevel == 3 && ml.speedLevel == 3 && ml.damageLevel == 3 && ml.crucifixLevel == 2, "steps kept");
+                check(com.foglurker.brain.NaughtyOrNice.naughtyPoints(ml) == 250, "FURIOUS is at the fury line: " + com.foglurker.brain.NaughtyOrNice.naughtyPoints(ml));
                 // Neutral and nice players: nothing.
                 var gl = nice(good);
-                check(!gl.furious && !gl.everFurious && gl.lifetimeQualifying == 0, "a neutral player is untouched");
+                check(!gl.furious && !gl.everFurious && gl.points == 0, "a neutral player is untouched");
                 for (var w : com.foglurker.brain.NaughtyOrNice.Worse.values()) {
                     check(com.foglurker.brain.NaughtyOrNice.factor(good, w) == 1.0, "neutral " + w + " at 1x");
                 }
             } finally {
-                c.santaWarningKills.set(125);
-                c.santaFuriousKills.set(150);
+                c.santaWarningPoints.set(200);
+                c.santaFuriousPoints.set(250);
             }
             h.succeed();
         });
@@ -7584,53 +7680,45 @@ public final class FogLurkerGameTests {
             list.speedLevel = 2;
             list.damageLevel = 0;
             list.crucifixLevel = 1;
-            for (int i = 0; i < 150; i++) {
-                com.foglurker.brain.NaughtyOrNice.onInnocentKilled(p, list);
-            }
+            com.foglurker.brain.NaughtyOrNice.change(p, list, -250);
             check(list.furious, "FURIOUS");
             com.foglurker.brain.NaughtyOrNice.takeSnapshot(p, list);
-            list.streakPoints = 0;
-            // Good deeds while FURIOUS: no present, nothing gets better, but they count. (Each kind of deed only so much
-            // per look: a thousand trades count as eight.)
+            list.lookFrom = list.points;
+            // Good deeds while FURIOUS: the points come back up, but no present and nothing gets better. (Each kind of
+            // deed their statistics show counts only so much per look: a thousand trades count as eight.)
             Runnable goodLook = () -> {
                 p.awardStat(net.minecraft.stats.Stats.RAID_WIN, 2);
                 p.awardStat(net.minecraft.stats.Stats.TRADED_WITH_VILLAGER, 1000);
                 p.awardStat(net.minecraft.stats.Stats.ANIMALS_BRED, 5);
-                p.awardStat(net.minecraft.stats.Stats.ENTITY_KILLED.get(net.minecraft.world.entity.EntityType.ZOMBIE), 4);
-                p.awardStat(net.minecraft.stats.Stats.ENTITY_KILLED.get(net.minecraft.world.entity.EntityType.PILLAGER), 4);
-                p.awardStat(net.minecraft.stats.Stats.ENTITY_KILLED.get(net.minecraft.world.entity.EntityType.VINDICATOR), 4);
             };
             goodLook.run();
-            check(com.foglurker.brain.NaughtyOrNice.score(p, list) == 45, "45 points: " + com.foglurker.brain.NaughtyOrNice.score(p, list));
+            check(com.foglurker.brain.NaughtyOrNice.score(p, list) == 33, "33 points: " + com.foglurker.brain.NaughtyOrNice.score(p, list));
             int items = p.getInventory().items.stream().mapToInt(ItemStack::getCount).sum();
             SYSTEM_CHAT.clear();
-            check(com.foglurker.brain.NaughtyOrNice.check(p, list, r) == 1 && list.furious && list.redemption == 45, "45 of 100");
+            check(com.foglurker.brain.NaughtyOrNice.check(p, list, r) == 1 && list.furious && com.foglurker.brain.NaughtyOrNice.naughtyPoints(list) == 217, "still FURIOUS at 217");
             check(p.getInventory().items.stream().mapToInt(ItemStack::getCount).sum() == items, "no present");
             check(list.spawnLevel == 1 && list.speedLevel == 2 && list.damageLevel == 0 && list.crucifixLevel == 1, "nothing better");
-            check(said(p).size() == 1 && said(p).get(0).contains("45/100"), "told how far: " + said(p));
-            // The FogLurker's bonus alone does not count towards it.
-            check(com.foglurker.brain.NaughtyOrNice.onLurkerBeaten(p, UUID.randomUUID()), "beaten");
-            check(com.foglurker.brain.NaughtyOrNice.check(p, list, r) == 1 && list.redemption == 45 && list.furious, "the bonus is not redemption");
+            check(said(p).size() == 1 && said(p).get(0).contains("217 naughty points") && said(p).get(0).contains("under 200"),
+                    "told how far: " + said(p));
             // Being bad while FURIOUS: still a step worse (saved), never better.
-            p.awardStat(net.minecraft.stats.Stats.ENTITY_KILLED.get(net.minecraft.world.entity.EntityType.VILLAGER), 1);
+            com.foglurker.brain.NaughtyOrNice.change(p, list, -10);
             check(com.foglurker.brain.NaughtyOrNice.check(p, list, r) == -1 && list.furious, "naughty");
             int steps = list.spawnLevel + list.speedLevel + list.damageLevel + list.crucifixLevel;
             check(steps == 5, "one saved step worse: " + steps);
             int[] saved = {list.spawnLevel, list.speedLevel, list.damageLevel, list.crucifixLevel};
             check(com.foglurker.brain.NaughtyOrNice.factor(p, com.foglurker.brain.NaughtyOrNice.Worse.SPEED) == 3.0, "still 3x");
-            goodLook.run();
-            com.foglurker.brain.NaughtyOrNice.check(p, list, r);
-            check(list.redemption == 90 && list.furious, "90 of 100");
-            goodLook.run();
+            // Back under the warning line: forgiven (200 is not under it yet).
             SYSTEM_CHAT.clear();
-            com.foglurker.brain.NaughtyOrNice.check(p, list, r);
-            // Forgiven: the fury ends, and the saved steps are back exactly.
-            check(!list.furious && list.everFurious && said(p).equals(List.of(FORGIVEN)), "forgiven: " + said(p));
+            com.foglurker.brain.NaughtyOrNice.change(p, list, 27);
+            check(list.furious && com.foglurker.brain.NaughtyOrNice.naughtyPoints(list) == 200 && said(p).isEmpty(), "200: still FURIOUS");
+            com.foglurker.brain.NaughtyOrNice.change(p, list, 1);
+            check(!list.furious && list.everFurious && said(p).equals(List.of(FORGIVEN)), "forgiven at 199: " + said(p));
             check(list.spawnLevel == saved[0] && list.speedLevel == saved[1] && list.damageLevel == saved[2] && list.crucifixLevel == saved[3],
                     "the saved steps, exactly");
-            check(com.foglurker.brain.NaughtyOrNice.factor(p, com.foglurker.brain.NaughtyOrNice.Worse.SPEED)
-                    == com.foglurker.brain.NaughtyOrNice.STEPS[saved[1]], "speed back to its saved step");
+            check(com.foglurker.brain.NaughtyOrNice.factor(p, com.foglurker.brain.NaughtyOrNice.Worse.SPEED) == com.foglurker.brain.NaughtyOrNice.STEPS[saved[1]], "speed back to its saved step");
             // But never again a present, nor a step undone.
+            com.foglurker.brain.NaughtyOrNice.takeSnapshot(p, list);
+            list.lookFrom = list.points;
             goodLook.run();
             items = p.getInventory().items.stream().mapToInt(ItemStack::getCount).sum();
             SYSTEM_CHAT.clear();
@@ -7640,16 +7728,9 @@ public final class FogLurkerGameTests {
                     "no step undone, ever again");
             check(com.foglurker.brain.NaughtyOrNice.forgive(p, list, r) == null, "forgive does nothing now");
             check(said(p).size() == 1 && said(p).get(0).contains("no more presents"), "told: " + said(p));
-            // The old kills never make him FURIOUS again...
-            for (int i = 0; i < 5; i++) {
-                com.foglurker.brain.NaughtyOrNice.onInnocentKilled(p, list);
-            }
-            check(!list.furious && !list.warned && list.lifetimeQualifying == 155, "a new count: " + list.lifetimeQualifying);
-            // ...new ones can.
+            // New bad deeds can make him FURIOUS again (the warning first).
             SYSTEM_CHAT.clear();
-            for (int i = 0; i < 145; i++) {
-                com.foglurker.brain.NaughtyOrNice.onInnocentKilled(p, list);
-            }
+            com.foglurker.brain.NaughtyOrNice.change(p, list, -(250 - com.foglurker.brain.NaughtyOrNice.naughtyPoints(list)));
             check(list.furious && said(p).equals(List.of(WARNING, FURIOUS)), "FURIOUS again: " + said(p));
             check(list.spawnLevel == saved[0] && list.speedLevel == saved[1], "the saved steps untouched by the new fury");
             h.succeed();
@@ -7668,24 +7749,25 @@ public final class FogLurkerGameTests {
             ServerPlayer other = player(h, 0.5, 14.5);
             kickOtherPlayers(server, p, other);
             var list = nice(p);
+            list.points = 0;
             try {
-                // A spree going on is not interrupted by the victory.
+                // A killstreak going on is not interrupted by the victory.
                 for (int i = 0; i < 3; i++) {
-                    com.foglurker.brain.NaughtyOrNice.onInnocentKilled(p, list);
+                    com.foglurker.brain.NaughtyOrNice.onBadKill(p, list, -2);
                 }
-                // The real thing: their killing blow. +10, its loot as always, and nothing naughty.
+                // The real thing: their killing blow. +10 (not +2 more as a monster), its loot as always.
                 data.setDifficulty(LurkerDifficulty.DEATHWISH);
                 SYSTEM_CHAT.clear();
                 FogLurkerEntity prey = hunter(h, p, 4.5, 4.5);
                 prey.invulnerableTime = 0;
                 prey.hurt(p.damageSources().playerAttack(p), 100000F);
                 check(prey.isDeadOrDying(), "it should die");
-                check(list.bonusPoints == 10 && said(p).stream().filter(VICTORY::equals).count() == 1, "+10, once: " + list.bonusPoints + " " + said(p));
-                check(list.streak == 3 && list.streakPoints == 0 && list.lifetimeQualifying == 0, "neutral, and the spree goes on");
-                check(list.doubleUntil == list.clock + 24000, "the next spree judged harder for a day");
+                check(list.points == 4 && said(p).stream().filter(VICTORY::equals).count() == 1, "+10, once: " + list.points + " " + said(p));
+                check(list.streak == 3, "the killstreak goes on");
+                check(list.doubleUntil == list.clock + 24000, "the consequence: the next killstreak judged harder for a day");
                 // Never twice for one: a second death call, a duplicate event.
                 prey.die(p.damageSources().playerAttack(p));
-                check(!com.foglurker.brain.NaughtyOrNice.onLurkerBeaten(p, prey.getUUID()) && list.bonusPoints == 10, "counted once");
+                check(!com.foglurker.brain.NaughtyOrNice.onLurkerBeaten(p, prey.getUUID()) && list.points == 4, "counted once");
                 // Sent away, or killed by something else: nothing.
                 FogLurkerEntity gone = hunter(h, p, 8.5, 8.5);
                 gone.brain().vanish(false);
@@ -7693,57 +7775,57 @@ public final class FogLurkerGameTests {
                 FogLurkerEntity burnt = hunter(h, p, 8.5, 2.5);
                 burnt.invulnerableTime = 0;
                 burnt.hurt(h.getLevel().damageSources().lava(), 100000F);
-                check(list.bonusPoints == 10, "no bonus without their killing blow");
-                check(nice(other).bonusPoints == 0, "nothing for anyone else");
-                // Short sprees do not use it up.
-                list.streak = 0;
+                check(list.points == 4, "nothing without their killing blow");
+                check(nice(other).points == 0, "nothing for anyone else");
+                // Short killstreaks do not use it up.
+                list.clock += 1201;
                 for (int i = 0; i < 4; i++) {
-                    com.foglurker.brain.NaughtyOrNice.onInnocentKilled(p, list);
+                    com.foglurker.brain.NaughtyOrNice.onBadKill(p, list, -2);
                 }
-                list.clock += 2401;
-                check(list.streakPoints == 0 && list.doubleUntil > list.clock, "4 kills: nothing, still waiting");
-                // The next spree of 5: double, the first five included; the count itself is not doubled.
+                list.clock += 1201;
+                check(list.points == -4 && list.doubleUntil > list.clock, "4 kills: normal, still waiting: " + list.points);
+                // The next killstreak of 5: twice as harsh, the first five included.
+                int from = list.points;
                 for (int i = 0; i < 5; i++) {
-                    com.foglurker.brain.NaughtyOrNice.onInnocentKilled(p, list);
+                    com.foglurker.brain.NaughtyOrNice.onBadKill(p, list, -2);
                 }
-                check(list.streakPoints == 10 && list.lifetimeQualifying == 5 && list.doubleUntil == 0, "5 kills: 10 points");
-                com.foglurker.brain.NaughtyOrNice.onInnocentKilled(p, list);
-                check(list.streakPoints == 12 && list.lifetimeQualifying == 6, "the 6th: 2");
-                // Its day is up during the spree: normal from then.
+                check(list.points == from - 20 && list.doubleUntil == 0, "5 kills: twice as harsh: " + (list.points - from));
+                com.foglurker.brain.NaughtyOrNice.onBadKill(p, list, -2);
+                check(list.points == from - 24, "the 6th: twice");
+                // Its day is up during the killstreak: normal from then.
                 list.clock = list.streakDoubleUntil;
                 list.streakLastAt = list.clock;
-                com.foglurker.brain.NaughtyOrNice.onInnocentKilled(p, list);
-                check(list.streakPoints == 13, "the day is over: 1");
-                // The spree after: normal (used once).
-                list.clock += 2401;
+                com.foglurker.brain.NaughtyOrNice.onBadKill(p, list, -2);
+                check(list.points == from - 26, "the day is over: normal");
+                // The killstreak after: normal (used once).
+                list.clock += 1201;
+                from = list.points;
                 for (int i = 0; i < 5; i++) {
-                    com.foglurker.brain.NaughtyOrNice.onInnocentKilled(p, list);
+                    com.foglurker.brain.NaughtyOrNice.onBadKill(p, list, -2);
                 }
-                check(list.streakPoints == 18, "the next spree is normal: " + list.streakPoints);
-                // A day of play passes with no spree: gone. (Their play, not the sky: sleeping changes nothing.)
-                list.clock += 2401;
+                check(list.points == from - 10, "the next killstreak is normal: " + (list.points - from));
+                // A day of play passes with no killstreak: gone. (Their play, not the sky: sleeping changes nothing.)
+                list.clock += 1201;
                 com.foglurker.brain.NaughtyOrNice.onLurkerBeaten(p, UUID.randomUUID());
                 h.getLevel().setDayTime(h.getLevel().getDayTime() + 24000);
                 check(list.doubleUntil == list.clock + 24000, "the sky is not the clock");
                 list.clock += 24001;
-                list.streak = 0;
-                list.streakPoints = 0;
+                from = list.points;
                 for (int i = 0; i < 5; i++) {
-                    com.foglurker.brain.NaughtyOrNice.onInnocentKilled(p, list);
+                    com.foglurker.brain.NaughtyOrNice.onBadKill(p, list, -2);
                 }
-                check(list.streakPoints == 5, "a day later: normal");
+                check(list.points == from - 10, "a day later: normal");
                 // Another victory starts the day again, never more than 2x.
-                list.clock += 2401;
-                list.streakPoints = 0;
+                list.clock += 1201;
                 com.foglurker.brain.NaughtyOrNice.onLurkerBeaten(p, UUID.randomUUID());
                 list.clock += 20000;
                 com.foglurker.brain.NaughtyOrNice.onLurkerBeaten(p, UUID.randomUUID());
                 check(list.doubleUntil == list.clock + 24000, "refreshed, not added: " + (list.doubleUntil - list.clock));
+                from = list.points;
                 for (int i = 0; i < 5; i++) {
-                    com.foglurker.brain.NaughtyOrNice.onInnocentKilled(p, list);
+                    com.foglurker.brain.NaughtyOrNice.onBadKill(p, list, -2);
                 }
-                check(list.streakPoints == 10, "2x, never 4x: " + list.streakPoints);
-                check(list.bonusPoints == 40, "+10 each victory: " + list.bonusPoints);
+                check(list.points == from - 20, "2x, never 4x: " + (list.points - from));
             } finally {
                 data.setDifficulty(before);
             }
@@ -7764,38 +7846,35 @@ public final class FogLurkerGameTests {
             list.speedLevel = 1;
             list.clock = 5000;
             for (int i = 0; i < 3; i++) {
-                com.foglurker.brain.NaughtyOrNice.onInnocentKilled(p, list);
+                com.foglurker.brain.NaughtyOrNice.onBadKill(p, list, -2);
             }
             com.foglurker.brain.NaughtyOrNice.onLurkerBeaten(p, UUID.randomUUID());
-            for (int i = 0; i < 5; i++) {
-                com.foglurker.brain.NaughtyOrNice.onVillagerKilled(p, list);
-            }
+            com.foglurker.brain.NaughtyOrNice.change(p, list, -300);
             check(list.furious, "FURIOUS");
             // A save from before all this loads as nothing new (not FURIOUS, nothing counted).
             var old = list.save();
-            for (String k : List.of("clock", "streakPoints", "bonusPoints", "streak", "streakAt", "streakDoubled", "streakDoubleUntil",
-                    "doubleUntil", "qualifying", "villagers", "baseQualifying", "baseVillagers", "warned", "furious", "everFurious",
-                    "redemption", "furiousSpawnAt")) {
+            for (String k : List.of("points", "lookFrom", "clock", "streak", "streakAt", "streakStart", "streakBase", "streakAnnounced",
+                    "streakDoubled", "streakDoubleUntil", "doubleUntil", "warned", "furious", "everFurious", "furiousSpawnAt")) {
                 check(old.contains(k), "saved: " + k);
                 old.remove(k);
             }
             var fresh = new com.foglurker.learning.NiceList();
             fresh.load(old);
-            check(!fresh.furious && !fresh.everFurious && fresh.clock == 0 && fresh.streak == 0 && fresh.lifetimeVillagers == 0
-                    && fresh.speedLevel == 1, "an old save: nothing new, the steps kept");
+            check(!fresh.furious && !fresh.everFurious && fresh.clock == 0 && fresh.streak == 0 && fresh.points == 0
+                    && fresh.speedLevel == 1, "an old save: no points, nothing new, the steps kept");
             // A restart: everything back exactly (through the whole profile).
             var omens = new com.foglurker.learning.OmenNotes();
             omens.load(data.profile(p.getUUID()).omens.save());
             var back = omens.nice;
-            check(back.furious && back.everFurious && back.clock == 5000 && back.streak == 3 && back.bonusPoints == 10
-                    && back.doubleUntil == 5000 + 24000 && back.lifetimeVillagers == 5 && back.speedLevel == 1
+            check(back.furious && back.everFurious && back.clock == 5000 && back.streak == 3 && back.points == list.points
+                    && back.streakStart == list.streakStart && back.doubleUntil == 5000 + 24000 && back.speedLevel == 1
                     && back.nextFuriousSpawnAt == list.nextFuriousSpawnAt, "saved and loaded unchanged");
-            // A hand-edited save: FURIOUS means it has been FURIOUS; the count never starts above what was counted.
+            // A hand-edited save: FURIOUS means it has been FURIOUS; the points stay in range.
             var edited = list.save();
             edited.putBoolean("everFurious", false);
-            edited.putInt("baseVillagers", 99);
+            edited.putInt("points", Integer.MIN_VALUE);
             fresh.load(edited);
-            check(fresh.everFurious && fresh.baseVillagers == 5, "clamped");
+            check(fresh.everFurious && fresh.points == -com.foglurker.learning.NiceList.MAX_POINTS, "clamped");
             // Death: the same list, the same fury. (Before travelling: a player still arriving in a dimension cannot be hurt.)
             p.hurt(h.getLevel().damageSources().fellOutOfWorld(), 100000F);
             check(!p.isAlive(), "dead");
@@ -7807,7 +7886,7 @@ public final class FogLurkerGameTests {
             var nether = server.getLevel(net.minecraft.world.level.Level.NETHER);
             check(nether != null, "no nether");
             again.teleportTo(nether, 0.5, 100, 0.5, 0F, 0F);
-            check(com.foglurker.brain.NaughtyOrNice.furious(again) && list.streak == 3, "FURIOUS in the Nether");
+            check(com.foglurker.brain.NaughtyOrNice.furious(again) && list.streak == 3, "FURIOUS in the Nether, the killstreak still on");
             if (com.foglurker.config.FogLurkerConfig.COMMON.overworldOnly.get()) {
                 check(LurkerDirector.furiousVisit(again) == LurkerDirector.FuriousVisit.NOT_NOW, "not in the Nether");
             }
@@ -7849,9 +7928,11 @@ public final class FogLurkerGameTests {
             try {
                 list.spawnLevel = list.speedLevel = list.damageLevel = list.crucifixLevel = 0;
                 com.foglurker.brain.NaughtyOrNice.takeSnapshot(p, list);
-                p.awardStat(net.minecraft.stats.Stats.ENTITY_KILLED.get(net.minecraft.world.entity.EntityType.VILLAGER), 1);
+                list.lookFrom = list.points;
+                check(killWith(h, net.minecraft.world.entity.EntityType.VILLAGER, p.damageSources().playerAttack(p)), "the villager dies");
                 p.awardStat(net.minecraft.stats.Stats.TRADED_WITH_VILLAGER, 3);
-                check(com.foglurker.brain.NaughtyOrNice.score(p, list) == -7, "a villager killed outweighs 3 trades");
+                check(com.foglurker.brain.NaughtyOrNice.score(p, list) == 3 && list.points - list.lookFrom == -5,
+                        "a villager killed (-5) outweighs 3 trades (+3)");
                 SYSTEM_CHAT.clear();
                 int before = p.getInventory().items.stream().mapToInt(ItemStack::getCount).sum();
                 check(com.foglurker.brain.NaughtyOrNice.check(p, list, r) == -1, "naughty");

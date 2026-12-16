@@ -17,9 +17,11 @@ public final class InterventionEvents {
 
     /**
      * The last moment before a hit lands: after armour and absorption, before health is taken and before a Totem of
-     * Undying is looked at. A Crucifix that answers the killing blow cancels the hit, so no totem is ever used for it.
+     * Undying is looked at; and after every other mod's change to the hit (LOWEST, as on NeoForge), so what it answers
+     * is the hit that really lands. A Crucifix that answers the killing blow cancels the hit, so no totem is ever used for
+     * it.
      */
-    @SubscribeEvent(priority = EventPriority.HIGH)
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDamage(LivingDamageEvent event) {
         if (event.getEntity() instanceof ServerPlayer p && DivineIntervention.tryIntervene(p, event.getSource(), event.getAmount())) {
             event.setCanceled(true);

@@ -2300,7 +2300,14 @@ public final class LurkerBrain {
         intervention = null;
         mob.setNoGravity(false);
         mob.fallDistance = 0;
-        mob.teleportTo(spot.x, spot.y, spot.z);
+        double dx = spot.x - mob.getX();
+        double dz = spot.z - mob.getZ();
+        if (dx * dx + dz * dz < 0.25 && spot.y <= mob.getY() + 0.01) {
+            // Falling straight onto it: it keeps falling, in sight (teleported, it looked as if it had just vanished).
+            com.foglurker.world.KnockedOff.mark(mob, 200); // (the fall does not hurt it)
+        } else {
+            mob.teleportTo(spot.x, spot.y, spot.z);
+        }
         if (saved == null || !canAttack(saved)) {
             vanish(false); // nobody to come back for
             return;

@@ -120,7 +120,12 @@ public final class ModEvents {
             }
             return InteractionResult.PASS;
         });
-        PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) -> AfkTracker.onActivity(player));
+        PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) -> {
+            AfkTracker.onActivity(player);
+            if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
+                com.foglurker.brain.NaughtyOrNice.onBlockBroken(sp, state); // (a crop harvested, or torn up)
+            }
+        });
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> FogLurkerCommands.register(dispatcher));
     }

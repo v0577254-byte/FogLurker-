@@ -1,0 +1,37 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "foglurker:crucifix"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    },
+    "has_crucifix_ingredient": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "minecraft:iron_bars",
+              "minecraft:gold_block",
+              "minecraft:iron_block"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_crucifix_ingredient",
+      "has_the_recipe"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "foglurker:crucifix"
+    ]
+  },
+  "sends_telemetry_event": false
+}

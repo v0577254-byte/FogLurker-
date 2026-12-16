@@ -64,6 +64,8 @@ public final class DivineIntervention {
     static final int LIFT_AT = 185;
     static final int BREAK_AT = 225;
     static final int END_AT = 265;
+    /** For the game tests: how long the whole scene takes (ticks). */
+    public static final int END_AT_FOR_TESTS = END_AT;
     /** Escaping: it twists free of the hand and drops for this long, then lands far away (see {@link #escape}). */
     public static final int BREAK_TICKS = 20;
     /** Banished: its last ticks in the hand, gone limp. */
@@ -325,10 +327,22 @@ public final class DivineIntervention {
     }
 
     /**
-     * Where it lands when it breaks free: about 50 blocks from the player it was about to kill, on safe loaded ground;
-     * closer if nothing fits; straight below where it was as the last resort.
+     * Where it comes down when it breaks free: on the ground right below where it fell from the hand, if that is dry
+     * ground it fits on (it drops in front of them, then glares, then comes). Otherwise the nearest dry ground (never
+     * into water, where it would only scream and go); about 50 blocks from the player only if there is none near.
      */
     Vec3 landingSpot(ServerLevel level, @Nullable ServerPlayer saved) {
+        Vec3 at = mob.position();
+        int x = net.minecraft.util.Mth.floor(at.x);
+        int z = net.minecraft.util.Mth.floor(at.z);
+        BlockPos below = SpotFinder.ground(level, x, z, BlockPos.containing(base).getY(), true);
+        if (below != null && Math.abs(below.getY() - base.y) <= 8 && fits(level, Vec3.atBottomCenterOf(below))) {
+            return new Vec3(at.x, below.getY(), at.z); // (straight down: it just keeps falling)
+        }
+        Vec3 dry = SpotFinder.nearestDryGround(level, new Vec3(at.x, base.y, at.z), new Vec3(at.x, base.y, at.z), 12);
+        if (dry != null && fits(level, dry)) {
+            return dry;
+        }
         if (saved != null && saved.level() == level) {
             Vec3 spot = SpotFinder.findSpawn(level, saved, 45, 55, null, false, false, mob.getRandom());
             if (spot == null) {
@@ -341,6 +355,10 @@ public final class DivineIntervention {
         BlockPos g = SpotFinder.ground(level, BlockPos.containing(base).getX(), BlockPos.containing(base).getZ(),
                 BlockPos.containing(base).getY(), false);
         return g != null ? Vec3.atBottomCenterOf(g) : base;
+    }
+
+    private boolean fits(ServerLevel level, Vec3 spot) {
+        return level.noCollision(mob, mob.getBoundingBox().move(spot.subtract(mob.position())));
     }
 
     // =================================================================== the hands and the clouds
