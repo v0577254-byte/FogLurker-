@@ -32,8 +32,9 @@ public record OmenPacket(byte kind, int ticks, long[] positions) {
     /** The Crucifix is used up: it flies up and spins in front of them, as a Totem of Undying does (their screen only). */
     public static final byte CRUCIFIX_POP = 9;
 
-    public static OmenPacket crucifixPop() {
-        return new OmenPacket(CRUCIFIX_POP, 0, new long[0]);
+    /** @param abandoned the one found in churches (its old look spins up), else the crafted one */
+    public static OmenPacket crucifixPop(boolean abandoned) {
+        return new OmenPacket(CRUCIFIX_POP, abandoned ? 1 : 0, new long[0]);
     }
 
     public static OmenPacket fakeSave(int ticks) {

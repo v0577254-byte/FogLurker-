@@ -101,7 +101,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "foglurker:crucifix",
+          "name": "foglurker:abandoned_crucifix",
           "weight": 15
         },
         {

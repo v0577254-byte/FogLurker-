@@ -4815,7 +4815,7 @@ public final class FogLurkerGameTests implements FabricGameTest {
     }
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "recipes", timeoutTicks = 20)
-    public void theCrucifixIsCraftedFromIronBarsIngotsAndAGoldOrIronBlock(GameTestHelper h) {
+    public void theCrucifixIsCraftedFromIronDownTheMiddleAndCopperAcross(GameTestHelper h) {
         logged(h, () -> {
             var server = h.getLevel().getServer();
             var recipe = server.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("foglurker", "crucifix")).map(r -> (Object) r.value()).orElse(null);
@@ -4825,14 +4825,15 @@ public final class FogLurkerGameTests implements FabricGameTest {
                     && shaped.getResultItem(server.registryAccess()).getCount() == 1, "it makes one crucifix");
             check(shaped.getWidth() == 3 && shaped.getHeight() == 3, "a 3x3 grid");
             var in = shaped.getIngredients();
-            ItemStack bars = new ItemStack(Items.IRON_BARS);
-            ItemStack ingot = new ItemStack(Items.IRON_INGOT);
-            // Row 1: bars, ingot, bars. Row 2: ingot, gold or iron block, ingot. Row 3: nothing, ingot, nothing.
-            check(in.get(0).test(bars) && in.get(1).test(ingot) && in.get(2).test(bars), "row 1: iron bars, iron ingot, iron bars");
-            check(in.get(3).test(ingot) && in.get(5).test(ingot), "row 2: iron ingots at the sides");
-            check(in.get(4).test(new ItemStack(Items.GOLD_BLOCK)) && in.get(4).test(new ItemStack(Items.IRON_BLOCK))
-                    && !in.get(4).test(new ItemStack(Items.DIAMOND_BLOCK)), "row 2 middle: a gold block or an iron block");
-            check(in.get(6).isEmpty() && in.get(7).test(ingot) && in.get(8).isEmpty(), "row 3: nothing, iron ingot, nothing");
+            ItemStack iron = new ItemStack(Items.IRON_INGOT);
+            ItemStack copper = new ItemStack(Items.COPPER_INGOT);
+            // Iron down the middle, copper across. Row 1: nothing, iron ingot, nothing. Row 2: copper ingot, a copper or iron
+            // block, copper ingot. Row 3: nothing, iron ingot, nothing.
+            check(in.get(0).isEmpty() && in.get(1).test(iron) && in.get(2).isEmpty(), "row 1: nothing, iron ingot, nothing");
+            check(in.get(3).test(copper) && in.get(5).test(copper) && !in.get(3).test(iron), "row 2: copper ingots at the sides");
+            check(in.get(4).test(new ItemStack(Items.COPPER_BLOCK)) && in.get(4).test(new ItemStack(Items.IRON_BLOCK))
+                    && !in.get(4).test(new ItemStack(Items.GOLD_BLOCK)), "row 2 middle: a copper block or an iron block");
+            check(in.get(6).isEmpty() && in.get(7).test(iron) && in.get(8).isEmpty(), "row 3: nothing, iron ingot, nothing");
             h.succeed();
         });
     }
@@ -4858,7 +4859,10 @@ public final class FogLurkerGameTests implements FabricGameTest {
                 check(!l.brain().inIntervention() && p.getMainHandItem().getCount() == 1,
                         "absorbed: the crucifix is not used (health " + p.getHealth() + ", absorption " + p.getAbsorptionAmount() + ")");
                 check(Math.abs(p.getHealth() - 4F) < 0.01F && p.getAbsorptionAmount() < 0.01F, "4 health left: " + p.getHealth());
-                // The same hit with only 2 absorption: it would kill, and the crucifix answers.
+                // The same hit with only 2 absorption: it would kill, and the crucifix answers (the old one from a church
+                // works just the same).
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+                        new ItemStack(com.foglurker.registry.ModItems.ABANDONED_CRUCIFIX.get()));
                 p.setHealth(6F);
                 p.setAbsorptionAmount(2F);
                 p.invulnerableTime = 0;
@@ -4936,7 +4940,7 @@ public final class FogLurkerGameTests implements FabricGameTest {
             var reg = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
             var sets = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE_SET);
             check(sets.get(fid("churches")) != null, "the churches structure set is not registered");
-            var crucifix = com.foglurker.registry.ModItems.CRUCIFIX.get();
+            var crucifix = com.foglurker.registry.ModItems.ABANDONED_CRUCIFIX.get(); // (the churches have the old one)
             for (String n : com.foglurker.world.FogStructures.CHURCHES) {
                 check(reg.get(fid(n)) != null, n + " is not registered");
                 var template = server.getStructureManager().get(fid(n));

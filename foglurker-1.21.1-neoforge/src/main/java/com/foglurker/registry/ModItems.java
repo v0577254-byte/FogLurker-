@@ -28,8 +28,11 @@ public final class ModItems {
     public static final Reg<Item> INGOT_OF_THE_FOG = item("ingot_of_the_fog",
             p -> new FogDropItem(p.rarity(Rarity.EPIC), "Fog, pressed solid. Very rare."));
     public static final Reg<Item> PROTECTOR_OF_THE_FOG = item("protector_of_the_fog", ProtectorOfTheFogItem::new);
-    /** Answers the Fog Lurker's killing blow once (see brain/DivineIntervention). Church loot only. */
+    /** Answers the Fog Lurker's killing blow once (see brain/DivineIntervention). Crafted: looks new. */
     public static final Reg<Item> CRUCIFIX = item("crucifix",
+            p -> new com.foglurker.item.CrucifixItem(p.rarity(Rarity.RARE)));
+    /** The same, but old: what the churches have (looks rusted and green with age; works the same). */
+    public static final Reg<Item> ABANDONED_CRUCIFIX = item("abandoned_crucifix",
             p -> new com.foglurker.item.CrucifixItem(p.rarity(Rarity.RARE)));
     /** Turns netherite (or diamond) armour into Armour of the Fog at a smithing table. */
     public static final Reg<Item> ASCENSION_FROM_THE_FOG_SMITHING_TEMPLATE = item("ascension_from_the_fog_smithing_template",
@@ -83,6 +86,7 @@ public final class ModItems {
         if (e.getTabKey() == CreativeModeTabs.COMBAT) {
             e.accept(PROTECTOR_OF_THE_FOG.get());
             e.accept(CRUCIFIX.get());
+            e.accept(ABANDONED_CRUCIFIX.get());
             for (int i = 0; i < 8; i++) {
                 e.accept(com.foglurker.armor.FogArmor.supplier(i).get());
             }

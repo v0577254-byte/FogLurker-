@@ -190,6 +190,7 @@ public final class DivineIntervention {
             return false;
         }
         ItemStack held = victim.getItemInHand(hand);
+        boolean abandoned = held.is(com.foglurker.registry.ModItems.ABANDONED_CRUCIFIX.get());
         held.shrink(1); // (one, even from a stack made by commands)
         victim.level().playSound(null, victim.getX(), victim.getY(), victim.getZ(), SoundEvents.TOTEM_USE,
                 SoundSource.PLAYERS, 0.6F, 0.6F);
@@ -197,7 +198,7 @@ public final class DivineIntervention {
         if (victim.level() instanceof ServerLevel sl) {
             sl.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, victim.getX(), victim.getY() + 1.0, victim.getZ(), 60, 0.4, 0.8, 0.4, 0.5);
         }
-        com.foglurker.network.ModNetwork.send(victim, com.foglurker.network.OmenPacket.crucifixPop());
+        com.foglurker.network.ModNetwork.send(victim, com.foglurker.network.OmenPacket.crucifixPop(abandoned));
         double chance = FogLurkerConfig.COMMON.crucifixBanishChance.get()
                 * NaughtyOrNice.factor(victim, NaughtyOrNice.Worse.CRUCIFIX); // (less for someone who has been bad)
         brain.startIntervention(victim, chooseOutcome(chance, lurker.getRandom()));

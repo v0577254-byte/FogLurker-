@@ -13,8 +13,8 @@
         "items": [
           {
             "items": [
-              "minecraft:iron_bars",
-              "minecraft:gold_block",
+              "minecraft:copper_ingot",
+              "minecraft:copper_block",
               "minecraft:iron_block"
             ]
           }

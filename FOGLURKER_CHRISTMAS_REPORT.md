@@ -2115,9 +2115,9 @@ within 12 blocks; the far spot is the last resort. A game test plays the whole e
 lands within a few blocks of where it was taken, unhurt and enraged.
 
 ### Crucifix recipe
-Shaped: iron bars, iron ingot, iron bars / iron ingot, gold block or iron block, iron ingot / nothing, iron ingot,
-nothing. One Crucifix. It shows in the recipe book once the player has iron bars, an iron block or a gold block. A game
-test checks every slot of the recipe.
+Shaped, iron down the middle and copper across (the owner's second version, the same evening): nothing, iron ingot,
+nothing / copper ingot, copper block or iron block, copper ingot / nothing, iron ingot, nothing. One Crucifix. It shows
+in the recipe book once the player has a copper ingot, a copper block or an iron block. A game test checks every slot.
 
 ### Naughty or nice: one points slider (replaces the earlier scoring)
 - **Points, at once, as the owner set them:** killing a passive mob -2, an aggressive mob +2, a villager -5, an iron
@@ -2168,10 +2168,12 @@ integrations); wave 2 tried to disprove each finding against the NeoForge, Fabri
 **Game tests after all of this: Forge 144/144, Fabric 144/144, NeoForge 144/144.**
 
 ### The Crucifix: a metal look, and a totem pop
-- **New texture** (the owner asked for something metal, like an old copper crucifix): 64x64, drawn by
-  `tools/textures/crucifix.py` (rewritten). An old cast-metal Latin cross of worn bronze-copper: short arms above and to
-  the sides, a long foot, budded three-lobed ends, a recessed disc behind the crossing with a raised rim, a rivet at the
-  heart, a raised border and a cast groove along the beams, lit from the upper left, with a fixed-seed wear pattern.
+- **New texture** (the owner asked for something metal, then for a silver body with copper accents): 64x64, drawn by
+  `tools/textures/crucifix.py` (rewritten). An old cast-metal Latin cross: a silver (iron) upright, side arms of copper
+  gone slightly green in the groove and hollows (as it is crafted: iron down the middle, copper across), short arms
+  above and to the sides and a long foot, budded three-lobed ends, a recessed silver disc behind the crossing with a
+  copper rim, a copper rivet at the heart, a raised border and a cast groove along the beams, lit from the upper left,
+  with a fixed-seed wear pattern.
   Original: drawn from shapes in the script, nothing copied from any game or picture. The model is unchanged (a
   handheld item), so it shows in the hand, the inventory and the hotbar.
 - **Totem pop:** when the Crucifix answers the killing blow it is used up the way a Totem of Undying is: the totem's
@@ -2179,4 +2181,9 @@ integrations); wave 2 tried to disprove each finding against the NeoForge, Fabri
   Crucifix rushes up and spins (Minecraft's own totem animation, `displayItemActivation`, given the Crucifix). Sent with
   the existing omen packet (a new kind), so no new network channel. Seen in the Fabric dev client: a real killing blow
   with a Crucifix in hand (`-PfoglurkerScene=crucifix`) showed the Crucifix spinning up the screen in the burst.
-
+- **Two Crucifixes, one use** (the owner's request): the **Crucifix** made at a crafting table looks new (clean iron,
+  bright copper: no rust, no patina); the **Abandoned Crucifix** (`foglurker:abandoned_crucifix`) is what the churches'
+  chests now hold, and looks old (rusted iron, copper gone green, pitted all over). Both are drawn by the same script from
+  the same shapes, both answer the killing blow exactly the same way, and the totem pop shows the one that was used. Game
+  tests: the churches' loot gives the old one, and the old one answers a killing blow.- **Game tests after the two Crucifixes: Forge 144/144 (one run first failed the known world-dependent ship-placement
+  test, "the moored ship was built on land", and passed on a fresh world), Fabric 144/144, NeoForge 144/144.**
