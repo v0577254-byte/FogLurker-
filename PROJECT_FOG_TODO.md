@@ -687,27 +687,50 @@ development.
 broadcast) and Phase 3 (hallucinations and silhouettes). Its Day 49 encounter and facility warnings come after Phase 5.
 Its soundtrack goes with Part D9; switching it off after the ending goes with Phase 8.
 
-**Notes for when work starts (not decisions; to confirm with the owner then):**
-- **Name clash:** the game already has an "enraged" state, the chase after a failed Crucifix banishment
-  (`enragedChaseSeconds`). The Day of Death's ENRAGED state needs its own name in code and config, or a clear rule for
-  how the two combine.
-- **Which day is "day 7":** Minecraft counts days from 0. Confirm whether the first event is the night of day 7 on that
-  count (game time 7 × 24000 + 18000) or the seventh night a player sees.
-- **Sleeping cannot skip it:** today sleeping jumps to morning, and that already skips a visit night on purpose (the
-  owner asked for that to stay). Keeping the Day of Death unskippable means refusing sleep, or not moving the clock,
-  during it; that rule must not change the existing visit-night behaviour.
-- **Overlaps with existing systems:**
-  - the midnight event (at Minecraft midnight too);
-  - the quiet spells (Part B §10): does a quiet spell postpone the Day of Death, or the other way round?
-  - Santa's FURIOUS state;
-  - the difficulty modes;
-  - the Crucifix's chance (`crucifixBanishChance` and the naughty-or-nice steps).
+**Owner decisions for Part E (17 Dec 2026), final:**
 
-  The multipliers must stack to something "challenging but survivable", decided in balancing.
-- **Daylight:** "Daylight will not guarantee your safety" means the event's daytime half must allow hostile encounters,
-  where the creature's daytime behaviour today is milder. That is the main new behaviour to design.
+1. **Naming:**
+   - Existing native creature appearance: **BASE FORM**.
+   - Failed Crucifix banishment state: **FRENZIED**.
+   - Weekly Day of Death state: **ENRAGED**.
+   - Original full-power manifestation: **ASCENDED FORM**.
+2. **Scheduling:**
+   - Day 7 means the seventh playable Minecraft day, counting the starting day as day 1.
+   - Start at midnight on days 7, 14, 21, 28, etc.
+   - End at midday the following morning.
+   - Duration: 12,000 ticks.
+
+   In Minecraft's own count (which starts at 0), day N is day index N − 1. The first Day of Death runs from day time
+   6 × 24000 + 18000 = **162,000** to **174,000** (midday of day 8). Then every 7 × 24000 = 168,000 ticks: day 14 at
+   330,000, day 21 at 498,000, and so on.
+3. **Sleeping:**
+   - Prevent sleep from skipping an active Day of Death.
+   - Preserve all existing sleep mechanics outside the event, including sleeping early skipping a visit night, which the
+     owner asked to keep.
+4. **Event priority:**
+   - ASCENDED FORM takes priority over ENRAGED.
+   - ENRAGED overrides ordinary midnight encounters and quiet periods: no midnight event that night, and a quiet spell
+     does not stop it.
+   - FRENZIED can occur during ENRAGED without stacking duplicate stat multipliers: one multiplier per stat, the
+     higher of the two.
+   - Keep Santa's FURIOUS mechanics independent and prevent unintended multiplier stacking.
+5. **Difficulty:**
+   - Preserve existing difficulty selections.
+   - Apply configurable Day of Death modifiers.
+   - Reduce Crucifix effectiveness without automatically making it useless.
+   - Balance difficulty during future testing.
+6. **Daylight:**
+   - Allow hostile encounters throughout the active event, including after sunrise.
+   - Restore normal daylight behavior at *(the owner's message was cut off here; recorded as "at midday, when the event
+     ends", matching E9; to confirm)*.
+
+**Still for implementation (notes, not decisions):**
 - **Time changes:** `/time set` and `/time add` can jump over or into an event. "Prevent duplicated events" means
   saving which occurrence was last held (by number), as the night schedule already does with its `nightVisited` record.
+- **Where the time is held still** (daylight cycle off), the count follows game time, as the quiet spells already do.
+- **The stacking rule (4) needs care:** FURIOUS already makes the creature 3× as fast and kill in one hit, and the
+  difficulty modes and naughty-or-nice steps change speed and damage too. "No unintended stacking" means one cap per
+  stat across all of them, set in balancing.
 
 ## E1. Lore
 
@@ -876,12 +899,18 @@ development.
 - **Which facility the player explores:** Part B §3 and §5 describe an abandoned main facility with the breach damage,
   Level 5 and the hidden journal. F7 says FS-19 was recovered and later destroyed. Decide whether the explorable facility
   is FS-19's ruins or a different site; the Level 5 journal must stay where Part B §12 puts it either way.
-- **"True form" is already used in the game:** today "true form" or "real shape" means the creature's own pale body,
-  as opposed to its disguises (the crawler / big form, the hallucinated "glimpse of its true form", the true-shadow
-  tell). F8's TRUE FORM, his original full power, needs a distinct name in code, config and player-facing text.
-- **Three entity states (F8), plus the existing chase:** Normal, ENRAGED (the weekly Day of Death, Part E) and TRUE FORM
-  stay separate mechanics. The existing "enraged" chase after a failed Crucifix banishment (Part E's notes) also needs
-  its own name next to these.
+- **Naming (owner decision, 17 Dec 2026, final):**
+  - **BASE FORM**: the existing native creature appearance (today "true form" / "real shape": the crawler / big form,
+    the hallucinated "glimpse of its true form", the true-shadow tell). It is F8's "Normal" state.
+  - **FRENZIED**: the failed Crucifix banishment chase.
+  - **ENRAGED**: the weekly Day of Death.
+  - **ASCENDED FORM**: the original full-power manifestation, F8's "TRUE FORM".
+
+  F8's state table reads Normal = BASE FORM, ENRAGED, TRUE FORM = ASCENDED FORM, with FRENZIED as a fourth, separate
+  state. The renames in code and player-facing text happen only once development is authorized (see Part A).
+- **Priority (owner decision):** ASCENDED FORM takes priority over ENRAGED. ENRAGED overrides ordinary midnight
+  encounters and quiet periods. FRENZIED can occur during ENRAGED without stacking duplicate multipliers. Santa's
+  FURIOUS stays independent, with no unintended multiplier stacking (Part E's decisions, 4).
 - **Secret ending:** F10 keeps it as it is. Nothing in Part F hints at the potion.
 
 ## F1. The FO-5 Council
