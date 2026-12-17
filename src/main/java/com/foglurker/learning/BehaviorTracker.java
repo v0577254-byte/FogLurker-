@@ -73,6 +73,9 @@ public final class BehaviorTracker {
         if (event.phase != TickEvent.Phase.END || event.side != LogicalSide.SERVER) {
             return;
         }
+        if (com.foglurker.world.WorldSetup.dormant()) {
+            return; // (the world is not set up yet)
+        }
         if (!(event.player instanceof ServerPlayer p) || p instanceof FakePlayer || p.isSpectator()) {
             return;
         }
@@ -293,6 +296,9 @@ public final class BehaviorTracker {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onChat(ServerChatEvent event) {
+        if (com.foglurker.world.WorldSetup.dormant()) {
+            return; // (the world is not set up yet)
+        }
         if (event.isCanceled()) {
             return;
         }
@@ -321,6 +327,9 @@ public final class BehaviorTracker {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onSleep(net.minecraftforge.event.entity.player.PlayerSleepInBedEvent event) {
+        if (com.foglurker.world.WorldSetup.dormant()) {
+            return; // (the world is not set up yet)
+        }
         if (event.getEntity() instanceof ServerPlayer p && !(p instanceof FakePlayer) && event.getPos() != null
                 && event.getResultStatus() == null) {
             // This event comes before vanilla's own checks (too far, blocked, monsters, daytime). Only a bed that
@@ -349,6 +358,9 @@ public final class BehaviorTracker {
     /** Remembers which storage blocks a player opens with their own hands (a book only ever goes in one of those). */
     @SubscribeEvent(priority = EventPriority.LOWEST) // (after claim mods have had their say: a refused click opens nothing)
     public static void onUseBlock(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
+        if (com.foglurker.world.WorldSetup.dormant()) {
+            return; // (the world is not set up yet)
+        }
         // A click that does not open it: refused, or sneaking with something in hand (that places or uses the item).
         if (event.getEntity() instanceof ServerPlayer p && !(p instanceof FakePlayer)
                 && event.getUseBlock() != net.minecraftforge.eventbus.api.Event.Result.DENY
@@ -386,6 +398,9 @@ public final class BehaviorTracker {
 
     @SubscribeEvent
     public static void onContainer(net.minecraftforge.event.entity.player.PlayerContainerEvent.Open event) {
+        if (com.foglurker.world.WorldSetup.dormant()) {
+            return; // (the world is not set up yet)
+        }
         if (!(event.getEntity() instanceof ServerPlayer p) || p instanceof FakePlayer) {
             return;
         }

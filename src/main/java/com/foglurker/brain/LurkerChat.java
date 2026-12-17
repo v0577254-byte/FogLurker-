@@ -110,7 +110,6 @@ final class LurkerChat {
         MimicChat.compose(ctx, intent, heard, shareHeard, brain.random()).whenComplete((text, err) -> server.execute(() -> {
             inFlight = false;
             if (err != null || text == null || text.isBlank() || brain.isEnded() || startedGen != gen) {
-                extraDelay = 0; // (a late reply was for this line: not for some later one)
                 return; // failed, or written for a moment that has passed (it revealed itself or changed victim)
             }
             pending = text;

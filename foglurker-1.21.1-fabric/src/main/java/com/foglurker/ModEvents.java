@@ -34,7 +34,10 @@ public final class ModEvents {
 
     public static void register() {
         ServerLifecycleEvents.SERVER_STARTING.register(com.foglurker.world.VillageWells::onServerStarting);
-        ServerLifecycleEvents.SERVER_STARTED.register(s -> PlayerEvents.onServerStarted());
+        ServerLifecycleEvents.SERVER_STARTED.register(s -> {
+            PlayerEvents.onServerStarted();
+            com.foglurker.world.WorldSetup.onStart(s); // (a new world waits for its setup)
+        });
         ServerLifecycleEvents.SERVER_STOPPING.register(LurkerDirector::onServerStopping);
         // Everything the mod keeps in memory for a running world is cleared in one place (each class registers its own).
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> com.foglurker.world.ServerStateReset.resetAll());
@@ -135,6 +138,9 @@ public final class ModEvents {
 
     /** The end of every player's tick on the server (PlayerMixin), like Forge's PlayerTickEvent END. */
     public static void onServerPlayerTick(ServerPlayer p) {
+        if (com.foglurker.world.WorldSetup.dormant()) {
+            return; // (the world is not set up yet)
+        }
         BehaviorTracker.onPlayerTick(p);
         SleepParalysis.onPlayerTick(p);
         com.foglurker.world.UnderTheBed.onPlayerTick(p);

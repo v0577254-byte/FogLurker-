@@ -281,6 +281,9 @@ public final class BehaviorTracker {
 
     /** A chat message that was really sent (after every other mod had its say). */
     public static void onChat(ServerPlayer p, String text) {
+        if (com.foglurker.world.WorldSetup.dormant()) {
+            return; // (the world is not set up yet)
+        }
         if (p instanceof FakePlayer) {
             return; // automation, not a person: nothing to learn and no profile to make
         }
@@ -304,6 +307,9 @@ public final class BehaviorTracker {
 
     /** Trying to sleep in a bed (before vanilla's own checks). */
     public static void onSleep(net.minecraft.world.entity.player.Player player, net.minecraft.core.BlockPos pos) {
+        if (com.foglurker.world.WorldSetup.dormant()) {
+            return; // (the world is not set up yet)
+        }
         if (player instanceof ServerPlayer p && !(p instanceof FakePlayer) && pos != null) {
             // This event comes before vanilla's own checks (too far, blocked, monsters, daytime). Only a bed that
             // really became theirs counts: they fell asleep in it, or it is now their respawn point.
@@ -330,6 +336,9 @@ public final class BehaviorTracker {
     private static final java.util.Map<java.util.UUID, long[]> CLICKED = new java.util.HashMap<>();
 
     public static void onUseBlock(net.minecraft.world.entity.player.Player player, net.minecraft.core.BlockPos pos) {
+        if (com.foglurker.world.WorldSetup.dormant()) {
+            return; // (the world is not set up yet)
+        }
         if (!(player instanceof ServerPlayer p) || p instanceof FakePlayer
                 // sneaking with something in hand places or uses the item instead of opening the block
                 || (p.isSecondaryUseActive() && !(p.getMainHandItem().isEmpty() && p.getOffhandItem().isEmpty()))) {
@@ -368,6 +377,9 @@ public final class BehaviorTracker {
 
     /** A menu opened for a player (ServerPlayerMixin). */
     public static void onContainer(ServerPlayer player, net.minecraft.world.inventory.AbstractContainerMenu menu) {
+        if (com.foglurker.world.WorldSetup.dormant()) {
+            return; // (the world is not set up yet)
+        }
         openedByHand(player, menu);
         // Only storage (chests, barrels, shulker boxes) marks a home: not crafting tables, furnaces or villagers.
         boolean storage = (menu instanceof net.minecraft.world.inventory.ChestMenu chest

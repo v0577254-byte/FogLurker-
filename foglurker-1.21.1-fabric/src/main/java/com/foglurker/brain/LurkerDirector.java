@@ -90,6 +90,10 @@ public final class LurkerDirector {
                     // the bell cooldown are world time and keep counting, like the kill message's "30 minutes")
         }
         FogLurkerSavedData data = FogLurkerSavedData.get(server);
+        if (com.foglurker.world.WorldSetup.dormant()) {
+            return; // a new world not set up yet: nothing of the mod runs (no grace timer, no spawns, no scares)
+        }
+        activeTicksForTests++;
         data.tickGrace();
         safely("quiet spells", () -> QuietSpells.tick(server, data));
         safely("the hauntings", () -> Hauntings.tick(server, data));
@@ -159,6 +163,9 @@ public final class LurkerDirector {
 
     /** The night, in ticks of the day: dusk to dawn (about ten minutes). */
     public static final int NIGHT_START = 13000;
+
+    /** Game tests: server ticks in which the mod ran (not asleep waiting for the world's setup). */
+    public static volatile long activeTicksForTests;
     public static final int NIGHT_END = 23000;
     /** The night its visit is planned for (the day number), and when in it (ticks of the day). */
     private static long nightPlannedFor = Long.MIN_VALUE;

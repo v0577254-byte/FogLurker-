@@ -57,6 +57,9 @@ public final class SleepParalysis {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p) || p instanceof FakePlayer) {
             return;
         }
+        if (com.foglurker.world.WorldSetup.dormant()) {
+            return; // (the world is not set up yet)
+        }
         if (!p.isSleeping()) {
             THIS_SLEEP.remove(p.getUUID());
             return;

@@ -43,6 +43,7 @@ public final class PlayerEvents {
     @SubscribeEvent
     public static void onServerStarted(net.minecraftforge.event.server.ServerStartedEvent event) {
         com.foglurker.voice.VoiceRetention.onStart(System.currentTimeMillis());
+        com.foglurker.world.WorldSetup.onStart(event.getServer()); // (a new world waits for its setup)
         MixinHealth.logAtStart(); // (an optional mixin another mod kept out: said once, plainly)
     }
 
@@ -219,6 +220,9 @@ public final class PlayerEvents {
         MixinHealth.tellOp(player); // an op is told once if another mod kept part of the mod out (weaker armour...)
         sendAlwaysFog(player);
         VoiceConsent.touch(player.getUUID(), System.currentTimeMillis());
+        if (com.foglurker.world.WorldSetup.dormant()) {
+            return; // (the world is not set up yet: the notices come at their next join, once it is)
+        }
         chatNotice(player);
         if (!VoiceBridge.isActive() || !FogLurkerConfig.COMMON.showVoiceNoticeOnJoin.get()
                 || !VoiceConsent.isReadable() // cannot tell whether they opted in: try at the next join

@@ -46,6 +46,7 @@ public final class ClientSetup implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             WarningScreen.tick(mc);
+            WorldSetupScreen.tick(mc);
             ClientEffects.onClientTick(mc);
             ClientDebug.onClientTick();
         });

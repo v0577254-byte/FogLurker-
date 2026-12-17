@@ -126,6 +126,16 @@ public final class AccessibilityScreen extends Screen {
             onChange.accept(percent());
         }
 
+        /** Moved with the arrow keys: saved at once (there is no letting go). */
+        @Override
+        public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+            boolean used = super.keyPressed(keyCode, scanCode, modifiers);
+            if (used && Minecraft.getInstance().screen instanceof AccessibilityScreen screen) {
+                screen.saveSliders();
+            }
+            return used;
+        }
+
         @Override
         public void onRelease(double mouseX, double mouseY) {
             super.onRelease(mouseX, mouseY);

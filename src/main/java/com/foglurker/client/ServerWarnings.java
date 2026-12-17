@@ -101,6 +101,13 @@ final class ServerWarnings {
     }
 
     private static void remember(String key) {
+        if (loadFailed) {
+            // (The file could not be read before: read it again now, so what is in it is kept, then add this one.)
+            Set<String> seen = warned;
+            warned = null;
+            loadFailed = false;
+            load().addAll(seen);
+        }
         if (load().add(key) && !loadFailed) {
             try {
                 Path f = file();

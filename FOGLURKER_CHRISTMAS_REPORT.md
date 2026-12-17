@@ -2375,3 +2375,122 @@ at 2.11.0 until release day (CLAUDE.md); with new features and a model unchanged
   Earlier rounds caught two things, both fixed:
   - the test room has no sky (fixed with a test switch, as for the water reflection);
   - the broken-free check could land on a jumping tick.
+
+## Testing round: bugs found and fixed (17 Dec)
+Full game tests on all three builds, my own review of the overhaul, and two waves of four read-only reviewers
+(quiet spells and the schedule; hallucinations and false multiplayer; tells and chat; the warning and accessibility
+screens; then port drift between the builds, the story structures, config/commands/lang, and the tests themselves).
+Every finding was checked against the code before fixing; all fixes are in all three builds.
+- **Disguise tells:**
+  - the copy refreshed what it holds from the real player every 5 seconds, so the wrong item was swapped back early;
+  - after it showed itself (empty hands), ending the tell put the copied player's item back into its real hands;
+  - a tell's wrong item could be saved with it if its chunk unloaded;
+  - the "wrong habit" crouch-spam never showed (it set the sneak flag, but a copy is drawn crouching from its pose),
+    and the copy's own mirroring could override it.
+- **Quiet spells:**
+  - the last day it looked at was not saved, so every restart on the same day rolled for a spell again;
+  - switching the daylight cycle on or off mid-spell ended the spell at once or scrambled its days (the two clocks count
+    differently): the spell now moves onto the other clock as if no time passed, and the night schedule asks about it
+    on its own clock.
+- **False multiplayer:**
+  - if the second friend's "joined" was dropped (the player went AFK, or the creature was killed), their "left" still
+    showed, with no "joined" before it;
+  - a friend who opted out of chat learning mid-conversation was still named in the closing "left".
+- **Chat:**
+  - a planned late reply could carry over to an unrelated line (another victim's first line);
+  - the copied player's reply pace was used even with `learnChat` off on the server.
+- **Client:**
+  - turning hallucinations off did not remove ones already showing, and footsteps and the second shadow followed the
+    player through a portal;
+  - a failed read of the warned-servers file meant the next "Continue" wrote over it with one server;
+  - the accessibility sliders saved the config file on every step of a drag (now when let go);
+  - on Forge the fog wisps were missing the Armour of the Fog's clearer view (1.21.1 had it).
+- **Docs:** the config and code named a `/foglurker status` command that does not exist (`/foglurker spawntimer` is the
+  one); the locate aliases and the quiet-spell range rule were updated.
+- **Tests:** a new test (`aTellIsNotUndoneByTheCopyItself`) checks the tells for their whole window. Its first version
+  crashed the test server (it scheduled 150 steps from inside a step); fixed, and it runs in its own batch.
+- Checked and left as they are (by design, or loader differences): the night visit's time is re-planned after a
+  restart (which nights is fixed, not the minute); a spell that returns while the server is off ends unseen; a few
+  event-timing and fog-API differences between Forge and 1.21.1.
+- Committed after Forge 151/151, Fabric 151/151, NeoForge 151/151.
+
+## The world setup menu (owner request, 17 Dec)
+- The first time a new singleplayer world is entered, **Fog Lurker: set up this world** opens. The game is paused, Esc
+  does not close it, and **nothing of the mod runs** in that world until it is answered: no grace timer, no spawn
+  countdown, no hauntings, omens, quiet spells, sleep scares or learning.
+- Six pages, two columns each (switches and sliders with tooltips):
+  - **Creature:** difficulty, comes on its own, spawn chance, spawn timer, hunts at once, visit length, breaks blocks,
+    sabotage, Overworld only, always fog;
+  - **Rules:** copies of you, eye contact, learns escapes, AFK protection and minutes, villagers hide, bell cooldown,
+    enraged chase;
+  - **Scares:** hauntings, jumpscares, haunting waits, footprints, frozen figures, false deaths, reflections, the
+    midnight event and its chance;
+  - **Mind:** adapts to you, story places, disguise mistakes and their chance, hallucinations and their rate, false
+    players, night jitter, quiet spells and their chance;
+  - **Christmas:** naughty or nice, the tree, corrupted presents, prophecies, false salvation, church bells, the
+    Crucifix's banish chance;
+  - **Chat & voice:** fake chat, chat learning, chat and voice notices, voice cloning, snippet chance, snippets kept,
+    voice distance, and a box for the **Gemini API key**.
+- **The key box:** shows only dots, the narrator never reads it out, Done refuses anything that cannot be a key (20 to
+  256 characters, no spaces), and an empty box keeps the key already saved. It is handed to this game's own server
+  directly (no network packet) and saved with the existing encrypted key store (AES-GCM, the secure folder); nothing
+  logs it. The line above the box only says whether a key is saved (none of its characters), or that its file is busy.
+  Copy and cut do nothing in the box (they would put the real key on the clipboard); paste works.
+- **Done** saves the choices with the world: its difficulty and natural spawning as before, and every other value as
+  the world's own. They are put in place whenever that world is opened and taken out again when it closes, so the
+  config file and other worlds keep their own values. (Forge writes config changes to the file at once, so while such
+  a world is open the config's own values are kept in `config/foglurker-world-values-to-restore.properties`; if the game
+  stops without closing the world, the next start puts them back.)
+- **Accessibility...** opens the accessibility settings (the same screen as from the warning).
+- **SKIP CONFIG** asks first: **"Are you sure?"** / "you will have to configure the mod in either the code or with
+  commands", with **[CANCEL]** (back to the setup; Esc too) and **[PROCEED]** (the mod starts with the config file's
+  values, as every world did before).
+- Existing worlds are not asked (they already have the mod's data). A world closed before answering asks again next
+  time. Dedicated servers never show it: their config file and commands decide (a world moved there unanswered simply
+  starts).
+- Checked in the Forge dev client (`-PfoglurkerScene=setup`): all six pages shown with the game paused, the key box as
+  dots, the question with its two buttons, [CANCEL] back to the setup with the mod still asleep, [PROCEED] closed it and
+  the mod started (`foglurker_setup_1..8_*.png`). The first pictures showed the last tab's name clipped; the tabs are
+  wider now.
+- New game test `aNewWorldWaitsForItsSetup` (all three builds): the mod does not run while the world waits; Done puts
+  the world's values in place, saves them all with the world and its difficulty, and the config's own values come back
+  when it closes (and the restore file goes); SKIP CONFIG starts it too; every setting has a name and a tip, none is on
+  the menu twice, and the owner's words are exactly as given.
+
+### Two waves of five reviewers on the setup menu (owner request, 10:50 pm)
+Read-only reviewers, one wave after the other; each finding checked against the code before it was fixed, in all three
+builds.
+- **Wave 1** (the server logic, the screens, what still runs while the world waits, the key's safety, the builds side by
+  side):
+  - still running before the setup was answered: chat, sleep and storage learning, Santa's naughty-or-nice list (which
+    could also send a chat line), and the join notices about chat and voice: all wait for the setup now;
+  - the key: copy/cut put the real key on the clipboard (now blocked); the status line showed 8 of its characters (now
+    none); a key typed before SKIP CONFIG was thrown away (now saved); a failed save went unnoticed (now the menu stays
+    open with a message); the status read the encrypted file every frame (now once);
+  - the menu cleared the server's "waiting" flag before the server had saved the answer, so the mod could run a tick
+    on the wrong values (now a separate flag for the menu; the server ends the wait itself, always, even if saving
+    fails);
+  - putting the config's own values back: a value changed by hand while the world was open (or after a crash) was
+    overwritten (now kept); an unreadable restore file could make the next world write wrong "originals" (now that
+    start uses the config file's values and keeps its hands off); a chance left untouched was rounded to a whole
+    percent and written back (now its exact value);
+  - the last tab's name did not fit (tabs are now as wide as their names).
+- **Wave 2** (the revised logic and screens again, regressions from the testing round's fixes, the new tests, every
+  text against what the code does):
+  - an unreadable restore file would have kept every later world from its own values (now set aside as
+    `.unreadable`, once); one setting that could not be put back could stop the server starting or stopping (now
+    guarded); the shared state is now thread-safe;
+  - the key status said "none yet" while its file was locked (now says it is busy); SKIP CONFIG dropped a malformed key
+    without a word (now says so, as Done does); clicking a tab left the keyboard focus on a button already gone;
+  - regressions: a failed chat line could cancel a planned late reply; slider changes made with the arrow keys were only
+    saved on close; after one bad read of the warned-servers file, newly warned servers were not saved;
+  - texts: ten tooltips now say what the settings really do (the torch needs mobGriefing, the tree also comes in falling
+    snow, reflections at night or in rain, the midnight event never on Peaceful...), and the four chances in percent
+    show "%". The owner's words are unchanged.
+  - the setup test now flips natural spawning and the difficulty and checks both, checks the config's real values fit
+    the menu, and that SKIP CONFIG leaves the config's values alone.
+- Left as they are: a damaged mod data file shows the setup again (its data is lost anyway); the tell test's timing (it
+  passed on all three builds); voice-clip housekeeping still runs while the world waits (it is not a scare).
+- Checked after both waves: game tests **Forge 152/152, Fabric 152/152, NeoForge 152/152**; the Forge dev client's
+  setup scene again showed all six pages (tabs now fit), the chances with "%", the key box as dots, [CANCEL] back with
+  the mod still asleep, and [PROCEED] starting it.

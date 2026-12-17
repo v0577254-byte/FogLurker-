@@ -32,6 +32,43 @@ public final class FogLurkerSavedData extends SavedData {
     private boolean guaranteedNext;
     /** Whether it appears on its own (spawn rolls). Off: it only comes when summoned with a command. */
     private boolean naturalSpawning = true;
+    /** The world waits for its setup (see WorldSetup): nothing of the mod runs here until it is done or skipped. */
+    private boolean setupPending;
+    /** The world's own values from the setup menu (null: none, the config file decides). */
+    private CompoundTag setup;
+    /** Made just now, not loaded: a world that never had the mod (see WorldSetup). Not saved. */
+    private boolean newWorld;
+
+    /** A world's first Fog Lurker data (not loaded from disk). */
+    static FogLurkerSavedData createNew() {
+        FogLurkerSavedData d = new FogLurkerSavedData();
+        d.newWorld = true;
+        return d;
+    }
+
+    public boolean isNewWorld() {
+        return newWorld;
+    }
+
+    public boolean setupPending() {
+        return setupPending;
+    }
+
+    public void setSetupPending(boolean on) {
+        setupPending = on;
+        newWorld = false;
+        setDirty();
+    }
+
+    /** The world's own values from the setup menu, or null. */
+    public CompoundTag setup() {
+        return setup;
+    }
+
+    public void setSetup(CompoundTag t) {
+        setup = t == null ? null : t.copy();
+        setDirty();
+    }
     /** The fog that is always there (Overworld), 0..100, set with /foglurker fog; -1 = the mode's own. */
     private int alwaysFog = -1;
     /** Before the server says (Medium's). */
@@ -53,7 +90,7 @@ public final class FogLurkerSavedData extends SavedData {
 
     /** Saved as one compound tag, as before (world/data/foglurker.dat). */
     private static final SavedData.Factory<FogLurkerSavedData> FACTORY =
-            new SavedData.Factory<>(FogLurkerSavedData::new, (tag, registries) -> load(tag), null);
+            new SavedData.Factory<>(FogLurkerSavedData::createNew, (tag, registries) -> load(tag), null);
 
     public static FogLurkerSavedData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -364,6 +401,10 @@ public final class FogLurkerSavedData extends SavedData {
         CompoundTag chatSeen = new CompoundTag();
         chatNoticeSeen.forEach((id, what) -> chatSeen.putInt(id.toString(), what));
         tag.put("chatNoticeSeen", chatSeen);
+        tag.putBoolean("setupPending", setupPending);
+        if (setup != null) {
+            tag.put("setup", setup.copy());
+        }
         tag.put("timers", com.foglurker.brain.LurkerDirector.saveTimers());
         return tag;
     }
@@ -372,6 +413,10 @@ public final class FogLurkerSavedData extends SavedData {
         FogLurkerSavedData d = new FogLurkerSavedData();
         if (tag.contains("difficulty")) {
             d.difficulty = LurkerDifficulty.byId(com.foglurker.util.Nbt.getStringOr(tag, "difficulty", ""));
+        }
+        d.setupPending = tag.getBoolean("setupPending");
+        if (tag.contains("setup", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            d.setup = tag.getCompound("setup");
         }
         d.graceElapsedTicks = com.foglurker.util.Nbt.getLongOr(tag, "graceElapsed", 0L);
         d.nextSpawnTicks = tag.contains("nextSpawn") ? com.foglurker.util.Nbt.getIntOr(tag, "nextSpawn", 0) : -1;

@@ -38,7 +38,10 @@ public final class ModEvents {
     public static void register() {
         var bus = NeoForge.EVENT_BUS;
         bus.addListener((ServerAboutToStartEvent e) -> com.foglurker.world.VillageWells.onServerStarting(e.getServer()));
-        bus.addListener((ServerStartedEvent e) -> PlayerEvents.onServerStarted());
+        bus.addListener((ServerStartedEvent e) -> {
+            PlayerEvents.onServerStarted();
+            com.foglurker.world.WorldSetup.onStart(e.getServer()); // (a new world waits for its setup)
+        });
         bus.addListener((ServerStoppingEvent e) -> LurkerDirector.onServerStopping(e.getServer()));
         // Everything the mod keeps in memory for a running world is cleared in one place (each class registers its own).
         bus.addListener((ServerStoppedEvent e) -> com.foglurker.world.ServerStateReset.resetAll());
@@ -167,6 +170,9 @@ public final class ModEvents {
 
     /** The end of every player's tick on the server (PlayerMixin), like Forge's PlayerTickEvent END. */
     public static void onServerPlayerTick(ServerPlayer p) {
+        if (com.foglurker.world.WorldSetup.dormant()) {
+            return; // (the world is not set up yet)
+        }
         BehaviorTracker.onPlayerTick(p);
         SleepParalysis.onPlayerTick(p);
         com.foglurker.world.UnderTheBed.onPlayerTick(p);

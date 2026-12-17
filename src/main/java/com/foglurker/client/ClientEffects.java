@@ -141,6 +141,7 @@ public final class ClientEffects {
         }
         Minecraft mc = Minecraft.getInstance();
         WarningScreen.tick(mc);
+        WorldSetupScreen.tick(mc);
         if (mc.level == null) {
             if (inWorld || fog != 0 || scareTicks != 0) {
                 reset(); // also drops the disguise copies and apparitions of the world just left

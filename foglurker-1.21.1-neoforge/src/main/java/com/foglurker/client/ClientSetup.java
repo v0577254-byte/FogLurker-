@@ -63,6 +63,7 @@ public final class ClientSetup {
         });
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> {
             WarningScreen.tick(net.minecraft.client.Minecraft.getInstance());
+            WorldSetupScreen.tick(net.minecraft.client.Minecraft.getInstance());
             ClientEffects.onClientTick(net.minecraft.client.Minecraft.getInstance());
             ClientDebug.onClientTick();
         });

@@ -8497,6 +8497,99 @@ public final class FogLurkerGameTests {
         });
     }
 
+    @GameTest(template = "empty", batch = "worldsetup", timeoutTicks = 120)
+    public static void aNewWorldWaitsForItsSetup(GameTestHelper h) {
+        logged(h, () -> {
+            MinecraftServer server = h.getLevel().getServer();
+            FogLurkerSavedData data = FogLurkerSavedData.get(server);
+            player(h, 1.5, 1.5); // (the mod only runs while someone is on)
+            com.foglurker.config.LurkerDifficulty diff = data.difficulty();
+            boolean nat = data.naturalSpawning();
+            var tell = com.foglurker.config.FogLurkerConfig.COMMON.tellChance;
+            int ownTell = tell.get();
+            // Every setting on the menu has a name and a tip, none is there twice, and the owner's words are as given.
+            com.google.gson.JsonObject lang;
+            try (var in = FogLurkerGameTests.class.getResourceAsStream("/assets/foglurker/lang/en_us.json")) {
+                check(in != null, "no en_us.json");
+                lang = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8))
+                        .getAsJsonObject();
+            } catch (java.io.IOException e) {
+                throw new RuntimeException(e);
+            }
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            for (com.foglurker.world.WorldSetup.Setting s : com.foglurker.world.WorldSetup.settings()) {
+                check(seen.add(s.key()), "on the menu twice: " + s.key());
+                check(lang.has("foglurker.setup." + s.key()) && lang.has("foglurker.setup." + s.key() + ".tip"), "no name or tip: " + s.key());
+                Object v = s.current(); // (the config's own value, unclamped: the default must lie inside the menu's range)
+                check(s.kind() == com.foglurker.world.WorldSetup.Kind.BOOL ? v instanceof Boolean
+                        : v instanceof Integer i && i >= s.min() && i <= s.max(), "its value fits the menu: " + s.key() + " = " + v);
+            }
+            String[][] words = {{"foglurker.setup.skip", "SKIP CONFIG"}, {"foglurker.setup.skip.title", "Are you sure?"},
+                    {"foglurker.setup.skip.message", "you will have to configure the mod in either the code or with commands"},
+                    {"foglurker.setup.skip.cancel", "[CANCEL]"}, {"foglurker.setup.skip.proceed", "[PROCEED]"}};
+            for (String[] w : words) {
+                check(lang.has(w[0]) && w[1].equals(lang.get(w[0]).getAsString()), "the owner's words for " + w[0]);
+            }
+            // Every fixed text the two screens use (the pages, the buttons, the key box and its messages).
+            java.util.List<String> fixed = new java.util.ArrayList<>(java.util.List.of("title", "subtitle", "accessibility", "done",
+                    "difficulty", "difficulty.tip", "naturalSpawning", "naturalSpawning.tip", "key", "key.tip", "key_hint",
+                    "key_saved", "key_env", "key_none", "key_bad", "key_failed", "key_busy"));
+            for (com.foglurker.world.WorldSetup.Page pg : com.foglurker.world.WorldSetup.Page.values()) {
+                fixed.add("page." + pg.name().toLowerCase(java.util.Locale.ROOT));
+            }
+            for (String k : fixed) {
+                check(lang.has("foglurker.setup." + k), "no text for foglurker.setup." + k);
+            }
+            // Waiting for its setup: nothing of the mod runs (no grace timer, no spawn countdown, no scares).
+            com.foglurker.world.WorldSetup.pendingForTests(true);
+            long before = LurkerDirector.activeTicksForTests;
+            h.runAfterDelay(20, () -> logged(h, () -> {
+                try {
+                    check(LurkerDirector.activeTicksForTests == before, "the mod ran while the world waited for its setup");
+                } finally {
+                    com.foglurker.world.WorldSetup.pendingForTests(false);
+                }
+            }));
+            h.runAfterDelay(30, () -> logged(h, () -> {
+                check(LurkerDirector.activeTicksForTests > before, "after the setup it runs");
+                int mine = ownTell >= 100 ? 99 : ownTell + 1;
+                java.util.Map<String, Object> chosen = new java.util.HashMap<>();
+                chosen.put("tellChance", mine);
+                try {
+                    // Done: this world's own values over the config's while it is open; the config's back when it closes.
+                    com.foglurker.config.LurkerDifficulty other = diff == com.foglurker.config.LurkerDifficulty.HARD
+                            ? com.foglurker.config.LurkerDifficulty.EASY : com.foglurker.config.LurkerDifficulty.HARD;
+                    com.foglurker.world.WorldSetup.pendingForTests(true);
+                    com.foglurker.world.WorldSetup.finish(server, other, !nat, chosen);
+                    check(!com.foglurker.world.WorldSetup.dormant() && !data.setupPending(), "Done starts it");
+                    check(tell.get() == mine, "the world's own value is in place: " + tell.get());
+                    check(data.setup() != null && data.setup().getInt("tellChance") == mine
+                            && data.setup().size() == com.foglurker.world.WorldSetup.settings().size(), "saved with the world");
+                    check(data.difficulty() == other && data.naturalSpawning() == !nat, "and its difficulty and natural spawning");
+                    check(java.nio.file.Files.isRegularFile(com.foglurker.world.WorldSetup.restoreFileForTests()),
+                            "the config's own values are kept aside meanwhile");
+                    com.foglurker.world.WorldSetup.restoreForTests();
+                    check(tell.get() == ownTell, "the config's own value is back when the world closes: " + tell.get());
+                    check(!java.nio.file.Files.exists(com.foglurker.world.WorldSetup.restoreFileForTests()), "and that file is gone");
+                    // SKIP CONFIG, PROCEED: it starts with the config file's values.
+                    data.setSetupPending(true);
+                    com.foglurker.world.WorldSetup.pendingForTests(true);
+                    com.foglurker.world.WorldSetup.skip(server);
+                    check(!com.foglurker.world.WorldSetup.dormant() && !data.setupPending(), "skipping starts it too");
+                    check(tell.get() == ownTell, "with the config file's values: " + tell.get());
+                } finally {
+                    com.foglurker.world.WorldSetup.restoreForTests();
+                    com.foglurker.world.WorldSetup.pendingForTests(false);
+                    data.setSetup(null);
+                    data.setSetupPending(false);
+                    data.setDifficulty(diff);
+                    data.setNaturalSpawning(nat);
+                }
+                h.succeed();
+            }));
+        });
+    }
+
     @GameTest(template = "empty", batch = "mind2", timeoutTicks = 100)
     public static void aQuietSpellWanesKeepsAwayAndReturns(GameTestHelper h) {
         logged(h, () -> {

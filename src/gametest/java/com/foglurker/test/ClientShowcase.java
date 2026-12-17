@@ -144,6 +144,10 @@ public final class ClientShowcase {
             return;
         }
         String scene = System.getProperty("foglurker.scene", "");
+        if (scene.equals("setup")) {
+            setupScene(mc, server);
+            return;
+        }
         if (scene.equals("mind")) {
             mindScene(mc, server);
             return;
@@ -2791,6 +2795,83 @@ public final class ClientShowcase {
     }
 
     private static int menuTicks;
+
+    private static long setupActiveBefore;
+
+    /**
+     * The world setup: the world waits for it (the mod asleep), its six pages, the Gemini key box showing only dots,
+     * SKIP CONFIG's question with [CANCEL] (back) and [PROCEED] (the mod starts).
+     */
+    private static void setupScene(Minecraft mc, MinecraftServer server) {
+        int t = ticks - 100;
+        if (t < 0) {
+            return;
+        }
+        com.foglurker.world.WorldSetup.Page[] pages = com.foglurker.world.WorldSetup.Page.values();
+        if (t == 0) {
+            server.execute(() -> com.foglurker.world.WorldSetup.pendingForTests(true));
+        }
+        if (t == 20) {
+            setupActiveBefore = com.foglurker.brain.LurkerDirector.activeTicksForTests;
+        }
+        for (int i = 0; i < pages.length; i++) {
+            if (t == 40 + i * 10 && mc.screen instanceof com.foglurker.client.WorldSetupScreen w) {
+                w.showPage(pages[i]);
+                if (pages[i] == com.foglurker.world.WorldSetup.Page.CHAT) {
+                    for (var c : w.children()) {
+                        if (c instanceof net.minecraft.client.gui.components.EditBox box) {
+                            box.setValue("NOT-A-REAL-KEY-ONLY-FOR-THE-PICTURE-0000"); // (shown as dots; never saved)
+                        }
+                    }
+                }
+            }
+            if (t == 45 + i * 10) {
+                System.out.println("SHOWCASE setup page " + pages[i] + " shown " + (mc.screen instanceof com.foglurker.client.WorldSetupScreen)
+                        + " paused " + mc.isPaused());
+                shot(mc, "foglurker_setup_" + (i + 1) + "_" + pages[i].name().toLowerCase(java.util.Locale.ROOT) + ".png");
+            }
+        }
+        switch (t) {
+            case 110 -> {
+                if (mc.screen instanceof com.foglurker.client.WorldSetupScreen w) {
+                    for (var c : w.children()) {
+                        if (c instanceof net.minecraft.client.gui.components.EditBox box) {
+                            box.setValue("");
+                        }
+                    }
+                    mc.setScreen(new com.foglurker.client.SkipSetupScreen(w));
+                }
+            }
+            case 115 -> shot(mc, "foglurker_setup_7_skip_question.png");
+            case 120 -> {
+                if (mc.screen != null) {
+                    mc.screen.onClose(); // [CANCEL] (and Esc): back to the setup
+                }
+                System.out.println("SHOWCASE after cancel: " + (mc.screen == null ? "null" : mc.screen.getClass().getSimpleName())
+                        + "; mod asleep meanwhile " + (com.foglurker.brain.LurkerDirector.activeTicksForTests == setupActiveBefore));
+            }
+            case 125 -> {
+                if (mc.screen instanceof com.foglurker.client.WorldSetupScreen w) {
+                    mc.setScreen(new com.foglurker.client.SkipSetupScreen(w));
+                }
+            }
+            case 130 -> {
+                if (mc.screen instanceof com.foglurker.client.SkipSetupScreen q) {
+                    q.pressProceed();
+                }
+            }
+            case 135 -> setupActiveBefore = com.foglurker.brain.LurkerDirector.activeTicksForTests;
+            case 175 -> {
+                System.out.println("SHOWCASE after proceed: screen " + (mc.screen == null ? "null" : mc.screen.getClass().getSimpleName())
+                        + ", waiting " + com.foglurker.world.WorldSetup.waitingForSetup()
+                        + ", mod running " + (com.foglurker.brain.LurkerDirector.activeTicksForTests > setupActiveBefore));
+                shot(mc, "foglurker_setup_8_after_proceed.png");
+            }
+            case 190 -> mc.stop();
+            default -> {
+            }
+        }
+    }
 
     /** A snowy field: winter fog coming in, footprints walking up out of nowhere, a frozen figure far off. */
     private static void winterScene(Minecraft mc, MinecraftServer server) {

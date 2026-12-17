@@ -190,6 +190,9 @@ public final class NaughtyOrNice {
 
     /** Something died. Called once per real death (not a puppet coming apart: that death is cancelled). */
     public static void onDeath(LivingEntity victim, DamageSource source) {
+        if (com.foglurker.world.WorldSetup.dormant()) {
+            return; // (the world is not set up yet)
+        }
         ServerPlayer p = killer(source);
         if (victim.level().isClientSide) {
             return;
@@ -208,6 +211,9 @@ public final class NaughtyOrNice {
 
     /** A block they broke: a grown crop harvested is good, one torn up before it was ripe is bad. */
     public static void onBlockBroken(@Nullable ServerPlayer p, BlockState state) {
+        if (com.foglurker.world.WorldSetup.dormant()) {
+            return; // (the world is not set up yet)
+        }
         int points = cropPoints(state);
         NiceList list = points == 0 ? null : listOf(p);
         if (list != null) {
@@ -228,6 +234,9 @@ public final class NaughtyOrNice {
 
     /** They jumped on farmland and trampled it back to dirt. */
     public static void onFarmlandTrampled(@Nullable ServerPlayer p) {
+        if (com.foglurker.world.WorldSetup.dormant()) {
+            return; // (the world is not set up yet)
+        }
         NiceList list = listOf(p);
         if (list != null) {
             change(p, list, FARMLAND_TRAMPLED);
