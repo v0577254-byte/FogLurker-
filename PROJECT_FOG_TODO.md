@@ -523,7 +523,8 @@ Do not resolve every mystery in a single update.
   repetitive appearances.
 - [ ] Silhouette: avoid loud jumpscares or flashing effects; never explicitly explain the silhouette's identity.
 - [ ] Classified documents also covering:
-  - original human identity records;
+  - original human identity records (with his name redacted: per the Part D decision, the name appears only in the
+    childhood home);
   - research papers;
   - recruitment documents;
   - behavioral observations;
@@ -563,13 +564,28 @@ Do not resolve every mystery in a single update.
 | D8 Post-ending world | 8 (secret ending) | 8 |
 | D9 Soundtrack | alongside 1, 3, 5 and 8 | each theme with the phase it belongs to |
 
-**Notes on these sections (not decisions):**
-- **D3 (his original human name):** this has to sit with Part C1, "do not reveal his complete identity immediately".
-  The house would be one of the rarest places to find it.
-- **D6 (corrupted archives):** "Never modify unrelated player books" means only the mod's own documents may change.
-  Altered versions would be generated from the canonical text, never written over a player's copy.
-- **D9 (the soundtrack):** original music is a new kind of asset for the project. The current chase music and sound
-  effects were made or supplied separately, so the owner decides how the soundtrack is to be made or supplied.
+**Owner decisions for Part D (17 Dec 2026), final:**
+1. **Real name (D3):** revealed exclusively inside his extremely rare childhood home. Everywhere else (documents,
+   broadcasts, terminals, encounters, the secret ending) he is referred to only as **Subject F-001**.
+2. **Corrupted archives (D6):** the original documents are preserved. Players can collect contradictory versions and
+   compare them to uncover the inconsistencies.
+3. **Soundtrack (D9):** original recurring musical motifs for:
+   - his human past;
+   - the experiments;
+   - the containment breach;
+   - the ENRAGED state (Part E);
+   - the ASCENDED FORM (Part F8);
+   - the secret ending.
+
+**Notes for implementation (not decisions):**
+- **D3:** this fits Part C1, "do not reveal his complete identity immediately". Every other text, including the
+  restoration ending, must be checked so the name never appears outside the house.
+- **D6:** "Never modify unrelated player books" means only the mod's own documents may change. The contradictory
+  versions are separate copies made from the canonical text, never written over the original or over a player's copy,
+  so the original can always be found and compared.
+- **D9:** original music is a new kind of asset for the project. The current chase music and sound effects were made or
+  supplied separately, so how the motifs are composed or supplied is still for the owner to decide. "Recurring" means
+  each motif returns in later themes (for example the human-past motif inside the secret ending).
 
 ## D1. Active Project F.O.G. Outposts
 
@@ -721,12 +737,17 @@ Its soundtrack goes with Part D9; switching it off after the ending goes with Ph
    - Balance difficulty during future testing.
 6. **Daylight:**
    - Allow hostile encounters throughout the active event, including after sunrise.
-   - Restore normal daylight behavior at *(the owner's message was cut off here; recorded as "at midday, when the event
-     ends", matching E9; to confirm)*.
+   - Restore normal daylight behavior at midday (when the event ends, matching E9).
+7. **Time commands:**
+   - Persist each occurrence using a unique event number.
+   - Prevent duplicate events after time changes or restarts.
+   - Handle skipped events without triggering multiple broadcasts.
 
 **Still for implementation (notes, not decisions):**
-- **Time changes:** `/time set` and `/time add` can jump over or into an event. "Prevent duplicated events" means
-  saving which occurrence was last held (by number), as the night schedule already does with its `nightVisited` record.
+- **Event numbers (7):** occurrence n covers days 7n, so its number follows from game time; saving the last number held
+  works like the night schedule's `nightVisited` record. A `/time set` or `/time add` that jumps over several
+  occurrences leaves the skipped ones unheld, with no broadcast for them; a jump into the middle of one starts it once,
+  with a single broadcast.
 - **Where the time is held still** (daylight cycle off), the count follows game time, as the quiet spells already do.
 - **The stacking rule (4) needs care:** FURIOUS already makes the creature 3× as fast and kill in one hit, and the
   difficulty modes and naughty-or-nice steps change speed and damage too. "No unintended stacking" means one cap per
