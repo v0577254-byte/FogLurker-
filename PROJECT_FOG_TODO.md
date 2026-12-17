@@ -821,6 +821,251 @@ development.
 
 ---
 
+# Part F — Classified hierarchy, FS-19 and anomaly expansion (owner's text, appended 17 Dec 2026)
+
+**Where these fit in the phases of Part A (a note, not a change to Part A):**
+
+| Section | Phase | Depends on |
+| --- | --- | --- |
+| F1 FO-5 Council, F9 mysteries | 0 (lore bible, timeline, organization) | — |
+| F2 Clearance hierarchy | 0 (terminology), then 4 (keycards, terminals) | 0 |
+| F3 FO-5 restricted sector | 5 (facility), late; FO-5-5 cards as rare loot | 4, 5 |
+| F4 F-∞, F6 F-002 | 0 (lore), 2 (classified records), 5 (evidence in the ruins) | 0, 2 |
+| F5 F-001's current condition | 0 (lore); the game's creature is already this "weakened" form | 0 |
+| F7 FS-19 incident | 0 (timeline), 5 (ruins and breach storytelling, Part B §5) | 0, 4, 5 |
+| F8 True form ascension | a late endgame phase of its own, after 7 (original anomalies) | 7; a new model |
+| F10 Requirements | cross-cutting | — |
+
+**What this changes or refines in the earlier parts (notes, not decisions):**
+- **Clearance levels:** Part B §4's "keycards with clearance levels 1–5" become the hierarchy in F2 (FO-5-1…5, FD, FST,
+  FS and FSA cards).
+- **F-002 "awaiting arrival":** F6 supersedes this, but no earlier part of this file describes F-002 at all. F6 simply
+  becomes the canon.
+- **Timeline:** F-001 escaped over 50 years before the present storyline (F7). The lore bible's timeline (Phase 0) should
+  date every document against that. Part B §13 also asks for the story to move with real release dates.
+- **Which facility the player explores:** Part B §3 and §5 describe an abandoned main facility with the breach damage,
+  Level 5 and the hidden journal. F7 says FS-19 was recovered and later destroyed. Decide whether the explorable facility
+  is FS-19's ruins or a different site; the Level 5 journal must stay where Part B §12 puts it either way.
+- **"True form" is already used in the game:** today "true form" or "real shape" means the creature's own pale body,
+  as opposed to its disguises (the crawler / big form, the hallucinated "glimpse of its true form", the true-shadow
+  tell). F8's TRUE FORM, his original full power, needs a distinct name in code, config and player-facing text.
+- **Three entity states (F8), plus the existing chase:** Normal, ENRAGED (the weekly Day of Death, Part E) and TRUE FORM
+  stay separate mechanics. The existing "enraged" chase after a failed Crucifix banishment (Part E's notes) also needs
+  its own name next to these.
+- **Secret ending:** F10 keeps it as it is. Nothing in Part F hints at the potion.
+
+## F1. The FO-5 Council
+
+- [ ] Establish an anonymous council consisting of exactly 13 individuals.
+- [ ] Designate council members FO-01 through FO-13.
+- [ ] Keep their real names, appearances, locations and backgrounds classified.
+- [ ] Establish the council as the highest authority within Project F.O.G.
+- [ ] Maintain uncertainty over their intentions and knowledge.
+- [ ] Create an original organizational identity inspired by containment horror without copying existing SCP characters or assets.
+
+## F2. Security clearance hierarchy
+
+### FO-5 personnel
+
+| Keycard | Rank |
+| --- | --- |
+| FO-5-1 | Newbie |
+| FO-5-2 | Solid |
+| FO-5-3 | Senior |
+| FO-5-4 | Professional |
+| FO-5-5 | True FO-5 |
+
+Only True FO-5 clearance grants access to the highest classified sectors.
+
+### Other departments
+
+- [ ] FD-1 through FD-5: FogLurker D-Class personnel.
+- [ ] FST-1 through FST-5: Official FogLurker security team.
+- [ ] FS-1 through FS-5: FogLurker scientists.
+- [ ] FSA-(subject number)-1 through 5: Subject-specific access.
+
+Example: FSA-001-5 grants maximum authorized access to Subject F-001 but does not grant access to unrelated subjects or
+FO-5 facilities.
+
+All authentication systems must be entirely fictional, in-game systems.
+
+## F3. FO-5 restricted facilities
+
+Create a maximum-security sector accessible exclusively through an FO-5-5 keycard.
+
+- [ ] FO-5 lounge.
+- [ ] FO-5 conference room containing exactly 13 seats.
+- [ ] FO-5 private offices.
+- [ ] FO-5 classified archives.
+- [ ] FO-5 observation deck.
+- [ ] FO-5 emergency bunker.
+- [ ] FO-5 containment control centre.
+- [ ] Restricted experimental arenas.
+- [ ] Maximum-security containment chambers.
+
+FO-5-5 keycards must be exceptionally rare.
+
+## F4. Subject F-000 / 451208 / F-∞
+
+These identifiers refer to the same mysterious entity.
+
+- [ ] Primary designation: F-000.
+- [ ] Alternative designation: F-∞.
+- [ ] Classified numerical designation: 451208.
+- [ ] Hidden meaning: 4-5-1-20-8 translates to DEATH using alphabetical positions.
+- [ ] Origin: UNKNOWN.
+- [ ] Appearance: UNKNOWN.
+- [ ] Maximum capabilities: UNKNOWN.
+- [ ] Threat classification: ∞.
+- [ ] Access restricted to FO-5-5 personnel.
+
+### Relationship with F-001
+
+- [ ] F-∞ appears capable of permanently destroying the FogLurker.
+- [ ] It deliberately chooses not to.
+- [ ] It appears entertained by F-001's existence, regeneration and adaptation.
+- [ ] It observes F-001's continued development.
+- [ ] Its exact intentions remain unknown.
+- [ ] Project F.O.G. cannot reliably control or contain F-∞.
+- [ ] Even the FO-5 Council treats it with extreme caution.
+
+Example classified report:
+
+```
+Subject F-∞ appears capable of permanently eliminating F-001.
+
+However, it has demonstrated no intention of doing so.
+
+It appears entertained by F-001's continued existence.
+
+We do not contain F-∞.
+
+It tolerates our presence.
+```
+
+Do not reveal its complete appearance, origin or capabilities during the initial expansion.
+
+## F5. Subject F-001 — The FogLurker
+
+Preserve his previously established human backstory, voluntary participation in experiments, extraordinary
+mathematical intelligence and four-dimensional spatial perception.
+
+### Current condition
+
+- [ ] Establish that the FogLurker currently encountered by players is not in his true form.
+- [ ] His current physical manifestation is substantially weaker than his original form.
+- [ ] His regenerative capabilities are unknown.
+- [ ] His biological, cognitive and dimensional adaptation limits are unknown.
+- [ ] He gradually recovers from the FS-19 incident.
+- [ ] Do not establish a definitive maximum power level.
+
+## F6. Subject F-002
+
+Supersede previous plans describing F-002 as awaiting arrival.
+
+- [ ] Designation: Subject F-002.
+- [ ] Purpose: Destroy Subject F-001.
+- [ ] Origin: UNKNOWN.
+- [ ] Appearance: UNKNOWN.
+- [ ] Abilities: UNKNOWN.
+- [ ] Mission outcome: FAILED.
+- [ ] Current status: DECEASED.
+- [ ] Responsible entity: F-001.
+- [ ] No surviving research logs.
+- [ ] No surviving surveillance recordings.
+- [ ] Do not reveal the confrontation itself.
+- [ ] Leave behind only non-graphic environmental evidence and minimal classification records.
+
+F-002 was destined to destroy the FogLurker.
+
+The FogLurker destroyed it instead.
+
+## F7. The FS-19 Incident
+
+FS-19 stands for FogLurker Site-19.
+
+### Canonical chronology
+
+- [ ] Subject F-001 escaped containment over 50 years before the present storyline.
+- [ ] During the breach, F-001 manifested his true form.
+- [ ] He nearly destroyed FS-19.
+- [ ] Multiple containment responses failed.
+- [ ] Subject F-002 was deployed against him and was defeated.
+- [ ] F-001 sustained severe damage and lost approximately 60–80% of his original body mass.
+- [ ] He fled to avoid complete destruction.
+- [ ] Project F.O.G. subsequently recovered control of FS-19.
+- [ ] FS-19 was later destroyed by an unknown force.
+- [ ] The identity of that force remains classified or unknown.
+- [ ] Do not confirm whether F-∞ was responsible.
+
+### Environmental storytelling
+
+- [ ] Enormous holes in reinforced structures.
+- [ ] Displaced blast doors.
+- [ ] Destroyed fictional security equipment.
+- [ ] Ruined containment chambers.
+- [ ] Corrupted computer records.
+- [ ] Evidence of multiple extraordinary confrontations.
+
+Keep the incident largely unseen and avoid graphic imagery.
+
+## F8. True Form — Temporary Ascension
+
+Although F-001 has not fully regenerated, he remains capable of temporarily accessing his original true form.
+
+- [ ] True form is not permanently lost.
+- [ ] Temporary manifestation is possible.
+- [ ] Trigger requires an exceptionally powerful in-game opponent or extraordinary threat.
+- [ ] F-001 has not encountered a sufficiently powerful target in over 50 years.
+- [ ] True-form manifestation consumes substantial regenerative energy.
+- [ ] The transformation lasts for a limited duration.
+- [ ] F-001 eventually returns to his weakened form.
+- [ ] Exact capabilities remain classified.
+- [ ] Introduce the true form as an exceptionally rare future endgame encounter.
+
+### Distinguish entity states
+
+| State | Description |
+| --- | --- |
+| Normal | Current weakened physical manifestation. |
+| ENRAGED | Aggressive state during the weekly Day of Death. |
+| TRUE FORM | Temporary manifestation of his original capabilities. |
+
+ENRAGED and TRUE FORM must remain separate mechanics.
+
+## F9. Long-term lore mysteries
+
+Preserve the following unanswered questions:
+
+- [ ] What destroyed FS-19 after its recovery?
+- [ ] What exactly was Subject F-002?
+- [ ] Why does F-∞ find F-001 entertaining?
+- [ ] What is F-∞?
+- [ ] What are F-001's actual regenerative limits?
+- [ ] What happens when F-001 fully recovers?
+- [ ] What do the 13 council members know that remains undisclosed?
+
+Do not resolve every mystery in a single release.
+
+## F10. Technical and creative requirements
+
+- [ ] Maintain an original fictional universe.
+- [ ] Use original entity designs, models, textures, sounds and animations.
+- [ ] Preserve the secret restoration ending.
+- [ ] Do not reveal the restoration potion or its recipe.
+- [ ] Maintain consistency with the existing lore bible.
+- [ ] Respect existing accessibility settings.
+- [ ] Maintain compatibility with existing worlds.
+- [ ] Prioritize Forge 1.20.1 before porting to Fabric 1.21.1.
+
+### Final execution rules for Part F (as given)
+
+Only update this file. Do not write implementation code, generate assets, modify configurations, change version
+numbers, build JARs, port features or publish releases. Wait for explicit authorization from the project owner before
+beginning implementation.
+
+---
+
 # FINAL EXECUTION RULES (as given)
 
 DO NOT IMPLEMENT THIS EXPANSION NOW. Only consolidate and save the complete plan into this file. Do not modify Java
