@@ -42,6 +42,17 @@ public final class ClientOmens {
 
     public static void handle(byte kind, int ticks, long[] positions) {
         Minecraft mc = Minecraft.getInstance();
+        if (Accessibility.calm() && kind != OmenPacket.CRUCIFIX_POP) {
+            return; // the warning is open: nothing frightening starts
+        }
+        if (Hallucinations.handles(kind)) {
+            Hallucinations.handle(kind, ticks, positions);
+            return;
+        }
+        boolean seeing = Accessibility.hallucinations(); // (the things that are not there: off with hallucinations off)
+        if (!seeing && (kind == OmenPacket.FOOTPRINTS || kind == OmenPacket.FROZEN || kind == OmenPacket.TREE)) {
+            return;
+        }
         if (kind == OmenPacket.FAKE_SAVE) {
             fakeSave(mc, ticks);
         } else if (kind == OmenPacket.WINDOWS && positions.length > 0) {

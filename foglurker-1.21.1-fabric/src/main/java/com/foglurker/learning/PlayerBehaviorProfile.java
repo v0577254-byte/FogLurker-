@@ -210,6 +210,73 @@ public final class PlayerBehaviorProfile {
         chatSamples.clear();
         greetings.clear();
         replyPairs.clear();
+        replyDelayTicks = -1; // (how fast they answer is learned from their chat too)
+    }
+
+    // ------------------------------------------------------------------ adaptive personality (see brain/Adaptation)
+
+    /** How long they usually take to answer someone in chat, in ticks (-1: not known). Only learned from chat it may learn. */
+    public float replyDelayTicks = -1;
+
+    public void noteReplyDelay(long ticks) {
+        float d = Math.max(0, Math.min(1200, ticks));
+        replyDelayTicks = replyDelayTicks < 0 ? d : replyDelayTicks * 0.8F + d * 0.2F;
+    }
+
+    /** How they got away, by kind ("WATER", "WARD", "BELL"): how many times. */
+    public final Map<String, Integer> escapeKinds = new HashMap<>();
+    /** Where they got away (or hid) more than once: {x, y, z, times}, at most {@link #MAX_HIDEOUTS}. */
+    public final java.util.List<int[]> hideouts = new java.util.ArrayList<>();
+    public String hideoutDim = "";
+    public static final int MAX_HIDEOUTS = 6;
+    /** At night, how often they were seen out (away from home, under the sky) in each sixth of the night. */
+    public final int[] nightOut = new int[6];
+
+    public void noteEscapeKind(String kind) {
+        escapeKinds.merge(kind, 1, (a, b) -> Math.min(50, a + b));
+    }
+
+    public int escapeCount(String kind) {
+        return escapeKinds.getOrDefault(kind, 0);
+    }
+
+    /** A place they got away: counted with any hideout within 6 blocks, or remembered as a new one. */
+    public void noteHideout(String dimension, net.minecraft.core.BlockPos pos) {
+        if (!dimension.equals(hideoutDim)) {
+            hideouts.clear(); // (one dimension's hiding places at a time: the newest)
+            hideoutDim = dimension;
+        }
+        for (int[] h : hideouts) {
+            if (pos.distSqr(new net.minecraft.core.BlockPos(h[0], h[1], h[2])) <= 36) {
+                h[3] = Math.min(100, h[3] + 1);
+                return;
+            }
+        }
+        if (hideouts.size() >= MAX_HIDEOUTS) {
+            hideouts.sort((a, b) -> Integer.compare(a[3], b[3]));
+            hideouts.remove(0); // the least used goes
+        }
+        hideouts.add(new int[]{pos.getX(), pos.getY(), pos.getZ(), 1});
+    }
+
+    /** How many times they got away within {@code range} blocks of {@code pos} (0: not a known hideout). */
+    public int hideoutUses(String dimension, net.minecraft.core.BlockPos pos, int range) {
+        if (!dimension.equals(hideoutDim)) {
+            return 0;
+        }
+        int best = 0;
+        for (int[] h : hideouts) {
+            if (pos.distSqr(new net.minecraft.core.BlockPos(h[0], h[1], h[2])) <= (double) range * range) {
+                best = Math.max(best, h[3]);
+            }
+        }
+        return best;
+    }
+
+    public void noteNightOut(int sixth) {
+        if (sixth >= 0 && sixth < nightOut.length) {
+            nightOut[sixth] = Math.min(10000, nightOut[sixth] + 1);
+        }
     }
 
     public void bumpHeldItem(String itemId, float weight) {
@@ -298,6 +365,17 @@ public final class PlayerBehaviorProfile {
         t.putLongArray("opened", openedContainers.stream().mapToLong(Long::longValue).toArray());
         t.putString("recentScares", String.join(",", recentScares));
         t.putBoolean("noChatLearn", chatLearningOff);
+        t.putFloat("replyDelay", replyDelayTicks);
+        CompoundTag kinds = new CompoundTag();
+        escapeKinds.forEach(kinds::putInt);
+        t.put("escapeKinds", kinds);
+        net.minecraft.nbt.ListTag hides = new net.minecraft.nbt.ListTag();
+        for (int[] h : hideouts) {
+            hides.add(new net.minecraft.nbt.IntArrayTag(h.clone()));
+        }
+        t.put("hideouts", hides);
+        t.putString("hideoutDim", hideoutDim);
+        t.putIntArray("nightOut", nightOut.clone());
         t.put("omens", omens.save());
         if (homeKnown) {
             t.putIntArray("home", new int[]{homeX, homeY, homeZ, homeHits, awayHits});
@@ -386,6 +464,23 @@ public final class PlayerBehaviorProfile {
             p.lastBookAt = com.foglurker.util.Nbt.getLongOr(t, "lastBook", 0L);
         }
         p.chatLearningOff = com.foglurker.util.Nbt.getBooleanOr(t, "noChatLearn", false);
+        // (Older saves have none of these: nothing learned yet.)
+        p.replyDelayTicks = t.contains("replyDelay") && Float.isFinite(t.getFloat("replyDelay")) ? t.getFloat("replyDelay") : -1;
+        CompoundTag kinds = t.getCompound("escapeKinds");
+        for (String k : kinds.getAllKeys()) {
+            p.escapeKinds.put(k, Math.max(0, Math.min(50, kinds.getInt(k))));
+        }
+        for (net.minecraft.nbt.Tag h : t.getList("hideouts", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) {
+            int[] a = ((net.minecraft.nbt.IntArrayTag) h).getAsIntArray();
+            if (a.length == 4 && p.hideouts.size() < MAX_HIDEOUTS) {
+                p.hideouts.add(a.clone());
+            }
+        }
+        p.hideoutDim = t.getString("hideoutDim");
+        int[] night = t.getIntArray("nightOut");
+        for (int i = 0; i < Math.min(night.length, p.nightOut.length); i++) {
+            p.nightOut[i] = Math.max(0, night[i]);
+        }
         p.omens.load(com.foglurker.util.Ver.compound(t, "omens"));
         int[] home = t.getIntArray("home");
         if (home.length == 5) {

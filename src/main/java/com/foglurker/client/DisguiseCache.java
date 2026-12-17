@@ -124,6 +124,11 @@ public final class DisguiseCache {
         if (d == Disguise.PLAYER) {
             UUID id = lurker.getMimicUuid();
             String name = lurker.getMimicName();
+            if (Hallucinations.SHADOW_ID.equals(id)) {
+                MimicDummyPlayer shadow = new MimicDummyPlayer(level, new GameProfile(id, "Shadow"));
+                shadow.hideNameTag = true; // (nothing to look up, and no name over its head)
+                return shadow;
+            }
             ClientPacketListener conn = Minecraft.getInstance().getConnection();
             PlayerInfo info = id == null || conn == null ? null : conn.getPlayerInfo(id);
             if (info != null) {

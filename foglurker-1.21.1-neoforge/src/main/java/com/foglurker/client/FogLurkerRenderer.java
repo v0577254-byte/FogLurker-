@@ -32,6 +32,14 @@ public class FogLurkerRenderer extends EntityRenderer<FogLurkerEntity> {
         boolean transforming = lurker.isTransforming();
         Disguise disguise = lurker.getDisguise();
         boolean showTrue = disguise == Disguise.CRAWLER;
+        byte tell = lurker.getTell();
+        if (tell == FogLurkerEntity.TELL_FLICKER && !showTrue && !transforming && !Accessibility.reducedGlitch()) {
+            // A tell: its real shape shows through for a few frames (never with reducedGlitch on).
+            showTrue = ((int) ((lurker.tickCount + partialTick) * 2F) & 1) == 0;
+        }
+        if (tell == FogLurkerEntity.TELL_SHADOW && disguise != Disguise.CRAWLER) {
+            trueShadow(lurker, partialTick, pose, buffers, light); // a tell: its own long shadow under the stolen one
+        }
         if (transforming) {
             int t = lurker.tickCount;
             showTrue = ((t * 7 + (t >> 2)) % 5) < 2;
@@ -88,6 +96,33 @@ public class FogLurkerRenderer extends EntityRenderer<FogLurkerEntity> {
         if (flop > 0F) {
             pose.popPose();
         }
+    }
+
+    private static final ResourceLocation TRUE_SHADOW = com.foglurker.FogLurkerMod.id("textures/misc/true_shadow.png");
+
+    /** Its own shadow, seen from above: 3.2 blocks long, along its body, flat on the ground under it. */
+    private static void trueShadow(FogLurkerEntity lurker, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        float bodyYaw = net.minecraft.util.Mth.rotLerp(partialTick, lurker.yBodyRotO, lurker.yBodyRot);
+        pose.pushPose();
+        pose.translate(0, 0.015, 0);
+        pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-bodyYaw - 90F)); // the texture's head points along +x
+        var last = pose.last();
+        var vc = buffers.getBuffer(net.minecraft.client.renderer.RenderType.entityTranslucent(TRUE_SHADOW));
+        float hl = 1.6F;
+        float hw = 0.8F;
+        float a = 0.85F;
+        corner(vc, last, -hl, -hw, 0F, 0F, a, light);
+        corner(vc, last, -hl, hw, 0F, 1F, a, light);
+        corner(vc, last, hl, hw, 1F, 1F, a, light);
+        corner(vc, last, hl, -hw, 1F, 0F, a, light);
+        pose.popPose();
+    }
+
+    private static void corner(com.mojang.blaze3d.vertex.VertexConsumer vc, PoseStack.Pose last, float x, float z, float u, float v,
+                               float alpha, int light) {
+        vc.addVertex(last, x, 0F, z).setColor(1F, 1F, 1F, alpha).setUv(u, v)
+                .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(light)
+                .setNormal(last, 0F, 1F, 0F);
     }
 
     @Override

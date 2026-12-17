@@ -1,0 +1,22 @@
+{
+  "structures": [
+    {
+      "structure": "foglurker:abandoned_shelter",
+      "weight": 3
+    },
+    {
+      "structure": "foglurker:sighting_post",
+      "weight": 2
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 38,
+    "separation": 14,
+    "salt": 618023471,
+    "exclusion_zone": {
+      "other_set": "foglurker:wilderness",
+      "chunk_count": 3
+    }
+  }
+}

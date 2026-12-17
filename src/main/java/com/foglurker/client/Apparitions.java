@@ -107,6 +107,9 @@ public final class Apparitions {
 
     /** @return true if a place for it was found */
     public static boolean spawn() {
+        if (!Accessibility.hallucinations()) {
+            return false; // hallucinations off on this client (or the warning is open)
+        }
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         ClientLevel level = mc.level;

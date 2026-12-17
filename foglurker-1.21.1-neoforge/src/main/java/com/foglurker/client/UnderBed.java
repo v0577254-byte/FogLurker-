@@ -41,7 +41,7 @@ public final class UnderBed {
         LocalPlayer player = mc.player;
         ClientLevel level = mc.level;
         if (player == null || level == null || !player.isSleeping() || figure != null
-                || !com.foglurker.config.FogLurkerConfig.CLIENT.jumpscareFaces.get()) {
+                || !com.foglurker.config.FogLurkerConfig.CLIENT.jumpscareFaces.get() || Accessibility.calm()) {
             return;
         }
         BlockPos bed = player.getSleepingPos().orElse(null);

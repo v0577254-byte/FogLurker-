@@ -66,6 +66,7 @@ public final class ChatMemory {
         if (before != null && before.learnable() && !before.who().equals(p.getUUID())
                 && now - before.tick() <= ANSWER_WINDOW_TICKS) {
             prof.addReplyPair(names(server, before.text().strip()), mine, before.who().toString());
+            prof.noteReplyDelay(now - before.tick()); // (and how quickly they answer: its replies as them take as long)
         }
     }
 

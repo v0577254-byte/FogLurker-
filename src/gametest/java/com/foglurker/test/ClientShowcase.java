@@ -144,6 +144,10 @@ public final class ClientShowcase {
             return;
         }
         String scene = System.getProperty("foglurker.scene", "");
+        if (scene.equals("mind")) {
+            mindScene(mc, server);
+            return;
+        }
         if (scene.equals("sword")) {
             swordScene(mc, server);
             return;
@@ -2751,6 +2755,24 @@ public final class ClientShowcase {
                         + (mc.screen instanceof com.foglurker.client.WarningScreen w ? " can continue " + w.canContinue() : " screen " + mc.screen));
                 shot(mc, "foglurker_menu_9_warning.png");
             }
+            case 395 -> {
+                // Its accessibility settings, opened from the warning (and back to it).
+                if (mc.screen instanceof com.foglurker.client.WarningScreen) {
+                    mc.setScreen(new com.foglurker.client.AccessibilityScreen(mc.screen, true));
+                }
+            }
+            case 400 -> {
+                System.out.println("SHOWCASE accessibility shown " + (mc.screen instanceof com.foglurker.client.AccessibilityScreen)
+                        + " calm " + com.foglurker.client.WarningScreen.isOpen()
+                        + " mod volume while open " + com.foglurker.client.Accessibility.volumeFor(com.foglurker.FogLurkerMod.id("scare.shriek")));
+                shot(mc, "foglurker_menu_10_accessibility.png");
+            }
+            case 405 -> {
+                if (mc.screen != null) {
+                    mc.screen.onClose();
+                }
+                System.out.println("SHOWCASE back from accessibility: " + (mc.screen == null ? "null" : mc.screen.getClass().getSimpleName()));
+            }
             case 420 -> {
                 if (mc.screen instanceof com.foglurker.client.WarningScreen w) {
                     System.out.println("SHOWCASE warning can continue " + w.canContinue());
@@ -2851,6 +2873,93 @@ public final class ClientShowcase {
             shot(mc, "foglurker_winter_5_frozen_gone_when_near.png");
         }
         if (t == 310) {
+            mc.stop();
+        }
+    }
+
+    /**
+     * Dev check for the psychological horror update: a grass field at night, a shadow figure standing in it and a
+     * doorway with no house far off (hallucinations, this game only); then by day a disguised cow giving itself away
+     * with its true shadow (foglurker_mind_*.png).
+     */
+    private static FogLurkerEntity mindCow;
+
+    private static void mindScene(Minecraft mc, MinecraftServer server) {
+        int t = ticks - 100;
+        if (t < 0) {
+            return;
+        }
+        int w = shipW;
+        if (t == 0) {
+            mc.options.hideGui = true;
+            mc.options.fov().set(70);
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                ServerLevel level = p.serverLevel();
+                com.foglurker.world.FogLurkerSavedData.get(server).setNaturalSpawning(false);
+                level.setDayTime(18000);
+                int x0 = p.getBlockX();
+                int z0 = p.getBlockZ();
+                int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x0, z0);
+                for (int x = x0 - 26; x <= x0 + 26; x++) {
+                    for (int z = z0 - 12; z <= z0 + 60; z++) {
+                        for (int y = top - 2; y <= top + 18; y++) {
+                            level.setBlock(new BlockPos(x, y, z), y < top ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
+                        }
+                    }
+                }
+                level.setWeatherParameters(12000, 0, false, false);
+                p.setGameMode(GameType.SPECTATOR);
+                tx = x0;
+                tz = z0;
+                shipW = top;
+            });
+        }
+        if (t == 40) {
+            eye(server, tx + 0.5, w + 1.6, tz - 3, tx + 0.5, w + 1, tz + 20);
+        }
+        if (t == 45) {
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                com.foglurker.util.Ver.send(p, com.foglurker.network.OmenPacket.vision(com.foglurker.network.OmenPacket.SHADOW, 600,
+                        new BlockPos(tx + 3, w, tz + 14).asLong()));
+                com.foglurker.util.Ver.send(p, com.foglurker.network.OmenPacket.vision(com.foglurker.network.OmenPacket.STRUCTURE, 1200,
+                        new BlockPos(tx - 5, w, tz + 30).asLong(), 0, net.minecraft.core.Direction.NORTH.get2DDataValue()));
+            });
+        }
+        if (t == 70) {
+            FogLurkerMod.LOGGER.info("Showcase: mind: {} hallucinations showing", com.foglurker.client.Hallucinations.showing());
+            shot(mc, "foglurker_mind_1_shadow_and_doorway.png");
+        }
+        if (t == 80) {
+            server.execute(() -> {
+                ServerPlayer p = sp(server);
+                p.serverLevel().setDayTime(6000);
+                p.setGameMode(GameType.SURVIVAL);
+                p.getAbilities().invulnerable = true;
+                FogLurkerEntity l = com.foglurker.brain.LurkerDirector.spawn(p, com.foglurker.entity.Disguise.COW, Boolean.FALSE);
+                if (l != null) {
+                    l.teleportTo(tx + 1.5, w, tz + 6.5);
+                    l.setYRot(90F);
+                    l.setYBodyRot(90F);
+                    boolean ok = l.brain().tellForTests("TRUE_SHADOW", p);
+                    l.setNoAi(true); // (held still, the tell showing, for the picture)
+                    mindCow = l;
+                    FogLurkerMod.LOGGER.info("Showcase: mind: true shadow tell {} at {}", ok, l.position());
+                }
+            });
+        }
+        if (t == 90) {
+            FogLurkerEntity cow = mindCow;
+            if (cow != null) {
+                FogLurkerMod.LOGGER.info("Showcase: mind: the cow is at {}, tell {}", cow.position(), cow.getTell());
+                eye(server, cow.getX() - 3, cow.getY() + 4.5, cow.getZ() - 4, cow.getX(), cow.getY(), cow.getZ());
+            }
+        }
+        if (t == 105) {
+            shot(mc, "foglurker_mind_2_true_shadow.png");
+        }
+        if (t == 115) {
             mc.stop();
         }
     }

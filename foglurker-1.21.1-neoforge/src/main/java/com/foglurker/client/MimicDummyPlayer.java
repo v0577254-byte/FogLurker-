@@ -60,9 +60,15 @@ public class MimicDummyPlayer extends RemotePlayer {
         return mc.player != null && mc.player.getUUID().equals(this.getUUID()) ? mc.player : null;
     }
 
+    private static final net.minecraft.resources.ResourceLocation SHADOW_SKIN = com.foglurker.FogLurkerMod.id("textures/entity/shadow_figure.png");
+    private static final PlayerSkin SHADOW = new PlayerSkin(SHADOW_SKIN, null, null, null, PlayerSkin.Model.WIDE, true);
+
     /** Their skin, cape and arm shape (slim or wide). */
     @Override
     public PlayerSkin getSkin() {
+        if (Hallucinations.SHADOW_ID.equals(this.getUUID())) {
+            return SHADOW; // a hallucination: a figure of pure shadow
+        }
         AbstractClientPlayer me = copiedSelf();
         if (me != null) {
             return me.getSkin();

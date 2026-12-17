@@ -70,7 +70,7 @@ public final class ClientEffects {
 
     /** A jumpscare: the fog rushes in around you within about a second, stays a few seconds, then slowly lifts. */
     public static void fogSurge(int holdTicks) {
-        if (!FogLurkerConfig.CLIENT.fogEffects.get()) {
+        if (!FogLurkerConfig.CLIENT.fogEffects.get() || Accessibility.calm()) {
             return; // fog effects switched off on this client
         }
         surgeTicks = Mth.clamp(holdTicks, 0, 20 * 20);
@@ -87,6 +87,9 @@ public final class ClientEffects {
     }
 
     public static void scare(int ticks) {
+        if (Accessibility.calm()) {
+            return; // (the warning is open)
+        }
         scareTicks = ticks;
         scareTotal = Math.max(1, ticks);
         Minecraft mc = Minecraft.getInstance();
@@ -104,6 +107,7 @@ public final class ClientEffects {
         surgeTicks = 0;
         DisguiseCache.clear();
         Apparitions.clear();
+        Hallucinations.clear();
         UnderBed.clear();
         ClientOmens.clear();
         SleepVision.clear(); // (a sleep picture sent while in bed never shows in the next world)
@@ -188,6 +192,7 @@ public final class ClientEffects {
             DisguiseCache.cleanup(mc.level);
         }
         Apparitions.tick(mc);
+        Hallucinations.tick(mc);
         Footprints.tick(mc);
         TreeApparition.tick(mc);
         CandleOmens.tick(mc);
@@ -361,12 +366,13 @@ public final class ClientEffects {
 
     /** The camera jolt when it reveals itself (GameRendererMixin, where Minecraft tilts the view when you are hurt). */
     public static void shakeCamera(com.mojang.blaze3d.vertex.PoseStack pose, float partialTick) {
-        if (scareTicks <= 0 || !FogLurkerConfig.CLIENT.screenEffects.get() || !FogLurkerConfig.CLIENT.cameraShake.get()) {
+        float strength = Accessibility.shake();
+        if (scareTicks <= 0 || !FogLurkerConfig.CLIENT.screenEffects.get() || strength <= 0F) {
             return;
         }
         float t = scareTicks - partialTick;
-        // Scaled by Minecraft's own Distortion Effects slider (0 = no shake at all).
-        float amp = 4.0F * scareTicks / scareTotal * Minecraft.getInstance().options.screenEffectScale().get().floatValue();
+        // Scaled by Minecraft's own Distortion Effects slider (0 = no shake at all), and by the screenShake setting.
+        float amp = 4.0F * scareTicks / scareTotal * Minecraft.getInstance().options.screenEffectScale().get().floatValue() * strength;
         pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(Mth.sin(t * 1.7F) * amp));
         pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(Mth.cos(t * 2.3F) * amp * 0.5F));
     }

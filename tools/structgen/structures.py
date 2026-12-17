@@ -1,4 +1,6 @@
 """The six Fog Lurker structures, built block by block. Coordinates: x east, y up, z south."""
+import json
+
 from builder import Template
 
 LOOT = "foglurker:chests/"
@@ -225,6 +227,90 @@ def abandoned_campfire():
             t.set(x, 1, z, "moss_carpet")
     t.set(11, 2, 1, "cobweb")
     t.set(4, 3, 1, "cobweb")
+    return t
+
+
+# ===================================================================== storytelling (psychological horror update)
+def sign(lines, rotation=0, wood="spruce"):
+    """A standing sign (waxed, so the story stays as it is) and its four lines."""
+    msgs = [json.dumps({"text": l}) for l in (list(lines) + ["", "", "", ""])[:4]]
+    empty = [json.dumps({"text": ""})] * 4
+    return (f"{wood}_sign", {"rotation": str(rotation), "waterlogged": "false"},
+            {"id": "minecraft:sign", "is_waxed": True,
+             "front_text": {"messages": msgs, "color": "black", "has_glowing_text": False},
+             "back_text": {"messages": empty, "color": "black", "has_glowing_text": False}})
+
+
+def abandoned_shelter():
+    """A lean-to built against a fallen spruce: a slanted roof, a bedroll, a cold fire, a chest with someone's field
+    journal, a sign at the way in, half a fence of stakes torn down, and their boots left by the bed."""
+    t = Template(9, 6, 9, seed=41)
+    for x in range(9):
+        for z in range(9):
+            if ((x - 4) ** 2 + (z - 4) ** 2) ** 0.5 <= 4.4:
+                t.air(x, 1, z, x, 5, z)
+                t.set(x, 0, z, pick(t, ("coarse_dirt", 3), ("podzol", 2), ("dirt_path", 1)))
+    # the fallen spruce along the north side, the roof leaning on it
+    for x in range(0, 9):
+        t.set(x, 1, 1, "spruce_log", {"axis": "x"})
+    t.set(8, 2, 1, "spruce_leaves", {"distance": "7", "persistent": "true", "waterlogged": "false"})
+    for x in range(1, 7):
+        t.set(x, 2, 2, "spruce_slab", {"type": "bottom", "waterlogged": "false"})
+        t.set(x, 2, 3, "spruce_stairs", {"facing": "north", "half": "bottom", "shape": "straight", "waterlogged": "false"})
+        if x not in (3,):                                       # (a gap where the roof fell in)
+            t.set(x, 1, 4, "spruce_slab", {"type": "top", "waterlogged": "false"})
+    for x in (1, 6):
+        t.set(x, 1, 3, "spruce_fence", fence())
+    # inside: the bedroll and its pillow, boots by it, the chest at the head
+    for x in (2, 3, 4):
+        t.set(x, 1, 2, "brown_carpet")
+    t.set(1, 1, 2, "white_wool")
+    t.chest(5, 1, 2, LOOT + "abandoned_shelter", facing="south")
+    # the cold fire in front, a log to sit on
+    t.set(4, 0, 6, "coarse_dirt")
+    t.set(4, 1, 6, "campfire", {"facing": "north", "lit": "false", "signal_fire": "false", "waterlogged": "false"})
+    t.set(6, 1, 6, "spruce_log", {"axis": "z"})
+    # stakes round it, most torn down
+    for (x, z) in ((0, 5), (1, 7), (7, 7), (8, 5)):
+        t.set(x, 1, z, "spruce_fence", fence())
+    t.set(2, 1, 8, "stripped_spruce_log", {"axis": "x"})
+    # the sign at the way in
+    name, props, nbt = sign(["DO NOT", "ANSWER", "WHEN IT", "CALLS"], rotation=8)
+    t.set(7, 1, 3, name, props, nbt)
+    t.set(0, 1, 6, "bone_block", {"axis": "z"})
+    t.set(3, 2, 4, "cobweb")
+    return t
+
+
+def sighting_post():
+    """Where someone kept count: a post hung with signs at the edge of a trail, a cairn, a lantern long gone dark (its
+    hook is still there), and burnt-out torches in a ring that once kept something away."""
+    t = Template(7, 5, 7, seed=43)
+    for x in range(7):
+        for z in range(7):
+            if ((x - 3) ** 2 + (z - 3) ** 2) ** 0.5 <= 3.3:
+                t.air(x, 1, z, x, 4, z)
+                t.set(x, 0, z, pick(t, ("grass_block", 3), ("coarse_dirt", 2), ("dirt_path", 2)))
+    for y in (1, 2, 3):
+        t.set(3, y, 3, "dark_oak_fence", fence())
+    t.set(3, 4, 3, "dark_oak_fence", fence())
+    for (x, z, rot, lines) in ((3, 2, 8, ["IT WAS HERE", "", "night 41"]),
+                               (4, 3, 12, ["SEEN:", "IIII IIII", "IIII II"]),
+                               (3, 4, 0, ["it wore", "his face"]),
+                               (2, 3, 4, ["DON'T", "FOLLOW", "THE FOG"])):
+        name, props, nbt = sign(lines, rotation=rot, wood="dark_oak")
+        t.set(x, 1, z, name, props, nbt)
+    # the cairn
+    for (x, y, z) in ((5, 1, 5), (6, 1, 5), (5, 1, 6), (5, 2, 5)):
+        t.set(x, y, z, pick(t, ("cobblestone", 2), ("mossy_cobblestone", 2)))
+    # the ring of torches, burnt down to their sticks (only the stumps of fence are left)
+    for (x, z) in ((0, 3), (6, 3), (3, 0), (1, 1), (5, 1)):
+        if t.rng.random() < 0.5:
+            t.set(x, 0, z, "coarse_dirt")
+            t.set(x, 1, z, "dead_bush")
+        else:
+            t.set(x, 1, z, "spruce_button", {"face": "floor", "facing": "north", "powered": "false"})
+    t.set(1, 1, 5, "skeleton_skull", {"rotation": "6"})
     return t
 
 

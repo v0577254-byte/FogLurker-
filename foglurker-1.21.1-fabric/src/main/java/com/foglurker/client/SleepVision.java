@@ -32,6 +32,9 @@ public final class SleepVision {
     }
 
     public static void show(boolean showPicture, boolean showWords) {
+        if (Accessibility.calm()) {
+            return;
+        }
         picture = showPicture;
         words = showWords;
         seed = System.nanoTime();
@@ -93,6 +96,15 @@ public final class SleepVision {
 
     /** Big, red, and glitching: it jitters, tears sideways in bands, splits, flickers and loses letters. */
     private static void drawWords(GuiGraphics graphics, Font font, int width, int height, float fade) {
+        if (Accessibility.reducedGlitch()) {
+            // Reduced glitch: the same words, big and red, standing still (no flicker, tearing or jitter).
+            float still = Math.max(1F, width * 0.8F / font.width(WORDS));
+            int a = (int) (255 * fade);
+            if (a >= 8) {
+                drawLine(graphics, font, WORDS, width / 2F, height / 2F, still, a << 24 | 0xD00000);
+            }
+            return;
+        }
         long frame = System.currentTimeMillis() / 60L; // a new glitch about 16 times a second
         RandomSource r = RandomSource.create(seed ^ frame * 0x9E3779B97F4A7C15L);
         StringBuilder text = new StringBuilder(WORDS);

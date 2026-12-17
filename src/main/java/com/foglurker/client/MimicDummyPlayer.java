@@ -64,8 +64,13 @@ public class MimicDummyPlayer extends RemotePlayer {
         return mc.player != null && mc.player.getUUID().equals(this.getUUID()) ? mc.player : null;
     }
 
+    private static final ResourceLocation SHADOW_SKIN = com.foglurker.FogLurkerMod.id("textures/entity/shadow_figure.png");
+
     @Override
     public ResourceLocation getSkinTextureLocation() {
+        if (Hallucinations.SHADOW_ID.equals(this.getUUID())) {
+            return SHADOW_SKIN; // a hallucination: a figure of pure shadow
+        }
         AbstractClientPlayer me = copiedSelf();
         if (me != null) {
             return me.getSkinTextureLocation();
@@ -91,6 +96,9 @@ public class MimicDummyPlayer extends RemotePlayer {
 
     @Override
     public String getModelName() {
+        if (Hallucinations.SHADOW_ID.equals(this.getUUID())) {
+            return "default";
+        }
         AbstractClientPlayer me = copiedSelf();
         if (me != null) {
             return me.getModelName();

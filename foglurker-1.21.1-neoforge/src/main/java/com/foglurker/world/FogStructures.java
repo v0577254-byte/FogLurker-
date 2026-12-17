@@ -38,6 +38,8 @@ public final class FogStructures {
             "hunters_bunker", "fog_well", "tower_destroyed");
     /** The two ships (2.10.0): moored out at sea, and its wreck run aground on a beach. Not kept off water. */
     public static final List<String> SHIPS = List.of("ship_moored", "ship_wreck");
+    /** The storytelling places (psychological horror update): an abandoned shelter and a sighting post. */
+    public static final List<String> STORY = List.of("abandoned_shelter", "sighting_post");
     /** The churches (Christmas update): abandoned (rare) and corrupted (extremely rare); where a Crucifix may be found. */
     public static final List<String> CHURCHES = List.of("abandoned_church", "corrupted_church");
 

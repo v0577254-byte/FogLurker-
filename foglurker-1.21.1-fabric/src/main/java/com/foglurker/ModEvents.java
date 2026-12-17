@@ -74,6 +74,7 @@ public final class ModEvents {
             PlayerEvents.onLogout(p);
             com.foglurker.world.CameraModes.forget(p.getUUID());
             com.foglurker.brain.WinterOmens.forget(p.getUUID()); // (its waits: bounded by the players online)
+            com.foglurker.brain.Visions.forget(p.getUUID());
             AfkTracker.onLogout(p);
             SleepParalysis.onLogout(p);
             com.foglurker.world.UnderTheBed.onLogout(p);

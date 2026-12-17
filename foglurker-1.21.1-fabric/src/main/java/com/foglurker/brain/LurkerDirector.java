@@ -91,6 +91,7 @@ public final class LurkerDirector {
         }
         FogLurkerSavedData data = FogLurkerSavedData.get(server);
         data.tickGrace();
+        safely("quiet spells", () -> QuietSpells.tick(server, data));
         safely("the hauntings", () -> Hauntings.tick(server, data));
         safely("the omens", () -> Omens.tick(server, data));
         if (server.getTickCount() % 12000 == 0) { // every 10 minutes
@@ -192,12 +193,21 @@ public final class LurkerDirector {
             }
             return false;
         }
-        if (!isVisitNight(day) || data.nightVisited() >= day) {
+        if (!QuietSpells.visitTonight(server, data, day) || data.nightVisited() >= day) {
             return true; // a night between, or it already came tonight
         }
         if (nightPlannedFor != day) {
             nightPlannedFor = day;
             nightVisitAt = NIGHT_START + 600 + overworld.getRandom().nextInt(NIGHT_END - NIGHT_START - 3000);
+            // Once it knows when the players it could visit are usually out at night, it comes then (see Adaptation).
+            List<com.foglurker.learning.PlayerBehaviorProfile> routine = new ArrayList<>();
+            for (ServerPlayer p : freeCandidates(server, false)) {
+                routine.add(data.profile(p.getUUID()));
+            }
+            int learned = Adaptation.plannedNightTime(routine, overworld.getRandom());
+            if (learned >= 0) {
+                nightVisitAt = learned;
+            }
             nightVisitAt = Math.max(nightVisitAt, time); // (planned late in the night: from now)
         }
         if (time >= nightVisitAt) {
@@ -330,7 +340,9 @@ public final class LurkerDirector {
             }
             brain.onBell();
             if (cooldown > 0) {
-                BELL_IMMUNE_UNTIL.put(target, now + cooldown);
+                // (Bells that drove it off them before keep it off for longer: see Adaptation.)
+                double learned = Adaptation.bellFactor(FogLurkerSavedData.get(level.getServer()).profileOrNull(target));
+                BELL_IMMUNE_UNTIL.put(target, now + (long) (cooldown * learned));
                 FogLurkerSavedData.get(level.getServer()).setDirty();
             }
             driven++;
@@ -613,12 +625,14 @@ public final class LurkerDirector {
             target = pickInGroup(group, r);
         }
         if (spawn(target, null, null) != null) {
+            QuietSpells.noteVisit(data);
             return true;
         }
         // Nowhere to appear near them (up a 30-block pillar, say): anyone else free gets the visit instead,
         // rather than the same player being tried again every 30 seconds while everyone else waits.
         for (ServerPlayer other : candidates) {
             if (other != target && spawn(other, null, null) != null) {
+                QuietSpells.noteVisit(data);
                 return true;
             }
         }
@@ -634,7 +648,9 @@ public final class LurkerDirector {
             hotspot |= inHotspotAtNight(p);
             naughty = Math.max(naughty, NaughtyOrNice.factor(p, NaughtyOrNice.Worse.SPAWNS));
         }
-        return Math.min(1.0, base * (hotspot ? 1.5 : 1.0) * naughty);
+        // (A quiet spell: half as likely while it wanes, never while it keeps away.)
+        double quiet = QuietSpells.spawnFactor(FogLurkerSavedData.get(server), QuietSpells.day(server));
+        return Math.min(1.0, base * (hotspot ? 1.5 : 1.0) * naughty * quiet);
     }
 
     /** At night, inside a lookout tower, an abandoned castle or a hunters' bunker. */

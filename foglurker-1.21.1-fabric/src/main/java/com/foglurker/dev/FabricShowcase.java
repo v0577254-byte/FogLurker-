@@ -216,6 +216,24 @@ public final class FabricShowcase {
                         + (mc.screen instanceof com.foglurker.client.WarningScreen w ? " can continue " + w.canContinue() : " screen " + mc.screen));
                 shot(mc, "foglurker_menu_9_warning.png");
             }
+            case 395 -> {
+                // Its accessibility settings, opened from the warning (and back to it).
+                if (mc.screen instanceof com.foglurker.client.WarningScreen) {
+                    mc.setScreen(new com.foglurker.client.AccessibilityScreen(mc.screen, true));
+                }
+            }
+            case 400 -> {
+                say("accessibility shown " + (mc.screen instanceof com.foglurker.client.AccessibilityScreen)
+                        + " calm " + com.foglurker.client.WarningScreen.isOpen()
+                        + " mod volume while open " + com.foglurker.client.Accessibility.volumeFor(com.foglurker.FogLurkerMod.id("scare.shriek")));
+                shot(mc, "foglurker_menu_10_accessibility.png");
+            }
+            case 405 -> {
+                if (mc.screen != null) {
+                    mc.screen.onClose();
+                }
+                say("back from accessibility: " + (mc.screen == null ? "null" : mc.screen.getClass().getSimpleName()));
+            }
             case 420 -> {
                 if (mc.screen instanceof com.foglurker.client.WarningScreen w) {
                     say("warning can continue " + w.canContinue());

@@ -16,9 +16,14 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
- * The warning shown when a player goes to create a new world: the mod has loud sounds, jumpscares and flashing parts.
- * "I understand, continue" (after a moment to read it) goes on to the Create New World screen; "Leave" (or Esc) cancels
- * world creation. Shown once for each time the Create New World screen is opened.
+ * The warning: the mod has loud sounds, jumpscares and flashing parts. Shown when a player goes to create a new world
+ * (once for each time the Create New World screen is opened), and the first time they join a multiplayer server
+ * with the mod (see {@link ServerWarnings}).
+ *
+ * <p>"I understand, continue" (after a moment to read it) goes on; "Leave" (or Esc) cancels world creation, or
+ * disconnects from the server. "Accessibility settings..." opens {@link AccessibilityScreen} and comes back here.
+ * While it is open nothing frightening starts: the mod's sounds are silent and no scare, omen or vision begins
+ * (see {@link Accessibility#calm}).</p>
  */
 public final class WarningScreen extends Screen {
     /** Ticks before "continue" can be pressed (so it is read, not clicked through). */
@@ -27,14 +32,27 @@ public final class WarningScreen extends Screen {
     private static final Set<CreateWorldScreen> WARNED = Collections.newSetFromMap(new WeakHashMap<>());
     private static CreateWorldScreen pending;
 
-    private final CreateWorldScreen next;
+    private final Runnable onContinue;
+    private final Runnable onLeave;
     private Button continueButton;
     private int age;
     private final List<FormattedCharSequence> lines = new ArrayList<>();
 
     public WarningScreen(CreateWorldScreen next) {
+        this(() -> Minecraft.getInstance().setScreen(next), next::popScreen);
+    }
+
+    /** @param onContinue run by "I understand, continue"; @param onLeave run by "Leave" and Esc */
+    public WarningScreen(Runnable onContinue, Runnable onLeave) {
         super(Component.translatable("foglurker.warning.title"));
-        this.next = next;
+        this.onContinue = onContinue;
+        this.onLeave = onLeave;
+    }
+
+    /** True while a warning (or the settings opened from it) is on screen. */
+    public static boolean isOpen() {
+        Screen s = Minecraft.getInstance().screen;
+        return s instanceof WarningScreen || s instanceof AccessibilityScreen a && a.fromWarning();
     }
 
     /** A screen was set up: a Create New World screen not yet warned about gets the warning (on the next tick). */
@@ -47,13 +65,13 @@ public final class WarningScreen extends Screen {
     /** Each client tick: puts the warning in front of the Create New World screen that just opened. */
     public static void tick(Minecraft mc) {
         CreateWorldScreen create = pending;
-        if (create == null) {
-            return;
+        if (create != null) {
+            pending = null;
+            if (mc.screen == create) {
+                mc.setScreen(new WarningScreen(create));
+            }
         }
-        pending = null;
-        if (mc.screen == create) {
-            mc.setScreen(new WarningScreen(create));
-        }
+        ServerWarnings.tick(mc);
     }
 
     /** For the dev showcase: whether "continue" can be pressed yet. */
@@ -79,12 +97,14 @@ public final class WarningScreen extends Screen {
                 lines.addAll(this.font.split(Component.translatable(key), width));
             }
         }
-        int y = Math.min(this.height - 32, this.height / 2 + 4 + lines.size() * 6);
+        int y = Math.min(this.height - 56, this.height / 2 + 4 + lines.size() * 6);
         continueButton = addRenderableWidget(Button.builder(Component.translatable("foglurker.warning.continue"),
-                b -> this.minecraft.setScreen(next)).bounds(this.width / 2 - 155, y, 150, 20).build());
+                b -> onContinue.run()).bounds(this.width / 2 - 155, y, 150, 20).build());
         continueButton.active = age >= READ_TICKS;
         addRenderableWidget(Button.builder(Component.translatable("foglurker.warning.back"), b -> onClose())
                 .bounds(this.width / 2 + 5, y, 150, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable("foglurker.warning.accessibility"),
+                b -> this.minecraft.setScreen(new AccessibilityScreen(this, true))).bounds(this.width / 2 - 155, y + 24, 310, 20).build());
     }
 
     @Override
@@ -95,10 +115,10 @@ public final class WarningScreen extends Screen {
         }
     }
 
-    /** Leave: back where they came from, as Cancel on the Create New World screen does. */
+    /** Leave: back where they came from (Cancel on Create New World), or off the server. */
     @Override
     public void onClose() {
-        next.popScreen();
+        onLeave.run();
     }
 
     @Override

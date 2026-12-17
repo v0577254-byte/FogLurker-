@@ -2203,3 +2203,175 @@ integrations); wave 2 tried to disprove each finding against the NeoForge, Fabri
 - A test fix found on the way: `theWrongReflectionNeedsStillWaterAhead` checked that nothing at all stood within 30 blocks,
   so it failed once on Forge when a neighbouring test had left something nearby. It now checks that the reflection makes
   no *new* entity, which is what it is about (all three builds).
+
+## Psychological horror overhaul and new sounds (owner request, 17 Dec)
+
+Audited first, then built on what was there instead of beside it: the haunting picker (Hauntings), the client-only
+omen packet (OmenPacket), the ghost friend, the apparitions, the behaviour profile, the night schedule, the
+structure generator and the client accessibility settings. Every change is in all three builds. Version: unchanged
+at 2.11.0 until release day (CLAUDE.md); with new features and a model unchanged, the release will be **2.12.0**.
+
+### 1. Imperfect impersonation (`brain/MimicTells`)
+- Each 20 seconds a disguise is near its victim (stalking, approaching, greeting, luring, watching) there is a
+  `tellChance` (8 by default) in 100 that it gives itself away once, a different kind each time:
+  - **wrong item** (something the copied player has never been seen holding, then its hand is put back);
+  - **late reply** (its next chat line comes 15 to 35 s too late);
+  - **old line** (something the copied player once really typed, said again out of place);
+  - **wrong habit** (crouch spam, hopping or flailing from someone who does not);
+  - **head twist** (150 to 180 degrees past its body, for a second);
+  - **flicker** (its real shape for a few frames);
+  - **true shadow** (a long, thin, many-limbed shadow under the stolen shape: `textures/misc/true_shadow.png`, drawn
+    by `tools/textures/mind.py`).
+- A copied player can make every kind; an animal or mob shape only the last three.
+- The old line respects every privacy rule: `impersonateInChat`, `learnChat`, and the copied player's own chat-learning
+  opt-out.
+- No tell outlives the disguise: the moment the mask comes off, everything is put back.
+- Settings: `disguiseTells`, `tellChance`.
+
+### 2. False security (`brain/QuietSpells`)
+- Each new in-game day (after at least two visits since the last spell) there is a `quietSpellChance` (12%) of a quiet
+  spell:
+  - first it **wanes** for a day or two (spawn chance halved, waits between scares doubled, half its visit nights
+    skipped);
+  - then it is **quiet** for 2 to 4 days (`quietSpellMinDays`/`MaxDays`): no visits and no scares;
+  - then it **returns**: a roar far off at dusk, and it comes that night whatever the rhythm.
+- The every-other-night rhythm is also jittered (`scheduleJitter`, 20%): a night can break it, and which nights do is
+  fixed per world and day (a restart never re-rolls them).
+- Intentional, not a fault: the spell is saved with the world, written to the log when it starts and ends
+  ("planned, not a fault"), and shown first by `/foglurker spawntimer`.
+- `/foglurker quietspell start|stop` lets an op try it.
+- Settings: `quietSpells`, `quietSpellChance`, `quietSpellMinDays`, `quietSpellMaxDays`, `scheduleJitter`.
+
+### 3. Adaptive personality (`brain/Adaptation`, more in `PlayerBehaviorProfile`)
+- **Escape strategies are counted per kind** (water, soul-fire ward, bell). From the second time a way works, it waits
+  15 s longer at the water's edge or outside the ward, up to 45 s. After the second bell, a bell keeps it off them for
+  longer (up to 3x `bellCooldownMinutes`) before it learns to ignore bells.
+- **Hiding places**: where they got away is remembered (6 places, the least used forgotten). Hiding in one used twice,
+  it waits another 20 s, and knocks and noises come there twice as often.
+- **Routine**: every 30 s at night it notes whether they are out (away from home, under the sky), per sixth of the
+  night. Once it knows enough, its night visit is planned for when they are usually out.
+- **Disguise**: as them, its chat replies take as long as theirs usually do. That reply speed is learned only from chat
+  it may learn (learnChat on, not opted out) and forgotten with their chat when they opt out.
+- Everything is saved in the profile; older saves simply start with nothing learned.
+- Setting: `adaptive`.
+
+### 4. Hallucinations (`brain/Visions`, `client/Hallucinations`)
+- A new kind of haunting (weight `hallucinationWeight`, 14), at most one per player every 3 minutes, drawn on that
+  player's game only:
+  - a **shadow figure** standing still in a dark place (a flat black person with two dim red eyes:
+    `textures/entity/shadow_figure.png`); stared at, it is gone the moment you look away;
+  - an **animal** (cow, sheep, pig or chicken) that is gone when you look back;
+  - **footsteps** a few blocks behind you, in time with yours, that stop when you stop and end for good if you turn
+    round;
+  - a **building far off** that is not there (a doorway with no house, a marker cross, a lone wall with a window), gone
+    when you come within 24 blocks or look away and back;
+  - a **second shadow** trailing yours by a second and a half;
+  - a **glimpse of its true form** for a few frames (40 ticks, steady, with reducedGlitch).
+- Nothing is placed, spawned on the server, damaged or saved. The figures and animals are client-side copies, the
+  building is drawn block by block, the steps are local sounds.
+- Settings: `hallucinations` and `hallucinationWeight` on the server; `hallucinations` on each client (that player sees
+  none, whatever the server sends).
+
+### 5. False multiplayer events (`brain/Visions`)
+- A new kind of haunting (needs `impersonateInChat`), at most one per player every `falseMultiplayerCooldownMinutes`
+  (45):
+  - two friends who are away "join", exchange a few short made-up lines (written for the mod, e.g. "stop following me"
+    / "i'm not even on"), and "leave";
+  - or one friend "joins" and "leaves" without a word;
+  - or (with the mod on the client) a friend who is away stands far off in their own skin and is gone when you come
+    near.
+- Only players seen in the last 30 days who have not opted out (`/fglurk chatlearning off` keeps their name and look
+  out). Only the haunted player sees it: never broadcast, never written to the server log, nothing sent outside the
+  game. Every fake "joined" always gets its "left".
+- Setting: `falseMultiplayer`.
+
+### 6. Environmental storytelling
+- Two new rare structures in their own set (`storytelling`, spacing 38 chunks, kept 3 chunks from the wilderness camps).
+  Both are built by `tools/structgen` (`gen.py --only` writes just these, so the hand-tuned files of the others stay as
+  they are). `/foglurker locate shelter`, `/foglurker locate sighting-post`.
+  - **Abandoned shelter** (forests, taiga, meadows): a lean-to against a fallen spruce, a cold fire, a bedroll, a sign
+    "DO NOT / ANSWER / WHEN IT / CALLS", and a chest that always holds a journal: "Field Journal" by A. Wren (six days:
+    the footprints that stop at the water, the brother gone a year, the wrong shadow, "it stopped coming... I think it
+    wants me to think that", "it learns") or "Torn Pages".
+  - **Sighting post** (plains, forests, taiga, savanna, snowy plains): a post hung with waxed signs ("IT WAS HERE /
+    night 41", a tally "SEEN: IIII IIII IIII II", "it wore / his face", "DON'T / FOLLOW / THE FOG"), a cairn, a skull,
+    and burnt-out torches.
+- Generated only in new chunks, so never on anything already built. `storytelling = false` stops new ones (an optional
+  `"story": true` on the dry-land structure type).
+- Not done: footprints off the snow. The unexplained footprints stay the winter omen's: on other ground they would need
+  a new way of finding and drawing the trail.
+
+### 7. Accessibility (`client/AccessibilityScreen`, the warning screen)
+- The warning has a third button, **Accessibility settings...**: reduced glitch, flashing effects, jumpscare volume,
+  screen shake, sudden loud sounds, hallucinations, all Fog Lurker sounds, and its face. Each is saved to
+  `foglurker-client.toml` at once.
+- New client settings:
+  - `reducedGlitch`: the glitching words in your sleep are drawn still, a disguise never flickers, a glimpse is steady;
+  - `jumpscareVolume`: the scare sounds, on top of `scareVolume`;
+  - `suddenLoudSounds`: off, the screams, shrieks, slams and breaking glass play at a fifth of their volume;
+  - `screenShake`: 0 to 100%;
+  - `hallucinations`.
+- Continue and Leave are unchanged.
+- On a multiplayer server, which never shows Create New World, the warning now shows the first time a player joins one
+  running the mod (only a SHA-256 of the address is remembered, in `config/foglurker-warned-servers.txt`). There,
+  **Leave disconnects**.
+- While the warning (or the settings opened from it) is open, nothing frightening starts: the mod's sounds are silent,
+  and no scare, omen, vision, sleep picture or hallucination begins.
+
+### 8. Performance and safety
+- Nothing new scans the world every tick:
+  - tells roll every 20 s;
+  - the routine is sampled every 30 s per player;
+  - tonight's answer is worked out once per night (cached until the night, the spell or the setting changes; cleared
+    when the server stops);
+  - the server-warning hash is worked out once per server, not every client tick;
+  - visions and false players only run as hauntings.
+- The per-player waits are forgotten on logout.
+- The client-only figures are removed when they vanish and when the world changes.
+- Server and client code stay apart: the server sends kinds and positions, and only the client draws anything.
+
+### New sounds (the owner's For-claude.zip)
+- Every sound except the chase music is replaced by the owner's set: 70 mono Ogg takes, made with a local Stable Audio
+  model in Mirli from the prompts in `tools/sfx/prompts.txt`.
+- The generator and each take's seed and prompt are now in `tools/sfx/`. The zip was extracted on its own, and its
+  Python was read but not run.
+- `sounds.json` keeps every subtitle, the streaming of the long ones and the bell's range. The face shriek and the
+  distant scream keep their pitch compensation, which undoes the low pitch they are played at for the vanilla fallback.
+- The old files (the ElevenLabs recordings and the old whispers) are removed; the sound test now checks the new takes.
+- Loudness is close to the old set, except `scare.whisper_ear`, which is about 8 dB louder on average (as delivered).
+
+### Checks
+- **New game tests (all three builds), 150 in all:**
+  - `aDisguiseGivesItselfAwayNowAndThen`: the wrong item is one they never hold and is put back; the head turns ≥140
+    degrees; the flicker and true-shadow flags are set and cleared; an old line is never used for someone opted out or
+    with learnChat off.
+  - `aQuietSpellWanesKeepsAwayAndReturns`: the phases and their factors, the return night, saving, switched off, and
+    jitter at 50% breaking about half the nights, always the same ones.
+  - `itLearnsHowAndWhereYouGetAway`: waits of 0, 15 and 45 s; the hideout bonus; bells 2x; the routine night time;
+    saving; forgetChat; off.
+  - `hallucinationsAreOnlyOnTheirScreen`: five kinds sent, each in sight 10 to 30 blocks off; no entity made; nobody hurt;
+    one per 3 minutes; off.
+  - `falseFriendsTalkOnlyToTheOneHaunted`: the opted-out friend is never named, no other player sees anything, and
+    every "joined" gets its "left".
+  - `theStoryPlacesAreRareAndCanBeSwitchedOff`: the templates load; both are story structures; the shelter always holds
+    a journal; the post's signs are waxed; the set's spacing is ≥32.
+- **Changed tests:**
+  - the night schedule test turns the jitter off for its strict rhythm;
+  - the sound test checks the new takes;
+  - `brokenFreeItDropsInSightAndStays` now gives the enraged creature up to 2 s to land before checking it is on the
+    ground. It failed once on Fabric because the creature was mid-jump on that tick; the height was right.
+- **Forge dev client:**
+  - Create New World shows the warning with its new third button; the settings screen opens from it and goes back.
+    While it is open the mod's own sounds are at 0 ("mod volume while open 0.0"); continue still leads to Create New
+    World (`foglurker_menu_9_warning.png`, `foglurker_menu_10_accessibility.png`).
+  - The mind scene (`-PfoglurkerScene=mind`, needs a FogShowcase world) showed the shadow figure standing in a night
+    field (`foglurker_mind_1_shadow_and_doorway.png`). The client reported both hallucinations showing, but the doorway
+    was hidden by the night fog at 30 blocks.
+  - The true-shadow tell reached the client (flag 2), but the screenshot missed it: the cow had gone in its smoke. So
+    the true shadow and the phantom building are **not yet seen in a picture**: worth a look in the owner's playtest.
+- Not checked in a client: the multiplayer first-join warning and its Leave (needs a real server and a second
+  connection); the footsteps and the second shadow (they need a moving player).
+- **Game tests, final round: Forge 150/150, Fabric 150/150, NeoForge 150/150** (144 before, plus the six new ones).
+  Earlier rounds caught two things, both fixed:
+  - the test room has no sky (fixed with a test switch, as for the water reflection);
+  - the broken-free check could land on a jumping tick.

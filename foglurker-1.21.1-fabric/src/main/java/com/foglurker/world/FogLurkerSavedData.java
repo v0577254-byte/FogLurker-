@@ -133,6 +133,13 @@ public final class FogLurkerSavedData extends SavedData {
         }
     }
 
+    /** False security: a planned quiet spell (see brain/QuietSpells). */
+    private com.foglurker.brain.QuietSpells.State quiet = new com.foglurker.brain.QuietSpells.State();
+
+    public com.foglurker.brain.QuietSpells.State quiet() {
+        return quiet;
+    }
+
     /** The day number of the night it last came on its night schedule (-1: never). */
     private long nightVisited = -1;
 
@@ -344,6 +351,7 @@ public final class FogLurkerSavedData extends SavedData {
         tag.putBoolean("alwaysFogByMode", true); // (-1 above means "the mode's own")
         tag.putLong("restUntil", restUntil);
         tag.putInt("encounters", encounters);
+        tag.put("quiet", quiet.save());
         CompoundTag prof = new CompoundTag();
         profiles.forEach((id, p) -> prof.put(id.toString(), p.save()));
         tag.put("profiles", prof);
@@ -381,6 +389,7 @@ public final class FogLurkerSavedData extends SavedData {
         }
         d.restUntil = com.foglurker.util.Nbt.getLongOr(tag, "restUntil", 0L);
         d.encounters = com.foglurker.util.Nbt.getIntOr(tag, "encounters", 0);
+        d.quiet = com.foglurker.brain.QuietSpells.State.load(tag.getCompound("quiet")); // (older saves: no spell)
         CompoundTag prof = com.foglurker.util.Nbt.getCompoundOrEmpty(tag, "profiles");
         for (String k : prof.getAllKeys()) {
             try {

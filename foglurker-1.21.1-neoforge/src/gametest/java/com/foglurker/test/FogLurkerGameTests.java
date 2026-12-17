@@ -1767,6 +1767,9 @@ public final class FogLurkerGameTests {
                 long visited = data.nightVisited();
                 boolean owed = data.nextIsGuaranteed();
                 ow.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(true, server);
+                // (The strict rhythm: no jitter and no quiet spell, which have tests of their own.)
+                com.foglurker.brain.QuietSpells.jitterForTests = 0;
+                com.foglurker.brain.QuietSpells.stop(data);
                 try {
                     java.util.function.Supplier<Long> mine = () -> LurkerDirector.active().stream()
                             .filter(l -> l.brain() != null && !l.brain().isEnded() && l.brain().targetId().equals(p.getUUID())).count();
@@ -1800,6 +1803,7 @@ public final class FogLurkerGameTests {
                         }
                     });
                 } finally {
+                    com.foglurker.brain.QuietSpells.jitterForTests = -1;
                     ow.setDayTime(time);
                     ow.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(cycle, server);
                     data.setNightVisited(visited);
@@ -4808,11 +4812,14 @@ public final class FogLurkerGameTests {
                     check(l.brain().isEnraged(), "enraged");
                     double moved = Math.hypot(l.getX() - from.x, l.getZ() - from.z);
                     check(moved < 4, "it came down where it was dropped, in sight, not far away: " + moved + " blocks");
-                    check(Math.abs(l.getY() - from.y) < 1.5 && l.onGround(), "on the ground: y " + l.getY() + " (from " + from.y + ")");
                     check(l.getHealth() >= l.getMaxHealth() - 0.01F, "the fall did not hurt it: " + l.getHealth());
-                    l.brain().vanish(false);
-                    LurkerDirector.leaveAlone(p, 0);
-                    h.succeed();
+                    // On the ground (enraged, it may be in the middle of a jump at any one tick: up to 2 s to land).
+                    waitUntil(h, 40, l::onGround, () -> logged(h, () -> {
+                        check(Math.abs(l.getY() - from.y) < 1.5 && l.onGround(), "on the ground: y " + l.getY() + " (from " + from.y + ")");
+                        l.brain().vanish(false);
+                        LurkerDirector.leaveAlone(p, 0);
+                        h.succeed();
+                    }));
                 }));
             }));
         });
@@ -8322,6 +8329,359 @@ public final class FogLurkerGameTests {
                 a.discard();
                 b.discard();
             }
+        });
+    }
+
+    // =================================================================== psychological horror update (17 Dec)
+
+    /** Every new setting of the update back at its default (tests change some). */
+    private static void mindOn() {
+        var c = com.foglurker.config.FogLurkerConfig.COMMON;
+        if (!c.adaptive.get()) {
+            c.adaptive.set(true);
+        }
+        if (!c.disguiseTells.get()) {
+            c.disguiseTells.set(true);
+        }
+        if (!c.hallucinations.get()) {
+            c.hallucinations.set(true);
+        }
+        if (!c.falseMultiplayer.get()) {
+            c.falseMultiplayer.set(true);
+        }
+        if (!c.quietSpells.get()) {
+            c.quietSpells.set(true);
+        }
+        if (!c.impersonateInChat.get()) {
+            c.impersonateInChat.set(true);
+        }
+        if (!c.learnChat.get()) {
+            c.learnChat.set(true);
+        }
+    }
+
+    @GameTest(template = "empty", batch = "mind1", timeoutTicks = 400)
+    public static void aDisguiseGivesItselfAwayNowAndThen(GameTestHelper h) {
+        logged(h, () -> {
+            mindOn();
+            flatten(h, 24);
+            MinecraftServer server = h.getLevel().getServer();
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            h.runAfterDelay(60, () -> logged(h, () -> {
+                FogLurkerEntity l = LurkerDirector.spawn(p, Disguise.PLAYER, Boolean.FALSE);
+                check(l != null && l.brain() != null, "the copy did not come");
+                LurkerBrain b = l.brain();
+                // The wrong thing in its hand: something they never hold; put back afterwards.
+                var prof = FogLurkerSavedData.get(server).profile(p.getUUID());
+                prof.heldItems.put("minecraft:rotten_flesh", 5F); // (they do carry rotten flesh: never that one)
+                ItemStack before = l.getMainHandItem().copy();
+                check(b.tellForTests("WRONG_ITEM", p), "the wrong item");
+                String odd = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(l.getMainHandItem().getItem()).toString();
+                check(!l.getMainHandItem().isEmpty() && !prof.heldItems.containsKey(odd), "something they never hold: " + odd);
+                b.endTellForTests();
+                check(ItemStack.matches(before, l.getMainHandItem()), "its hand is put back: " + l.getMainHandItem());
+                // Its head turned further round than a person's can.
+                check(b.tellForTests("HEAD_TWIST", p) && Math.abs(l.headTwist) >= 150, "the head twist: " + l.headTwist);
+                h.runAfterDelay(2, () -> logged(h, () -> {
+                    float diff = Math.abs(net.minecraft.util.Mth.wrapDegrees(l.getYHeadRot() - l.yBodyRot));
+                    check(diff >= 140, "its head should be turned right round: " + diff);
+                    b.endTellForTests();
+                    check(l.headTwist == 0F, "and back");
+                    // A flicker of its real shape and its own shadow: flags every game draws; gone again afterwards.
+                    check(b.tellForTests("FLICKER", p) && l.getTell() == FogLurkerEntity.TELL_FLICKER, "the flicker");
+                    b.endTellForTests();
+                    check(b.tellForTests("TRUE_SHADOW", p) && l.getTell() == FogLurkerEntity.TELL_SHADOW, "the true shadow");
+                    b.endTellForTests();
+                    check(l.getTell() == FogLurkerEntity.TELL_NONE, "no tell left showing");
+                    // An old line of theirs: only lines it was allowed to learn.
+                    prof.chatSamples.clear();
+                    prof.chatSamples.add("brb getting food");
+                    prof.chatLearningOff = true;
+                    check(!b.tellForTests("OLD_LINE", p), "never a line of someone who opted out");
+                    prof.chatLearningOff = false;
+                    com.foglurker.config.FogLurkerConfig.COMMON.learnChat.set(false);
+                    check(!b.tellForTests("OLD_LINE", p), "never with learnChat off");
+                    com.foglurker.config.FogLurkerConfig.COMMON.learnChat.set(true);
+                    check(b.tellForTests("OLD_LINE", p), "their own old line, said again");
+                    int made = b.tellsMade();
+                    b.vanish(true);
+                    prof.chatSamples.clear();
+                    prof.heldItems.remove("minecraft:rotten_flesh");
+                    check(made >= 5, "the tells were counted: " + made);
+                    h.succeed();
+                }));
+            }));
+        });
+    }
+
+    @GameTest(template = "empty", batch = "mind2", timeoutTicks = 100)
+    public static void aQuietSpellWanesKeepsAwayAndReturns(GameTestHelper h) {
+        logged(h, () -> {
+            mindOn();
+            MinecraftServer server = h.getLevel().getServer();
+            FogLurkerSavedData data = FogLurkerSavedData.get(server);
+            com.foglurker.brain.QuietSpells.stop(data);
+            com.foglurker.brain.QuietSpells.jitterForTests = 0;
+            try {
+                long d = 100;
+                check(com.foglurker.brain.QuietSpells.phase(data, d) == com.foglurker.brain.QuietSpells.Phase.NONE, "no spell yet");
+                for (long n = 0; n < 12; n++) {
+                    check(com.foglurker.brain.QuietSpells.visitTonight(server, data, n) == LurkerDirector.isVisitNight(n),
+                            "without jitter or a spell, the every-other-night rhythm: night " + n);
+                }
+                com.foglurker.brain.QuietSpells.start(server, data, d, 1, 2);
+                check(com.foglurker.brain.QuietSpells.phase(data, d) == com.foglurker.brain.QuietSpells.Phase.WANING
+                        && com.foglurker.brain.QuietSpells.spawnFactor(data, d) == 0.5
+                        && com.foglurker.brain.QuietSpells.hauntingFactor(data, d) == 2.0, "first it comes less");
+                for (long q = d + 1; q <= d + 2; q++) {
+                    check(com.foglurker.brain.QuietSpells.phase(data, q) == com.foglurker.brain.QuietSpells.Phase.QUIET
+                            && com.foglurker.brain.QuietSpells.spawnFactor(data, q) == 0
+                            && Double.isInfinite(com.foglurker.brain.QuietSpells.hauntingFactor(data, q))
+                            && !com.foglurker.brain.QuietSpells.visitTonight(server, data, q), "then it keeps away: day " + q);
+                }
+                check(com.foglurker.brain.QuietSpells.phase(data, d + 3) == com.foglurker.brain.QuietSpells.Phase.RETURN
+                        && com.foglurker.brain.QuietSpells.visitTonight(server, data, d + 3), "then it returns that night, whatever the rhythm");
+                check(com.foglurker.brain.QuietSpells.phase(data, d + 4) == com.foglurker.brain.QuietSpells.Phase.NONE, "and the spell is over");
+                // Saved with the world.
+                var copy = com.foglurker.brain.QuietSpells.State.load(data.quiet().save());
+                check(copy.quietUntil() == d + 3, "the spell is saved: " + copy.quietUntil());
+                // Switched off: no spell, whatever was planned.
+                com.foglurker.config.FogLurkerConfig.COMMON.quietSpells.set(false);
+                check(com.foglurker.brain.QuietSpells.phase(data, d + 1) == com.foglurker.brain.QuietSpells.Phase.NONE, "off: no quiet");
+                com.foglurker.config.FogLurkerConfig.COMMON.quietSpells.set(true);
+                com.foglurker.brain.QuietSpells.stop(data);
+                // The jitter: some nights break the rhythm, always the same ones for the same world and night.
+                com.foglurker.brain.QuietSpells.jitterForTests = 50;
+                int flipped = 0;
+                for (long n = 0; n < 60; n++) {
+                    boolean a = com.foglurker.brain.QuietSpells.visitTonight(server, data, n);
+                    check(a == com.foglurker.brain.QuietSpells.visitTonight(server, data, n), "the same answer for the same night");
+                    flipped += a != LurkerDirector.isVisitNight(n) ? 1 : 0;
+                }
+                check(flipped >= 10 && flipped <= 50, "about half the nights broke the rhythm at 50%: " + flipped);
+                // A planned visit counts toward the next spell.
+                int v = data.quiet().visitsSince();
+                com.foglurker.brain.QuietSpells.noteVisit(data);
+                check(data.quiet().visitsSince() == v + 1, "visits are counted");
+            } finally {
+                com.foglurker.brain.QuietSpells.jitterForTests = -1;
+                com.foglurker.brain.QuietSpells.stop(data);
+            }
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", batch = "mind3", timeoutTicks = 100)
+    public static void itLearnsHowAndWhereYouGetAway(GameTestHelper h) {
+        logged(h, () -> {
+            mindOn();
+            flatten(h, 8);
+            MinecraftServer server = h.getLevel().getServer();
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            var prof = new com.foglurker.learning.PlayerBehaviorProfile();
+            check(com.foglurker.brain.Adaptation.extraWait(prof, com.foglurker.brain.Adaptation.WATER, p) == 0, "nothing learned yet");
+            com.foglurker.brain.Adaptation.escaped(prof, com.foglurker.brain.Adaptation.WATER, p);
+            check(com.foglurker.brain.Adaptation.extraWait(prof, com.foglurker.brain.Adaptation.WATER, null) == 0, "once is not a habit");
+            com.foglurker.brain.Adaptation.escaped(prof, com.foglurker.brain.Adaptation.WATER, p);
+            check(com.foglurker.brain.Adaptation.extraWait(prof, com.foglurker.brain.Adaptation.WATER, null) == 300, "twice: 15 s longer");
+            check(com.foglurker.brain.Adaptation.extraWait(prof, com.foglurker.brain.Adaptation.WARD, null) == 0, "the water is not the ward");
+            for (int i = 0; i < 5; i++) {
+                com.foglurker.brain.Adaptation.escaped(prof, com.foglurker.brain.Adaptation.WATER, null);
+            }
+            check(com.foglurker.brain.Adaptation.extraWait(prof, com.foglurker.brain.Adaptation.WATER, null) == 900, "at most 45 s longer");
+            // The same place twice: a hiding place. Hiding there, it waits another 20 s, and knows it.
+            check(com.foglurker.brain.Adaptation.atHideout(prof, p), "twice in the same place makes a hideout");
+            check(com.foglurker.brain.Adaptation.extraWait(prof, com.foglurker.brain.Adaptation.WATER, p) == 1300, "at the hideout: 65 s");
+            // Bells: the cooldown grows after the second.
+            check(com.foglurker.brain.Adaptation.bellFactor(prof) == 1.0, "no bells yet");
+            for (int i = 0; i < 3; i++) {
+                com.foglurker.brain.Adaptation.escaped(prof, com.foglurker.brain.Adaptation.BELL, null);
+            }
+            check(com.foglurker.brain.Adaptation.bellFactor(prof) == 2.0, "three bells: twice as long");
+            // Its routine: out mostly in the third sixth of the night.
+            check(com.foglurker.brain.Adaptation.plannedNightTime(List.of(prof), net.minecraft.util.RandomSource.create(1)) == -1,
+                    "not enough known: the usual random moment");
+            prof.nightOut[2] = 200;
+            int span = (LurkerDirector.NIGHT_END - LurkerDirector.NIGHT_START) / 6;
+            for (int i = 0; i < 20; i++) {
+                int at = com.foglurker.brain.Adaptation.plannedNightTime(List.of(prof), net.minecraft.util.RandomSource.create(i));
+                check(at >= LurkerDirector.NIGHT_START + 2 * span && at < LurkerDirector.NIGHT_START + 3 * span, "when they are out: " + at);
+            }
+            // Saved and loaded.
+            prof.noteReplyDelay(60);
+            var copy = com.foglurker.learning.PlayerBehaviorProfile.load(prof.save());
+            check(copy.escapeCount(com.foglurker.brain.Adaptation.WATER) == 7 && copy.hideouts.size() == prof.hideouts.size()
+                    && copy.nightOut[2] == 200 && copy.replyDelayTicks == 60F, "everything learned is saved");
+            copy.forgetChat();
+            check(copy.replyDelayTicks < 0, "how fast they answer is forgotten with their chat");
+            // Off: nothing changes.
+            com.foglurker.config.FogLurkerConfig.COMMON.adaptive.set(false);
+            check(com.foglurker.brain.Adaptation.extraWait(prof, com.foglurker.brain.Adaptation.WATER, p) == 0
+                    && com.foglurker.brain.Adaptation.bellFactor(prof) == 1.0
+                    && com.foglurker.brain.Adaptation.plannedNightTime(List.of(prof), net.minecraft.util.RandomSource.create(1)) == -1,
+                    "adaptive off: none of it");
+            com.foglurker.config.FogLurkerConfig.COMMON.adaptive.set(true);
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", batch = "mind4", timeoutTicks = 200)
+    public static void hallucinationsAreOnlyOnTheirScreen(GameTestHelper h) {
+        logged(h, () -> {
+            mindOn();
+            flatten(h, 30);
+            MinecraftServer server = h.getLevel().getServer();
+            ServerLevel level = h.getLevel();
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            long time = server.overworld().getDayTime();
+            List<com.foglurker.network.OmenPacket> sent = new java.util.concurrent.CopyOnWriteArrayList<>();
+            com.foglurker.brain.Visions.sentForTests = sent;
+            com.foglurker.brain.Visions.openSkyForTests = true; // (the test room is sealed, deep underground)
+            try {
+                server.overworld().setDayTime(18000); // (midnight: the dark places a shadow stands in)
+                server.overworld().updateSkyBrightness();
+                p.setYRot(0F);
+                p.setYHeadRot(0F);
+                int entities = level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, p.getBoundingBox().inflate(80)).size();
+                var r = net.minecraft.util.RandomSource.create(5);
+                for (var k : List.of(com.foglurker.brain.Visions.Kind.SHADOW, com.foglurker.brain.Visions.Kind.ANIMAL,
+                        com.foglurker.brain.Visions.Kind.STEPS, com.foglurker.brain.Visions.Kind.SECOND_SHADOW,
+                        com.foglurker.brain.Visions.Kind.GLIMPSE)) {
+                    check(com.foglurker.brain.Visions.send(p, k, r), k + " should fit an open field at night");
+                }
+                check(sent.size() == 5, "one vision each: " + sent.size());
+                for (var o : sent) {
+                    check(o.kind() >= com.foglurker.network.OmenPacket.SHADOW && o.kind() <= com.foglurker.network.OmenPacket.FRIEND,
+                            "a hallucination kind: " + o.kind());
+                    if (o.positions().length > 0) {
+                        var at = net.minecraft.core.BlockPos.of(o.positions()[0]);
+                        double d = Math.sqrt(at.distSqr(p.blockPosition()));
+                        check(d >= 10 && d <= 30, "where they can see it, not on top of them: " + d);
+                    }
+                }
+                // Nothing in the world: no entity, nothing hurt.
+                check(level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, p.getBoundingBox().inflate(80)).size() == entities,
+                        "no entity was made for any of them");
+                check(p.getHealth() == p.getMaxHealth(), "nobody is hurt");
+                // One at a time: not again within three minutes.
+                sent.clear();
+                com.foglurker.brain.Visions.reset();
+                check(com.foglurker.brain.Visions.hallucinate(p, r), "a hallucination comes");
+                check(!com.foglurker.brain.Visions.hallucinate(p, r), "but not two in a row");
+                // Off on the server: none.
+                com.foglurker.brain.Visions.reset();
+                com.foglurker.config.FogLurkerConfig.COMMON.hallucinations.set(false);
+                check(!com.foglurker.brain.Visions.hallucinate(p, r), "hallucinations off: none");
+                com.foglurker.config.FogLurkerConfig.COMMON.hallucinations.set(true);
+            } finally {
+                com.foglurker.brain.Visions.sentForTests = null;
+                com.foglurker.brain.Visions.openSkyForTests = false;
+                com.foglurker.brain.Visions.reset();
+                server.overworld().setDayTime(time);
+                server.overworld().updateSkyBrightness();
+            }
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", batch = "mind5", timeoutTicks = 1200)
+    public static void falseFriendsTalkOnlyToTheOneHaunted(GameTestHelper h) {
+        logged(h, () -> {
+            mindOn();
+            flatten(h, 30);
+            MinecraftServer server = h.getLevel().getServer();
+            ServerPlayer p = player(h, 1.5, 1.5);
+            ServerPlayer other = player(h, -20.5, -20.5);
+            kickOtherPlayers(server, p, other);
+            FogLurkerSavedData data = FogLurkerSavedData.get(server);
+            // Two friends who play here but are away, and one who opted out.
+            java.util.UUID a = java.util.UUID.randomUUID();
+            java.util.UUID b = java.util.UUID.randomUUID();
+            java.util.UUID out = java.util.UUID.randomUUID();
+            for (var e : java.util.Map.of(a, "Wren_A", b, "Moss_B", out, "Kept_Out").entrySet()) {
+                var prof = data.profile(e.getKey());
+                prof.lastKnownName = e.getValue();
+                prof.lastSeenMillis = System.currentTimeMillis();
+            }
+            data.profile(out).chatLearningOff = true;
+            Runnable gone = () -> { // (made up for this test: long gone afterwards, so no other test ever names them)
+                for (var id : List.of(a, b, out)) {
+                    data.profile(id).lastSeenMillis = 1;
+                }
+            };
+            try {
+                SYSTEM_CHAT.clear();
+                var r = net.minecraft.util.RandomSource.create(3);
+                com.foglurker.brain.Visions.reset();
+                boolean any = false;
+                for (int i = 0; i < 20 && !any; i++) {
+                    com.foglurker.brain.Visions.reset();
+                    any = com.foglurker.brain.Visions.falseMultiplayer(p, data, r);
+                }
+                check(any, "a false multiplayer event started");
+                h.runAfterDelay(950, () -> logged(h, () -> {
+                    var mine = SYSTEM_CHAT.getOrDefault(p.getGameProfile().getName(), List.of());
+                    String all = mine.stream().map(net.minecraft.network.chat.Component::getString).reduce("", (x, y) -> x + "\n" + y);
+                    check(!all.contains("Kept_Out"), "never someone who opted out: " + all);
+                    check(SYSTEM_CHAT.getOrDefault(other.getGameProfile().getName(), List.of()).isEmpty(), "nobody else saw it");
+                    // Everyone who "joined" also "left".
+                    for (String n : List.of("Wren_A", "Moss_B")) {
+                        long joined = mine.stream().filter(c -> c.getString().equals(n + " joined the game")).count();
+                        long left = mine.stream().filter(c -> c.getString().equals(n + " left the game")).count();
+                        check(joined == left, n + " joined " + joined + " times and left " + left + ": " + all);
+                    }
+                    // Off: none.
+                    com.foglurker.brain.Visions.reset();
+                    com.foglurker.config.FogLurkerConfig.COMMON.falseMultiplayer.set(false);
+                    check(!com.foglurker.brain.Visions.falseMultiplayer(p, data, r), "off: none");
+                    com.foglurker.config.FogLurkerConfig.COMMON.falseMultiplayer.set(true);
+                    gone.run();
+                    h.succeed();
+                }));
+            } catch (RuntimeException e) {
+                gone.run();
+                throw e;
+            }
+        });
+    }
+
+    @GameTest(template = "empty", batch = "mind6", timeoutTicks = 100)
+    public static void theStoryPlacesAreRareAndCanBeSwitchedOff(GameTestHelper h) {
+        logged(h, () -> {
+            MinecraftServer server = h.getLevel().getServer();
+            var templates = server.getStructureManager();
+            for (String n : com.foglurker.world.FogStructures.STORY) {
+                var t = templates.get(fid(n));
+                check(t.isPresent() && t.get().getSize().getX() > 0, "template " + n + " did not load");
+                var reg = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+                var s = reg.get(fid(n));
+                check(s instanceof com.foglurker.world.DryLandStructure d && d.story(), n + " is a story place (off with storytelling)");
+            }
+            // The shelter's chest holds a journal: one of the two, always.
+            var shelter = server.reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(
+                    net.minecraft.core.registries.Registries.LOOT_TABLE, fid("chests/abandoned_shelter")));
+            for (int i = 0; i < 20; i++) {
+                var ctx = new net.minecraft.world.level.storage.loot.LootParams.Builder(h.getLevel())
+                        .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.ZERO)
+                        .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+                var items = shelter.getRandomItems(ctx, i);
+                var book = items.stream().filter(s -> s.is(net.minecraft.world.item.Items.WRITTEN_BOOK)).findFirst().orElse(ItemStack.EMPTY);
+                var content = book.get(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT);
+                String title = content == null ? "" : content.title().raw();
+                check(title.equals("Field Journal") || title.equals("Torn Pages"), "a journal in the shelter's chest: " + title);
+            }
+            // The sighting post's signs say what they should (waxed, so they stay that way).
+            var post = templates.get(fid("sighting_post")).orElseThrow().save(new net.minecraft.nbt.CompoundTag()).toString();
+            check(post.contains("IT WAS HERE") && post.contains("SEEN:") && post.contains("is_waxed:1b"), "the post's signs: " + post.length());
+            // The set is rare: further apart than the wilderness camps.
+            var sets = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE_SET);
+            var story = sets.get(fid("storytelling"));
+            check(story != null && story.placement() instanceof net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement rs
+                    && rs.spacing() >= 32, "the storytelling places are spread far apart");
+            h.succeed();
         });
     }
 }

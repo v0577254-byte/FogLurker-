@@ -38,6 +38,8 @@ final class LurkerChat {
     private MimicChat.Intent queuedIntent;
     /** Bumped when the mask comes off or it switches victim: chat written before that is never sent. */
     private int gen;
+    /** A tell (see MimicTells): the next line comes this much later than a person would answer. */
+    private int extraDelay;
 
     LurkerChat(LurkerBrain brain) {
         this.brain = brain;
@@ -109,9 +111,55 @@ final class LurkerChat {
                 return; // failed, or written for a moment that has passed (it revealed itself or changed victim)
             }
             pending = text;
-            // Human typing time.
-            pendingAt = brain.age() + 10 + Math.min(80, text.length() * 2);
+            pendingAt = brain.age() + typingTime(text) + extraDelay;
+            extraDelay = 0;
         }));
+    }
+
+    /**
+     * How long the line takes to "type": the copied player's own usual time to answer, when it has learned it from
+     * their chat (only while they let it learn from their chat), else a human typing time for the length of the line.
+     */
+    private int typingTime(String text) {
+        PlayerBehaviorProfile p = brain.copiedProfile();
+        int typing = 10 + Math.min(80, text.length() * 2);
+        if (p != null && !p.chatLearningOff && FogLurkerConfig.COMMON.adaptive.get() && p.replyDelayTicks > 0) {
+            // Their pace, roughly: never instant, never so slow it looks broken (a tell is for that).
+            return Math.max(12, Math.min(160, Math.round((p.replyDelayTicks + typing) / 2F)));
+        }
+        return typing;
+    }
+
+    /** A tell: its next line comes far too late, as if it had to think about what a person would say. */
+    void delayNext(int ticks) {
+        extraDelay = Math.max(0, ticks);
+        if (pending != null) {
+            pendingAt += extraDelay;
+            extraDelay = 0;
+        }
+    }
+
+    /**
+     * A tell: something the copied player once really typed, said again now, where it does not fit. Only their own
+     * lines learned with their consent (learnChat on, chat learning not turned off), and only where fake chat is
+     * allowed. @return true if a line was queued
+     */
+    boolean sayOld(ServerPlayer t) {
+        Encounter enc = brain.encounter();
+        PlayerBehaviorProfile p = brain.copiedProfile();
+        if (!FogLurkerConfig.COMMON.impersonateInChat.get() || !FogLurkerConfig.COMMON.learnChat.get() || enc.copiedName() == null
+                || copiedOptedOut() || p == null || p.chatLearningOff || inFlight || pending != null || p.chatSamples.isEmpty()) {
+            return false;
+        }
+        List<String> lines = new ArrayList<>(p.chatSamples);
+        lines.removeAll(said);
+        lines.removeIf(l -> l.isBlank() || l.startsWith("/"));
+        if (lines.isEmpty()) {
+            return false;
+        }
+        pending = lines.get(brain.random().nextInt(lines.size()));
+        pendingAt = brain.age() + 15 + brain.random().nextInt(30);
+        return true;
     }
 
     /** The player it copies keeps their name out of fake chat (/fglurk chatlearning off). */

@@ -116,6 +116,10 @@ public final class BehaviorTracker {
             w.nearTicks++;
         }
 
+        if ((w.ticks + (p.getId() & 63)) % 600 == 0) {
+            // Every 30 seconds: out at night? (its routine, see Adaptation)
+            com.foglurker.brain.Adaptation.sampleNight(p, FogLurkerSavedData.get(p.server).profile(p.getUUID()));
+        }
         if (w.ticks % 20 == 0) {
             ItemStack held = p.getMainHandItem();
             if (!held.isEmpty()) {

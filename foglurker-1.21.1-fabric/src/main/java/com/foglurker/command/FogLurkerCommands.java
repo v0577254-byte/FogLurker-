@@ -73,7 +73,9 @@ public final class FogLurkerCommands {
                     java.util.Map.entry("ship", structureKey("ship_moored")),
                     java.util.Map.entry("ship-wreck", structureKey("ship_wreck")),
                     java.util.Map.entry("church", structureKey("abandoned_church")),
-                    java.util.Map.entry("church-corrupted", structureKey("corrupted_church")));
+                    java.util.Map.entry("church-corrupted", structureKey("corrupted_church")),
+                    java.util.Map.entry("shelter", structureKey("abandoned_shelter")),
+                    java.util.Map.entry("sighting-post", structureKey("sighting_post")));
 
     private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.structure.Structure> structureKey(String path) {
         return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE, FogLurkerMod.id(path));
@@ -166,6 +168,9 @@ public final class FogLurkerCommands {
                                         .executes(cheats(ctx -> forceSleepWords(ctx, EntityArgument.getPlayer(ctx, "target")))))))
                 .then(Commands.literal("spawntimer")
                         .executes(cheats(FogLurkerCommands::spawnTimer)))
+                .then(Commands.literal("quietspell")
+                        .then(Commands.literal("start").executes(cheats(ctx -> quietSpell(ctx, true))))
+                        .then(Commands.literal("stop").executes(cheats(ctx -> quietSpell(ctx, false)))))
                 .then(Commands.literal("fog")
                         .executes(FogLurkerCommands::showFog)
                         .then(Commands.literal("default").requires(FogLurkerCommands::isAdmin).executes(FogLurkerCommands::modeFog))
@@ -894,9 +899,34 @@ public final class FogLurkerCommands {
         return 1;
     }
 
+    /** /foglurker quietspell start|stop: starts a quiet spell today (a day of waning, then the usual quiet days) or ends one. */
+    private static int quietSpell(CommandContext<CommandSourceStack> ctx, boolean start) {
+        MinecraftServer server = ctx.getSource().getServer();
+        FogLurkerSavedData data = FogLurkerSavedData.get(server);
+        if (!start) {
+            com.foglurker.brain.QuietSpells.stop(data);
+            reply(ctx.getSource(), Component.literal("The quiet spell is over: it keeps its usual nights again.").withStyle(ChatFormatting.GRAY));
+            return 1;
+        }
+        if (!com.foglurker.brain.QuietSpells.enabled()) {
+            ctx.getSource().sendFailure(Component.literal("Quiet spells are switched off (quietSpells in foglurker-common.toml)."));
+            return 0;
+        }
+        long day = com.foglurker.brain.QuietSpells.day(server);
+        com.foglurker.brain.QuietSpells.start(server, data, day, 1,
+                com.foglurker.brain.QuietSpells.quietDaysFor(server.overworld().getRandom()));
+        reply(ctx.getSource(), Component.literal("A quiet spell starts: " + com.foglurker.brain.QuietSpells.describe(server, data) + ".")
+                .withStyle(ChatFormatting.GRAY));
+        return 1;
+    }
+
     private static int spawnTimer(CommandContext<CommandSourceStack> ctx) {
         FogLurkerSavedData data = FogLurkerSavedData.get(ctx.getSource().getServer());
         CommandSourceStack src = ctx.getSource();
+        String quiet = com.foglurker.brain.QuietSpells.describe(src.getServer(), data);
+        if (quiet != null) {
+            reply(src, Component.literal("Quiet spell: " + quiet + ".").withStyle(ChatFormatting.DARK_GRAY));
+        }
         if (LurkerDirector.isResting(src.getServer())) {
             reply(src, Component.literal("It was killed and rests for another " + time(LurkerDirector.restTicksLeft(src.getServer()))
                     + "; until then nothing appears on its own and nothing haunts (admin spawn commands still work)."

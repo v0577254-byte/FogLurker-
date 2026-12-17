@@ -71,7 +71,9 @@ public final class Hauntings {
         // Signs and paranoia (see SignsOmens): each also has its own wait per player. PRESENT's weight is a setting.
         PRESENT(6), PROPHECY(8), TREE(6), FALSE_DEATH(8), DISTURB(10),
         // Atmosphere (see WaterOmens): a wrong reflection on still water, at night.
-        REFLECTION(8);
+        REFLECTION(8),
+        // The mind (see Visions): hallucinations (weight is a setting), and friends who are not there.
+        HALLUCINATION(14), FALSE_PLAYERS(6);
 
         final int weight;
 
@@ -145,21 +147,24 @@ public final class Hauntings {
             due.forEach(step -> LurkerDirector.safely("a haunting step", step)); // one bad step never stops the rest
         }
         // Natural spawning off means nothing comes on its own: no hauntings either.
-        if (!FogLurkerConfig.COMMON.hauntings.get() || !data.naturalSpawning() || data.inGrace() || data.restingAt(now)) {
+        // (A quiet spell: nothing haunts while it keeps away; see QuietSpells.)
+        double quiet = QuietSpells.hauntingFactor(data, QuietSpells.day(server));
+        if (!FogLurkerConfig.COMMON.hauntings.get() || !data.naturalSpawning() || data.inGrace() || data.restingAt(now)
+                || Double.isInfinite(quiet)) {
             nextAt = -1; // when they come back on (or it stops resting after being killed), the wait starts fresh
             return;
         }
         RandomSource r = server.overworld().getRandom();
         int min = FogLurkerConfig.COMMON.hauntingMinSeconds.get() * 20;
         int max = Math.max(min, FogLurkerConfig.COMMON.hauntingMaxSeconds.get() * 20);
-        if (nextAt < 0 || nextAt - now > (long) (max * fatigue()) + 1) {
-            nextAt = now + min + r.nextInt(max - min + 1);
+        if (nextAt < 0 || nextAt - now > (long) (max * fatigue() * quiet) + 1) {
+            nextAt = now + (long) ((min + r.nextInt(max - min + 1)) * quiet);
             return;
         }
         if (now < nextAt) {
             return;
         }
-        nextAt = now + (long) ((min + r.nextInt(max - min + 1)) * fatigue());
+        nextAt = now + (long) ((min + r.nextInt(max - min + 1)) * fatigue() * quiet); // (twice as long while it wanes)
 
         List<ServerPlayer> candidates = new ArrayList<>();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
@@ -229,7 +234,7 @@ public final class Hauntings {
         QUEUE.add(new Timed(server.overworld().getGameTime() + ticks, run, false));
     }
 
-    private static void laterClosing(MinecraftServer server, int ticks, Runnable run) {
+    static void laterClosing(MinecraftServer server, int ticks, Runnable run) {
         QUEUE.add(new Timed(server.overworld().getGameTime() + ticks, run, true));
     }
 
@@ -279,6 +284,13 @@ public final class Hauntings {
         if (k == Kind.PRESENT) {
             return Math.max(0, FogLurkerConfig.COMMON.presentWeight.get()); // (its rarity is a setting; 0 = never)
         }
+        if (k == Kind.HALLUCINATION) {
+            return Math.max(0, FogLurkerConfig.COMMON.hallucinationWeight.get());
+        }
+        if ((k == Kind.KNOCK || k == Kind.SOUND)
+                && Adaptation.atHideout(FogLurkerSavedData.get(p.server).profileOrNull(p.getUUID()), p)) {
+            return k.weight * 2; // it knows where they hide
+        }
         return k == Kind.WHISPER && p.serverLevel().isNight() ? k.weight * 3 : k.weight;
     }
 
@@ -306,6 +318,8 @@ public final class Hauntings {
             case PROPHECY -> SignsOmens.prophecy(p, data, r);
             case TREE -> SignsOmens.tree(p, data, r);
             case REFLECTION -> WaterOmens.reflection(p, r);
+            case HALLUCINATION -> Visions.hallucinate(p, r);
+            case FALSE_PLAYERS -> FogLurkerConfig.COMMON.impersonateInChat.get() && Visions.falseMultiplayer(p, data, r);
             case FALSE_DEATH -> SignsOmens.falseDeath(p, data, r);
             case DISTURB -> SignsOmens.disturb(p, data, r);
         };
@@ -448,7 +462,7 @@ public final class Hauntings {
      * A scare sound: the mod's own sound event (so a resource pack can replace it), or the vanilla sound it defaults to
      * for a player without the mod on their game (who would hear nothing for an event their game does not know).
      */
-    private static void playScare(ServerPlayer p, ServerLevel where, ModSounds.Scare scare, SoundSource source, Vec3 at, float volume, float pitch) {
+    static void playScare(ServerPlayer p, ServerLevel where, ModSounds.Scare scare, SoundSource source, Vec3 at, float volume, float pitch) {
         playScare(p, where, com.foglurker.util.Ver.hasMod(p) ? scare.own() : scare.vanilla(), source, at, volume, pitch);
     }
 

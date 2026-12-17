@@ -31,6 +31,50 @@ public record OmenPacket(byte kind, int ticks, long[] positions) implements Cust
     /** The Crucifix is used up: it flies up and spins in front of them, as a Totem of Undying does (their screen only). */
     public static final byte CRUCIFIX_POP = 9;
 
+    // Hallucinations (see brain/Visions and client/Hallucinations): drawn on one player's game only.
+    /** A shadow standing still: {pos}. */
+    public static final byte SHADOW = 10;
+    /** An animal that is gone when you look back: {pos, which (0 cow, 1 sheep, 2 pig, 3 chicken)}. */
+    public static final byte ANIMAL = 11;
+    /** Footsteps that follow yours and stop when you stop (no positions). */
+    public static final byte STEPS = 12;
+    /** A building far off that is not there: {pos, which, facing}. */
+    public static final byte STRUCTURE = 13;
+    /** A second shadow trailing yours (no positions). */
+    public static final byte SECOND_SHADOW = 14;
+    /** Its true form, for a moment: {pos}. */
+    public static final byte GLIMPSE = 15;
+    /** A friend who is away, standing far off: {pos, uuid most, uuid least, name (two longs)}. */
+    public static final byte FRIEND = 16;
+
+    public static OmenPacket vision(byte kind, int ticks, long... data) {
+        return new OmenPacket(kind, ticks, data);
+    }
+
+    /** A player name (at most 16 characters, [A-Za-z0-9_]) packed into two longs (zeros past the end). */
+    public static long[] packName(String name) {
+        byte[] b = name.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        long[] out = new long[2];
+        for (int i = 0; i < Math.min(16, b.length); i++) {
+            out[i / 8] |= (b[i] & 0xFFL) << (8 * (i % 8));
+        }
+        return out;
+    }
+
+    public static String unpackName(long a, long b) {
+        StringBuilder s = new StringBuilder();
+        for (int i = 0; i < 16; i++) {
+            int c = (int) (((i < 8 ? a : b) >>> (8 * (i % 8))) & 0xFF);
+            if (c == 0) {
+                break;
+            }
+            if (Character.isLetterOrDigit(c) || c == '_') {
+                s.append((char) c);
+            }
+        }
+        return s.toString();
+    }
+
     /** @param abandoned the one found in churches (its old look spins up), else the crafted one */
     public static OmenPacket crucifixPop(boolean abandoned) {
         return new OmenPacket(CRUCIFIX_POP, abandoned ? 1 : 0, new long[0]);

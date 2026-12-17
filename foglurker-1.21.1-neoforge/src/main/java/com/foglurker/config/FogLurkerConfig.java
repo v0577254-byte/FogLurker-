@@ -103,6 +103,19 @@ public final class FogLurkerConfig {
         public final ConfigSpec.IntValue coverSearchRadius;
         public final ConfigSpec.BooleanValue alwaysFog;
         public final ConfigSpec.IntValue alwaysFogStrength;
+        public final ConfigSpec.BooleanValue adaptive;
+        public final ConfigSpec.BooleanValue disguiseTells;
+        public final ConfigSpec.IntValue tellChance;
+        public final ConfigSpec.BooleanValue hallucinations;
+        public final ConfigSpec.IntValue hallucinationWeight;
+        public final ConfigSpec.BooleanValue falseMultiplayer;
+        public final ConfigSpec.BooleanValue storytelling;
+        public final ConfigSpec.IntValue falseMultiplayerCooldownMinutes;
+        public final ConfigSpec.BooleanValue quietSpells;
+        public final ConfigSpec.IntValue quietSpellChance;
+        public final ConfigSpec.IntValue quietSpellMinDays;
+        public final ConfigSpec.IntValue quietSpellMaxDays;
+        public final ConfigSpec.IntValue scheduleJitter;
         public final ConfigSpec.IntValue configRevision;
         public final ConfigSpec.BooleanValue debugCommand;
 
@@ -283,6 +296,54 @@ public final class FogLurkerConfig {
             santaFuriousPoints = b.comment("Naughty points that make Santa FURIOUS: the FogLurker comes every 7.5 minutes, always attacks, is",
                             "3x as fast and kills in one hit, and the Crucifix never works. No presents, ever again.")
                     .defineInRange("santaFuriousPoints", 250, 1, 1000000);
+            b.comment("Psychological horror: what it learns, the mistakes it makes, and what you think you see.").push("mind");
+            adaptive = b.comment("Adaptive personality: it learns how each player gets away (into water, behind soul fire, with a bell) and",
+                            "waits longer when the same trick is tried again; remembers where they hide and comes knocking there; learns",
+                            "when they are usually out at night and comes then; and as them, answers in chat as fast as they do (only",
+                            "learned from chat it may learn from: learnChat on and the player not opted out). Off: none of this.")
+                    .define("adaptive", true);
+            disguiseTells = b.comment("Imperfect disguises: now and then a copy gives itself away for a moment: the wrong thing in its hand, its",
+                            "head turned too far, an answer that comes far too late, a habit the real one never had, a flicker of its",
+                            "real shape, an old line of theirs at the wrong moment (only their own lines it was allowed to learn), or",
+                            "its own long shadow on the ground. Rare, so a careful player can notice.")
+                    .define("disguiseTells", true);
+            tellChance = b.comment("The chance, in percent, that a disguise makes one mistake in each 20 seconds it is near you.")
+                    .defineInRange("tellChance", 8, 0, 100);
+            hallucinations = b.comment("Hallucinations (a haunting): things only one player sees, never touching the world or anyone's health:",
+                            "a shadow standing still, an animal that is gone when you look back, footsteps that follow you and stop",
+                            "when you stop, a building far off that is not there, a second shadow at your feet, a glimpse of its true",
+                            "form. Each player can also turn them off for themselves (hallucinations in foglurker-client.toml).")
+                    .define("hallucinations", true);
+            hallucinationWeight = b.comment("How often hallucinations come, as a haunting weight (a knock is 16). 0 = never.")
+                    .defineInRange("hallucinationWeight", 14, 0, 100);
+            falseMultiplayer = b.comment("False multiplayer (a haunting, needs impersonateInChat): two friends who are not online \"join\", talk",
+                            "and \"leave\" (shown to one player only, never logged, never sent anywhere outside the game), or a friend",
+                            "who is away stands far off and is gone when you come near. Only players who have not opted out",
+                            "(/fglurk chatlearning off keeps their name and look out of it) and who have played here lately.")
+                    .define("falseMultiplayer", true);
+            falseMultiplayerCooldownMinutes = b.comment("At most one false multiplayer event per player in this many minutes.")
+                    .defineInRange("falseMultiplayerCooldownMinutes", 45, 5, 10080);
+            storytelling = b.comment("Storytelling: rare little places found in the wild: an abandoned shelter with someone's field journal,",
+                            "and a sighting post hung with signs where someone kept count. Only in newly made chunks (never on or",
+                            "near anything already built). Off: no new ones are made; those already there stay.")
+                    .define("storytelling", true);
+            b.pop();
+            b.comment("False security: it does not keep to a timetable you can learn.").push("false_security");
+            quietSpells = b.comment("Quiet spells: now and then it keeps away on purpose. First it comes less for a day or two (half as often,",
+                            "the small scares half as frequent), then it does not come at all for a few days (no scares either), then",
+                            "it returns: a roar far off at dusk, and that night it comes. Planned and saved with the world; the log",
+                            "and /foglurker status say when one is on, so a quiet week is never a fault.")
+                    .define("quietSpells", true);
+            quietSpellChance = b.comment("The chance, in percent, that a new in-game day starts a quiet spell (only after at least two visits",
+                            "since the last spell).")
+                    .defineInRange("quietSpellChance", 12, 0, 100);
+            quietSpellMinDays = b.comment("How many in-game days the quiet part lasts: a random number between these two.")
+                    .defineInRange("quietSpellMinDays", 2, 1, 30);
+            quietSpellMaxDays = b.defineInRange("quietSpellMaxDays", 4, 1, 30);
+            scheduleJitter = b.comment("It comes on every other night as a rule. This is the chance, in percent, that a night breaks the rule",
+                            "(a visit night passes without it, or a night between brings it). 0 = strictly every other night.")
+                    .defineInRange("scheduleJitter", 20, 0, 50);
+            b.pop();
             configRevision = b.comment("Used to update old defaults when the mod is updated. Leave it alone.")
                     .defineInRange("configRevision", 0, 0, 1000);
             b.pop();
@@ -339,6 +400,11 @@ public final class FogLurkerConfig {
         public final ConfigSpec.BooleanValue flashes;
         public final ConfigSpec.BooleanValue jumpscareFaces;
         public final ConfigSpec.IntValue scareVolume;
+        public final ConfigSpec.IntValue jumpscareVolume;
+        public final ConfigSpec.BooleanValue suddenLoudSounds;
+        public final ConfigSpec.IntValue screenShake;
+        public final ConfigSpec.BooleanValue reducedGlitch;
+        public final ConfigSpec.BooleanValue hallucinations;
         public final ConfigSpec.IntValue splashChance;
         public final ConfigSpec.BooleanValue candles;
         public final ConfigSpec.BooleanValue reflections;
@@ -375,6 +441,21 @@ public final class FogLurkerConfig {
             scareVolume = b.comment("Volume of all of Fog Lurker's own sounds (screams, whispers, scares), in percent of",
                             "what Minecraft's sliders give them. 100 = unchanged, 0 = silent.")
                     .defineInRange("scareVolume", 100, 0, 100);
+            jumpscareVolume = b.comment("Volume of the jumpscare sounds (screams, shrieks, slams, the scares at your ear), in percent, on top of",
+                            "scareVolume. 100 = unchanged, 0 = silent.")
+                    .defineInRange("jumpscareVolume", 100, 0, 100);
+            suddenLoudSounds = b.comment("The sudden loud sounds: its scream and roar, the screams and shrieks of the jumpscares, a slam, glass",
+                            "breaking. Off: they are never loud (they play at a fifth of their volume, so you still know something happened).")
+                    .define("suddenLoudSounds", true);
+            screenShake = b.comment("How strong the camera shake is, in percent (100 = as made, 0 = none). cameraShake off also stops it.")
+                    .defineInRange("screenShake", 100, 0, 100);
+            reducedGlitch = b.comment("Reduced glitch: no flickering, tearing or jittering pictures (the glitching words in your sleep are",
+                            "drawn still, a disguise never flickers, a glimpse of its true form fades instead of blinking).")
+                    .define("reducedGlitch", false);
+            hallucinations = b.comment("Hallucinations: things only you see that are not there (a figure at the edge of your vision, a shadow",
+                            "standing still, footsteps following you, a building far off that is gone when you look again...).",
+                            "Off: none of them are shown, whatever the server sends. Nothing else changes.")
+                    .define("hallucinations", true);
             candles = b.comment("Candles near it flicker and go out for a moment (on this screen only: the real candles never change).",
                             "With flashes off they only go out and come back slowly, never flicker.")
                     .define("candles", true);

@@ -123,6 +123,8 @@ public final class LurkerBrain {
 
     // chat (what it types as the player it copies)
     private final LurkerChat chat = new LurkerChat(this);
+    /** The mistakes its disguises make now and then (imperfect impersonation). */
+    final MimicTells tells = new MimicTells(this);
     private int replies;
     private int nextChatAt;
 
@@ -540,6 +542,12 @@ public final class LurkerBrain {
         }
         if (!ended && mob.getDisguise() == Disguise.PLAYER) {
             mannerisms(t);
+        }
+        if (!ended && (phase == Phase.STALK || phase == Phase.APPROACH || phase == Phase.GREET || phase == Phase.LURE
+                || phase == Phase.LURK)) {
+            tells.tick(t, dist);
+        } else if (tells.active != null) {
+            tells.end(); // the mask is coming off (or it is leaving): no tell outlives the disguise
         }
     }
 
@@ -1649,7 +1657,11 @@ public final class LurkerBrain {
             if (targetWaterTicks % 100 == 20) {
                 mob.scream(1.5F, 0.7F);
             }
-            if (targetWaterTicks > 20 * 20) {
+            // (It learns: a way out that worked before, or a known hiding place, keeps it waiting longer; see Adaptation.)
+            String how = warded ? Adaptation.WARD : Adaptation.WATER;
+            PlayerBehaviorProfile tp = t == null ? null : savedData().profileOrNull(t.getUUID());
+            if (targetWaterTicks > 20 * 20 + Adaptation.extraWait(tp, how, t)) {
+                Adaptation.escaped(tp, how, t);
                 tower.noteEscape(t);
                 vanish(false); // it gives up... this time
                 return;
@@ -2567,7 +2579,9 @@ public final class LurkerBrain {
             return;
         }
         if (phase == Phase.ATTACK || phase == Phase.TRANSFORM || meetingChase) { // (a bell in the RUN! head start too)
-            tower.noteEscape(target());
+            ServerPlayer rung = target();
+            Adaptation.escaped(rung == null ? null : savedData().profileOrNull(rung.getUUID()), Adaptation.BELL, rung);
+            tower.noteEscape(rung);
         }
         mob.scream(2.0F, 1.3F);
         if (phase == Phase.TRANSFORM) {
@@ -2946,6 +2960,26 @@ public final class LurkerBrain {
 
     boolean woodsHasTrees() {
         return woodsHasTrees;
+    }
+
+    /** Its chat, for the tells (a late reply, an old line). */
+    LurkerChat chatTells() {
+        return chat;
+    }
+
+    /** The tells, for the game tests. */
+    public int tellsMade() {
+        return tells.made;
+    }
+
+    /** Game tests: makes a tell of this kind now (WRONG_ITEM, HEAD_TWIST, FLICKER, TRUE_SHADOW...). */
+    public boolean tellForTests(String kind, ServerPlayer t) {
+        return tells.start(MimicTells.Tell.valueOf(kind), t);
+    }
+
+    /** Game tests: ends the tell showing. */
+    public void endTellForTests() {
+        tells.end();
     }
 
     /** It just spoke out loud: the next spoken line waits a while. */

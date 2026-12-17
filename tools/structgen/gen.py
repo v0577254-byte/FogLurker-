@@ -1,6 +1,6 @@
 """Writes the Fog Lurker structures (templates, worldgen, loot, tags) into a mod's resources.
 
-usage: python gen.py <resources dir> <1.20.1|1.21.11|1.21.1> [--report]
+usage: python gen.py <resources dir> <1.20.1|1.21.11|1.21.1> [--report] [--only name,name]
 """
 import json
 from nbtlib.tag import Byte
@@ -36,6 +36,8 @@ def build_all():
         "hunters_bunker": S.hunters_bunker(),
         "fog_well": S.fog_well(),
         "fog_well_village": S.fog_well(village=True),
+        "abandoned_shelter": S.abandoned_shelter(),
+        "sighting_post": S.sighting_post(),
     }
     for kind, f in (("abandoned_castle", False), ("fortified_castle", True)):
         main = "courtyard_keep" if not f else "main_keep"
@@ -118,7 +120,14 @@ STRUCTURES = {
                        ["#minecraft:is_hill", "#minecraft:is_mountain", "#minecraft:is_taiga"]),
     "fog_well": ("foglurker:fog_well/start", 1, "beard_thin", -13,
                  ["minecraft:plains", "minecraft:sunflower_plains", "#minecraft:is_taiga", "#minecraft:is_savanna"]),
+    # The storytelling ones (psychological horror update): rare, small, and off with storytelling = false.
+    "abandoned_shelter": ("foglurker:abandoned_shelter/start", 1, "beard_thin", -1,
+                          ["#minecraft:is_forest", "#minecraft:is_taiga", "minecraft:meadow"]),
+    "sighting_post": ("foglurker:sighting_post/start", 1, "beard_thin", -1,
+                      ["minecraft:plains", "minecraft:sunflower_plains", "minecraft:snowy_plains", "#minecraft:is_forest",
+                       "#minecraft:is_taiga", "#minecraft:is_savanna"]),
 }
+STORY = ("abandoned_shelter", "sighting_post")
 
 # name: (ground: the first air above the ground, in blocks above the bottom of the first piece; max rise and fall)
 # The tower's legs stand on the ground; the campfire's clearing is its bottom layer; a castle's keep has its hall
@@ -130,6 +139,8 @@ GROUND = {
     "abandoned_castle": (5, 10),
     "fortified_castle": (5, 10),
     "fog_well": (13, 6),
+    "abandoned_shelter": (1, 6),
+    "sighting_post": (1, 6),
 }
 
 SETS = {
@@ -138,6 +149,7 @@ SETS = {
     "wilderness": ([("abandoned_campfire", 5), ("lookout_tower", 3), ("hunters_bunker", 3)], 24, 9, 507399271,
                    ("foglurker:castles", 5)),
     "fog_wells": ([("fog_well", 1)], 44, 16, 942817603, ("foglurker:castles", 4)),
+    "storytelling": ([("abandoned_shelter", 3), ("sighting_post", 2)], 38, 14, 618023471, ("foglurker:wilderness", 3)),
 }
 
 TAGS = {
@@ -209,10 +221,12 @@ def worldgen(res, version):
         outer = {"type": "foglurker:dry_land", "structure": s}
         if name in GROUND:
             outer["ground"], outer["max_slope"] = GROUND[name]
+        if name in STORY:
+            outer["story"] = True
         write_json(os.path.join(d, "worldgen", "structure", name + ".json"), outer)
         write_json(os.path.join(d, "tags", "worldgen", "biome", "has_structure", name + ".json"),
                    {"replace": False, "values": biomes})
-    for name in ("lookout_tower", "abandoned_campfire", "hunters_bunker", "fog_well", *HAND_BUILT):
+    for name in ("lookout_tower", "abandoned_campfire", "hunters_bunker", "fog_well", *STORY, *HAND_BUILT):
         write_json(os.path.join(d, "worldgen", "template_pool", name, "start.json"), pool([("foglurker:" + name, 1)]))
     for kind in ("abandoned_castle", "fortified_castle"):
         main = "courtyard_keep" if kind == "abandoned_castle" else "main_keep"
@@ -234,6 +248,15 @@ LOGBOOK = ["Ranger's log, day 3.\nThe fog came up the valley again at dusk. It d
            "Day 9.\nThe soul lanterns help. Whatever it is will not step into their light.",
            "Day 11.\nIt wore Tom's face today. Tom left on day 2.",
            "Day 12.\nIf the fog rushes in for no reason, do not wait for it to lift. Get to the light."]
+FIELD_JOURNAL = ["Day 1.\nFound a dry spot under a fallen spruce and built a roof. The fog here is thick, but it is only fog.",
+                 "Day 4.\nSomeone walked past the shelter last night. They did not answer when I called. Their footprints stop at the water.",
+                 "Day 7.\nMy brother came to the camp at dusk and asked me to follow him into the trees.\n\nMy brother has been gone a year.",
+                 "Day 8.\nIts shadow was wrong. Too long, too many arms. Watch the shadow, not the face.",
+                 "Day 9.\nIt stopped coming. Three nights now and nothing. I think it gave up.\n\nI think it wants me to think that.",
+                 "Day 12.\nIf you find this: it learns. Never hide in the same place twice."]
+TORN_PAGES = ["...the bell worked twice. The third time it only stood there, listening.",
+              "Count the people in chat. Then count them again.",
+              "It held a bone like it was a sword. Nobody holds a bone like that."]
 BUNKER_NOTE = ["The blade is spent.\n\nFog of the day, or fog of the night, laid beside it on the bench, and it bites again.",
                "Keep the teeth. It hates its own teeth."]
 
@@ -308,6 +331,12 @@ def loot(res, version, loot_dir):
             p(1, item("minecraft:written_book", extra=book(version, "Hunter's Note", "?", BUNKER_NOTE))),
             p((2, 4), item(F + "teeth_of_the_lurker", 3, (1, 3)), item(F + "protector_of_the_fog", 2, damage=(0.1, 0.3)),
               item("minecraft:iron_ingot", 4, (1, 4)), item("minecraft:arrow", 3, (4, 12)), item("minecraft:leather", 2, (1, 3)))),
+        "abandoned_shelter": table(
+            p(1, item("minecraft:written_book", 3, extra=book(version, "Field Journal", "A. Wren", FIELD_JOURNAL)),
+              item("minecraft:written_book", 2, extra=book(version, "Torn Pages", "?", TORN_PAGES))),
+            p((2, 4), item("minecraft:bread", 3, (1, 3)), item("minecraft:string", 3, (1, 4)), item("minecraft:stick", 3, (2, 6)),
+              item("minecraft:leather", 2, (1, 2)), item("minecraft:paper", 2, (1, 4)), item("minecraft:torch", 2, (1, 4)),
+              item("minecraft:leather_boots", 1, damage=(0.3, 0.7)))),
         "fog_well": table(
             p((1, 2), item(F + "fog_of_the_night", 3), item(F + "foggy_stick", 3, (1, 2))),
             p((2, 4), item("minecraft:bone", 4, (1, 5)), item("minecraft:rotten_flesh", 4, (1, 6)),
@@ -323,6 +352,7 @@ def loot(res, version, loot_dir):
         "fortified_castle": [item(F + "protector_of_the_fog", 2), item(F + "ingot_of_the_fog", 2)],
         "hunters_bunker": [item(F + "teeth_of_the_lurker", 2), item(F + "protector_of_the_fog", 2, damage=(0.1, 0.3))],
         "fog_well": [item(F + "fog_of_the_night", 2), item(F + "foggy_stick", 2)],
+        "abandoned_shelter": [item(F + "foggy_stick", 2)],
     }
     if "tower_destroyed" in HAND_BUILT:
         # always the same three things: the spyglass, the hidden note, and the Ascension From The Fog template
@@ -341,8 +371,40 @@ def loot(res, version, loot_dir):
         write_json(os.path.join(d, name + ".json"), data)
 
 
+def only(res, version, names):
+    """Writes just these structures (template, worldgen, biome tag, pool, loot) and the sets that hold only them, without
+    touching anything else (some generated files were tuned by hand afterwards: a full run would undo that)."""
+    data_version, struct_dir, loot_dir = VERSIONS[version]
+    t = build_all()
+    base = os.path.join(res, "data", "foglurker", struct_dir)
+    tmp = os.path.join(res, ".gen_only_tmp")
+    for name in names:
+        t[name].save(os.path.join(base, name + ".nbt"), data_version, entity_fix(version))
+    worldgen(tmp, version)
+    loot(tmp, version, loot_dir)
+    d, td = os.path.join(res, "data", "foglurker"), os.path.join(tmp, "data", "foglurker")
+    files = []
+    for name in names:
+        files += [os.path.join("worldgen", "structure", name + ".json"),
+                  os.path.join("tags", "worldgen", "biome", "has_structure", name + ".json"),
+                  os.path.join("worldgen", "template_pool", name, "start.json"),
+                  os.path.join(loot_dir, "chests", name + ".json")]
+    for set_name, (structs, *_rest) in SETS.items():
+        if structs and all(s in names for s, _ in structs):
+            files.append(os.path.join("worldgen", "structure_set", set_name + ".json"))
+    for f in files:
+        if os.path.exists(os.path.join(td, f)):
+            os.makedirs(os.path.dirname(os.path.join(d, f)), exist_ok=True)
+            shutil.copyfile(os.path.join(td, f), os.path.join(d, f))
+    shutil.rmtree(tmp)
+    print("wrote", ", ".join(names), "for", version)
+
+
 def main():
     res, version = sys.argv[1], sys.argv[2]
+    if "--only" in sys.argv:
+        only(res, version, sys.argv[sys.argv.index("--only") + 1].split(","))
+        return
     data_version, struct_dir, loot_dir = VERSIONS[version]
     t = build_all()
     ok = report(t)

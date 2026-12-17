@@ -140,6 +140,27 @@ public class FogLurkerEntity extends PathfinderMob {
             SynchedEntityData.defineId(FogLurkerEntity.class, EntityDataSerializers.BOOLEAN);
     public static final float UPRIGHT_HEIGHT = 3.2F;
 
+    /**
+     * A disguise giving itself away for a moment (see brain/MimicTells), drawn on each player's game: {@link #TELL_FLICKER}
+     * shows its real shape for a few frames, {@link #TELL_SHADOW} its own long shadow under the stolen one.
+     */
+    private static final EntityDataAccessor<Byte> DATA_TELL =
+            SynchedEntityData.defineId(FogLurkerEntity.class, EntityDataSerializers.BYTE);
+    public static final byte TELL_NONE = 0;
+    public static final byte TELL_FLICKER = 1;
+    public static final byte TELL_SHADOW = 2;
+
+    public byte getTell() {
+        return this.entityData.get(DATA_TELL);
+    }
+
+    public void setTell(byte tell) {
+        this.entityData.set(DATA_TELL, tell);
+    }
+
+    /** Server: degrees its head is turned past its body for a tell (0: none). Not saved. */
+    public float headTwist;
+
     /** Which body its real shape has: the old pale crawler (its attacking form), that crawler beaten up, or the big one. */
     private static final EntityDataAccessor<Byte> DATA_FORM =
             SynchedEntityData.defineId(FogLurkerEntity.class, EntityDataSerializers.BYTE);
@@ -225,6 +246,7 @@ public class FogLurkerEntity extends PathfinderMob {
         this.entityData.define(DATA_WALL, (byte) -1);
         this.entityData.define(DATA_UPRIGHT, false);
         this.entityData.define(DATA_ENRAGED, false);
+        this.entityData.define(DATA_TELL, TELL_NONE);
         this.entityData.define(DATA_FORM, FORM_BIG); // its real shape is the big one (the old crawler only turns up in two rare scenes)
     }
 
@@ -898,6 +920,9 @@ public class FogLurkerEntity extends PathfinderMob {
     @Override
     public void tick() {
         super.tick();
+        if (!this.level().isClientSide && headTwist != 0F) {
+            this.setYHeadRot(this.yBodyRot + headTwist); // a tell: its head turned further than a person's can (MimicTells)
+        }
         if (this.level().isClientSide) {
             boolean dancing = isDancing();
             if (dancing && !clientWasDancing) {

@@ -38,7 +38,8 @@ public final class DryLandStructure extends Structure {
             Codec.INT.optionalFieldOf("ground").forGetter(DryLandStructure::ground),
             Codec.INT.optionalFieldOf("max_slope", 8).forGetter(DryLandStructure::maxSlope),
             Codec.INT.optionalFieldOf("slope_margin", 0).forGetter(DryLandStructure::slopeMargin),
-            Codec.INT.optionalFieldOf("water_line").forGetter(DryLandStructure::waterLine))
+            Codec.INT.optionalFieldOf("water_line").forGetter(DryLandStructure::waterLine),
+            Codec.BOOL.optionalFieldOf("story", false).forGetter(DryLandStructure::story))
             .apply(i, DryLandStructure::new));
 
     public static final StructureType<DryLandStructure> TYPE = Registry.register(BuiltInRegistries.STRUCTURE_TYPE,
@@ -85,12 +86,36 @@ public final class DryLandStructure extends Structure {
     }
 
     public DryLandStructure(Structure inner, Optional<Integer> ground, int maxSlope, int slopeMargin, Optional<Integer> waterLine) {
+        this(inner, ground, maxSlope, slopeMargin, waterLine, false);
+    }
+
+    public DryLandStructure(Structure inner, Optional<Integer> ground, int maxSlope, int slopeMargin, Optional<Integer> waterLine,
+                            boolean story) {
         super(new StructureSettings(inner.biomes(), inner.spawnOverrides(), inner.step(), inner.terrainAdaptation()));
         this.inner = inner;
         this.ground = ground;
         this.maxSlope = maxSlope;
         this.slopeMargin = slopeMargin;
         this.waterLine = waterLine;
+        this.story = story;
+    }
+
+    /**
+     * One of the storytelling structures (an abandoned shelter, a sighting post): with storytelling off in the config
+     * none is built in new chunks (the ones already there stay).
+     */
+    private final boolean story;
+
+    public boolean story() {
+        return story;
+    }
+
+    private static boolean storyAllowed() {
+        try {
+            return com.foglurker.config.FogLurkerConfig.COMMON.storytelling.get();
+        } catch (IllegalStateException notLoaded) {
+            return true;
+        }
     }
 
     public Optional<Integer> waterLine() {
@@ -115,6 +140,9 @@ public final class DryLandStructure extends Structure {
 
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
+        if (story && !storyAllowed()) {
+            return Optional.empty();
+        }
         Optional<GenerationStub> stub = inner.findValidGenerationPoint(context);
         if (stub.isEmpty()) {
             return stub;
