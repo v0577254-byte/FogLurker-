@@ -689,6 +689,11 @@ Do not undermine the ending by automatically returning Subject F-001 to his mons
 - [ ] Respect all audio and accessibility configurations.
 - [ ] Avoid copyrighted melodies or unauthorized audio assets.
 
+**Status (17 Dec 2026):** the six recurring motifs from the Part D decisions (human past, experiments, containment
+breach, ENRAGED, ASCENDED FORM, secret ending) were synthesized in code from one shared theme and rendered by the
+owner. They are stored in `tools/soundtrack/` (scripts and `renders/`), **not** in the mod's assets or jars. Wiring them
+into the game waits for authorization, like the rest of this plan.
+
 ### Strict execution rules for Part D (as given)
 
 Only append these concepts to this file. Do not implement features, generate assets, modify source code, change version
