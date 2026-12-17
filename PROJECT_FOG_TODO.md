@@ -1,42 +1,206 @@
-# Project F.O.G. (future major update): TODO
+# FOGLURKER — PROJECT F.O.G.: master future update plan
 
-**Status: planning only. Nothing here is implemented.** Do not start development until the owner explicitly
-authorizes it. (Written 17 Dec 2026, at the owner's request.)
+**Status: PLANNING ONLY. Nothing here is implemented.** Do not start development until the project owner explicitly
+authorizes it. This document consolidates every Project F.O.G. plan the owner has given (17 Dec 2026): the first plan,
+the lore expansion, the lore and secret ending expansion, and the master plan. Nothing from the earlier plans has been
+dropped. What the master plan does not already say is kept in Part C.
 
-## Project F.O.G.: lore
+This expansion is intended to transform FogLurker from a conventional Minecraft horror mod into an evolving
+psychological horror experience with an interconnected storyline, original anomalies, mysteries and a secret ending.
 
-- [ ] Create an original secret research organization called Project F.O.G.
-- [ ] Establish that the FogLurker was captured and experimented on.
-- [ ] Explain how experiments enhanced its shapeshifting, intelligence and mimicry.
-- [ ] Establish that it escaped containment and continues roaming the world.
-- [ ] Reveal the story gradually through research logs, terminals and environmental storytelling.
+> **Secrecy:** Part B §12 and Part C describe the secret ending. This file lives in the repository: anyone who can read
+> the repository (or its history) can read them. Keep the repository private, or move those sections somewhere private
+> before the repository or the source is ever shared.
 
-## Underground containment facility
+---
 
-- [ ] Level 0: Surface research outpost.
-- [ ] Level 1: Low-risk anomalies.
-- [ ] Level 2: Biological research.
-- [ ] Level 3: High-risk containment.
-- [ ] Level 4: Restricted experiments.
-- [ ] Level 5: Maximum-security FogLurker containment chamber, now empty.
+# Part A — Development phases (dependencies and priorities)
 
-## Facility mechanics
+Priorities: **P1** = do first / everything else needs it; **P2** = core of the expansion; **P3** = depth and polish;
+**P4** = last, needs almost everything else. Section numbers refer to Part B.
 
-- [ ] Reinforced metal blast doors.
+| Phase | What | Sections | Depends on | Priority |
+| --- | --- | --- | --- | --- |
+| 0 | Lore bible, timeline and Project F.O.G. identity (logo, terminology, classification, researchers). Owner decisions (see "Open decisions" below) | 1, 2, 13, C1–C3 | — | P1 |
+| 1 | Emergency broadcast after the grace period (text, alert sound, formatting, silence, once per world, saved) | 6 | 0 (exact text, sound) | P1 |
+| 2 | Document system: dated classified documents and journals, distributed loot; mathematical books (π generated algorithmically, correct equations, the developing equation) | 8, 11, C4 | 0 | P2 |
+| 3 | Remnants of his humanity and the new psychological layers: the human silhouette, his belongings, human moments, contradictory F.O.G. communications | 9, 10 | 0; builds on the existing hallucination and haunting systems | P2 |
+| 4 | Facility building blocks and mechanics: reinforced metal blocks, animated blast doors, keycards 1–5, terminals, cameras, control rooms, generators, emergency lighting, lockdown, lab equipment; no way to get trapped | 4 | 0 (visual identity) | P2 |
+| 5 | The facility itself, Levels 0–5, and the containment-breach storytelling (holes, bent doors, destroyed robots, damaged cells, terminal logs). Level 5 holds the hidden journal | 3, 5 | 4, 2 | P2 |
+| 6 | Four-dimensional anomalies: looping corridors, bigger-inside rooms, shifting rooms, impossible views, mathematical puzzles; ambiguity about shapeshifting vs. 4D projections | 7 | 3 (illusions), 5 (facility puzzles) | P3 |
+| 7 | Original anomalies (creatures) and other facilities, with their containment and the F.O.G. units deployed against F-001 | 2, 3, 5, 13 | 4, 5 | P3 |
+| 8 | Secret ending: hidden reversal potion, restoration sequence, human-form model, ending music, dialogue, persistence, multiplayer, admin reset | 12, C5 | 2, 5 (Level 5 journal), 3 (his human appearance) | P4 |
+| 9 | Ongoing lore: later major updates, new facilities and anomalies, dated documents, community mysteries | 13 | lore bible (0), runs from the first release on | continuous |
+
+**Cross-cutting, every phase:** accessibility and safety (§14), technical requirements (§15), the project's build rules
+(CLAUDE.md: every change goes to every active build, game tests on all of them before each commit), privacy.
+
+**Open decisions for the owner (before Phase 0 ends):**
+- **Builds:** CLAUDE.md lists three active builds (Forge 1.20.1, Fabric 1.21.1, NeoForge 1.21.1); this plan names
+  Forge and Fabric. Confirm whether NeoForge 1.21.1 gets the port too, as every other change does.
+- **Version number:** a brand new creature model makes a release a MAJOR step (CLAUDE.md). The human form of
+  Subject F-001 and the new anomalies are new models: decide whether this release counts as MAJOR (x.0.0) or FEATURES.
+- **The broadcast's last line:** the first plan ended with "END OF TRANSMISSION", the master plan with
+  "END OF TRANSMISSION." (with a full stop). The master plan's text is used below; confirm.
+- **The screenshot:** the silhouette should "match the atmosphere of the supplied FogLurker screenshot", but no
+  screenshot has been attached to these plans yet. It needs supplying.
+- **Recipe secrecy:** a recipe kept out of the recipe book and viewers is still a data file inside the jar. Without
+  obfuscation (ruled out), a determined player can find it by unpacking the jar: "possible through experimentation,
+  extremely difficult" is the realistic goal.
+- **Older lore to square with the origin story (or keep as in-world rumour):**
+  - the Ranger's Logbook ("It wore Tom's face today");
+  - the Hunter's Note;
+  - the destroyed tower's note "Its weakness...";
+  - the Field Journal and Torn Pages;
+  - the guide book by HIFI44_2 (its text stays unchanged).
+
+**Existing systems to build on (not decisions):**
+- the grace timer (`FogLurkerSavedData`), which is where the broadcast would trigger;
+- the haunting picker and the client-only omen/hallucination system (`brain/Hauntings`, `brain/Visions`,
+  `client/Hallucinations`, including the shadow figure);
+- the disguise tells and quiet spells (`brain/MimicTells`, `brain/QuietSpells`), the adaptive personality
+  (`brain/Adaptation`);
+- the accessibility settings and the warning screen (`client/WarningScreen`, `client/AccessibilityScreen`);
+- the structure generator with its `story` switch (`tools/structgen`) and the written-book loot already used for
+  journals.
+
+The lore bible could be a separate file (e.g. `docs/LORE_BIBLE.md`), started in Phase 0.
+
+---
+
+# Part B — The master plan (owner's text)
+
+## 1. SUBJECT F-001 — CANONICAL BACKSTORY
+
+- [ ] The FogLurker was originally a human mathematical prodigy with an estimated IQ exceeding 180.
+- [ ] He possessed the extraordinary ability to perceive four spatial dimensions. This fourth dimension is spatial and is NOT time.
+- [ ] He could effortlessly untangle knots, comprehend impossible geometry, perceive hidden spaces and solve extraordinarily complex mathematical problems.
+- [ ] His constant perception became overwhelming and interfered with everyday life.
+- [ ] He voluntarily joined Project F.O.G., believing its researchers could help him control his abilities and live normally.
+- [ ] Instead, the researchers amplified his abilities through experimental procedures.
+- [ ] An experiment caused his physical transformation.
+- [ ] He retained his original intelligence, memories and human consciousness.
+- [ ] He developed extraordinary physical strength, mimicry, shapeshifting and spatial manipulation abilities.
+- [ ] His official designation became Subject F-001.
+- [ ] He was transferred to the deepest and most secure containment chamber.
+- [ ] He eventually escaped containment.
+- [ ] He remains uncontained to this day.
+
+Do not portray his distress or intelligence alone as the reason for his hostility. Connect his transformation and
+dangerous abilities to the fictional experiments.
+
+## 2. PROJECT F.O.G. ORGANIZATION
+
+- [ ] Establish Project F.O.G. as an original secret research and containment organization.
+- [ ] Create its own logo, visual identity, personnel, terminology and classification systems.
+- [ ] Introduce multiple fictional researchers with individual personalities and perspectives.
+- [ ] Establish that Subject F-001 was not the facility's only anomaly.
+- [ ] Introduce evidence that other research facilities remain operational.
+- [ ] Maintain uncertainty over the organization's current intentions.
+- [ ] Create a complete internal lore bible and chronological timeline.
+
+The organization may take inspiration from containment horror as a genre, but must have its own original identity
+rather than copying SCP Foundation content.
+
+## 3. MULTILEVEL UNDERGROUND CONTAINMENT FACILITY
+
+### Level 0 — Surface Research Outpost
+
+- [ ] Administrative offices.
+- [ ] Security checkpoints.
+- [ ] Abandoned equipment.
+- [ ] Underground facility entrance.
+
+### Level 1 — Low-Risk Containment
+
+- [ ] Minor anomalies.
+- [ ] Unidentified objects.
+- [ ] Basic research rooms.
+- [ ] Initial classified documents.
+
+### Level 2 — Biological Research
+
+- [ ] Laboratories.
+- [ ] Observation chambers.
+- [ ] Experimental equipment.
+- [ ] Biological anomalies.
+- [ ] Research archives.
+
+### Level 3 — High-Risk Containment
+
+- [ ] Dangerous original anomalies.
+- [ ] Reinforced containment cells.
+- [ ] Damaged security systems.
+- [ ] Evidence of containment failures.
+
+### Level 4 — Restricted Experiments
+
+- [ ] Cognitive enhancement laboratories.
+- [ ] Dimensional research.
+- [ ] Failed experiments.
+- [ ] Classified records concerning Subject F-001.
+
+### Level 5 — Maximum-Security Containment
+
+- [ ] Subject F-001's original containment chamber.
+- [ ] Extensive structural damage.
+- [ ] Broken containment systems.
+- [ ] An empty central chamber.
+- [ ] Final research documents.
+- [ ] The only explicit secret-ending clue.
+
+## 4. FACILITY MECHANICS
+
+- [ ] Custom reinforced metal blocks.
+- [ ] Animated metal blast doors.
 - [ ] Security keycards with clearance levels 1–5.
 - [ ] Fictional biometric authentication terminals.
 - [ ] Functional security cameras.
+- [ ] Security control rooms.
 - [ ] Backup power generators.
-- [ ] Emergency lockdown systems.
-- [ ] Custom laboratory blocks and decorations.
-- [ ] Original anomalous creatures.
-- [ ] Research documents and audio logs.
-- [ ] Optional story progression.
+- [ ] Emergency lighting.
+- [ ] Lockdown systems.
+- [ ] Interactive computer terminals.
+- [ ] Research documents.
+- [ ] Original laboratory equipment.
+- [ ] Optional environmental puzzles.
+- [ ] Original models, textures, animations and sounds.
 
-## Emergency broadcast
+Ensure players cannot permanently trap themselves inside generated facilities.
 
-Immediately after the grace period expires, broadcast the following message to every player through Minecraft chat
-(the owner's text, to be used exactly as written):
+## 5. CONTAINMENT BREACH — ENVIRONMENTAL STORYTELLING
+
+The facility was not simply abandoned. Subject F-001 overcame every containment response directed against him.
+
+- [ ] Generate enormous irregular holes through reinforced walls.
+- [ ] Make structural damage appear far beyond ordinary human capabilities.
+- [ ] Include bent and displaced blast doors.
+- [ ] Include destroyed fictional security robots.
+- [ ] Include damaged containment chambers belonging to other anomalies.
+- [ ] Include abandoned equipment and non-graphic evidence of confrontations.
+- [ ] Establish that Project F.O.G. deployed other powerful anomalies against Subject F-001.
+- [ ] Establish that none successfully stopped him.
+- [ ] Reveal his immense physical and dimensional capabilities through environmental evidence.
+- [ ] Keep the actual confrontation largely unseen.
+
+Example terminal entry:
+
+```
+CONTAINMENT RESPONSE: FAILED
+
+ADDITIONAL ANOMALIES DEPLOYED
+
+ALL COUNTERMEASURES FAILED
+
+SUBJECT F-001 REMAINS UNCONTAINED
+```
+
+The player should gradually understand that the FogLurker escaped despite the facility's strongest containment
+measures.
+
+## 6. NATIONWIDE EMERGENCY BROADCAST
+
+Trigger a server-wide, fictional emergency broadcast immediately after the initial grace period expires.
 
 ```
 PROJECT F.O.G.
@@ -61,44 +225,231 @@ DO NOT TRUST ANYONE.
 
 STAY SAFE.
 
-END OF TRANSMISSION
+END OF TRANSMISSION.
 ```
 
-- [ ] Create an original emergency broadcast sound.
-- [ ] Display the message using emergency-style text formatting.
-- [ ] Respect existing accessibility and volume settings.
-- [ ] Introduce a short period of silence following the broadcast.
-- [ ] Prevent accidental duplicate broadcasts.
+### Requirements
 
-## Future implementation requirements
+- [ ] Display the broadcast through Minecraft chat.
+- [ ] Deliver it simultaneously to all applicable players.
+- [ ] Create an original emergency alert sound.
+- [ ] Use distinctive emergency text formatting.
+- [ ] Introduce an unsettling period of silence afterward.
+- [ ] Prevent accidental duplicate broadcasts.
+- [ ] Persist broadcast progression across restarts.
+- [ ] Respect all sound and accessibility settings.
+- [ ] Keep the broadcast clearly within the fictional Minecraft experience.
+
+## 7. FOUR-DIMENSIONAL ANOMALIES
+
+Connect the FogLurker's abilities directly to his original spatial perception and subsequent transformation.
+
+- [ ] Impossible corridors that loop back into themselves.
+- [ ] Buildings whose interiors appear larger than their exteriors.
+- [ ] Temporary spatial distortions.
+- [ ] Doors that appear to lead somewhere unexpected.
+- [ ] Rooms that appear different upon returning.
+- [ ] Objects observed from impossible perspectives.
+- [ ] Unexplained entrances and exits.
+- [ ] Optional mathematical puzzles.
+- [ ] Hallucinations connected to dimensional anomalies.
+
+Avoid permanently damaging player-built structures. Keep temporary illusions distinguishable from actual world
+modifications internally.
+
+Consider leaving it ambiguous whether the FogLurker truly shapeshifts or whether its disguises are different
+three-dimensional projections of a four-dimensional being.
+
+## 8. MATHEMATICAL ENCOUNTERS
+
+- [ ] Occasionally have the FogLurker leave mathematical books for players.
+- [ ] Include genuinely correct, complex mathematical equations.
+- [ ] Include solved problems involving higher-dimensional geometry.
+- [ ] Include diagrams of unusual spatial concepts.
+- [ ] Include an exceptionally rare 50-page book filled with accurate digits of π.
+- [ ] Generate π digits algorithmically rather than inventing random numbers.
+- [ ] Introduce an unfinished equation that gradually develops across multiple encounters or updates.
+- [ ] Include occasional handwritten personal notes.
+- [ ] Establish mathematics as a familiar activity that helps Subject F-001 manage his overwhelming perception.
+
+These encounters should be rare, mysterious and non-hostile.
+
+## 9. REMNANTS OF HIS HUMANITY
+
+- [ ] Rare sightings of a motionless human silhouette standing within dense nighttime fog.
+- [ ] Match the atmosphere of the supplied FogLurker screenshot.
+- [ ] Have the silhouette disappear when approached.
+- [ ] No attack, chase, damage or jumpscare during these sightings.
+- [ ] Occasionally leave ordinary belongings from his former human life.
+- [ ] Introduce rare moments of recognizable human behavior.
+- [ ] Gradually reveal that the FogLurker still remembers aspects of his original identity.
+- [ ] Never explain every encounter directly.
+
+The player should discover that there is more to this entity than its monstrous appearance.
+
+## 10. PSYCHOLOGICAL HORROR EXPANSION
+
+- [ ] Imperfect impersonations with subtle behavioral inconsistencies.
+- [ ] Unpredictable periods of inactivity.
+- [ ] Adaptive entity behavior.
+- [ ] Non-damaging hallucinations.
+- [ ] False footsteps.
+- [ ] Motionless shadow figures.
+- [ ] Temporary visual illusions.
+- [ ] Fictional in-game multiplayer messages.
+- [ ] Contradictory Project F.O.G. communications.
+- [ ] Rare encounters without attacks.
+- [ ] Increasingly sophisticated environmental storytelling.
+
+Respect player consent and privacy. Do not impersonate real external communications or access unrelated personal
+information.
+
+(Already in the game from the 17 Dec overhaul, so most of these extend existing systems:
+- imperfect impersonations (`MimicTells`);
+- inactivity (`QuietSpells`);
+- adaptive behaviour (`Adaptation`);
+- hallucinations, false footsteps, shadow figures and visual illusions (`Visions`/`Hallucinations`);
+- fictional multiplayer messages (false multiplayer events);
+- storytelling places (abandoned shelter, sighting post).
+
+New here: contradictory F.O.G. communications, and the rare encounters without attacks tied to the lore.)
+
+## 11. CLASSIFIED DOCUMENTATION
+
+Create collectible lore covering:
+
+- [ ] Subject F-001's childhood.
+- [ ] His mathematical achievements.
+- [ ] His unusual dimensional perception.
+- [ ] Voluntary recruitment records.
+- [ ] Experimental proposals.
+- [ ] Experiment progress.
+- [ ] Unexpected transformation.
+- [ ] Researcher disagreements.
+- [ ] Containment procedures.
+- [ ] Other original anomalies.
+- [ ] Failed containment responses.
+- [ ] Facility abandonment.
+- [ ] Continued recovery attempts.
+- [ ] Present-day Project F.O.G. activity.
+
+Distribute documents throughout multiple locations. Avoid revealing the entire story in one place.
+
+## 12. SECRET ENDING — RESTORATION
+
+Introduce an extremely hidden secret ending that allows Subject F-001 to regain his human form.
+
+### Discovery
+
+- [ ] Introduce a concealed experimental reversal potion.
+- [ ] Use obscure fictional ingredients and in-game conditions.
+- [ ] Do not display its recipe in the recipe book or recipe-viewing interfaces.
+- [ ] Do not mention the potion in public descriptions.
+- [ ] Do not mention it in changelogs.
+- [ ] Do not reveal it through visible advancements or ordinary quest markers.
+- [ ] Make discovery through experimentation possible without requiring source-code inspection.
+- [ ] Do not use suspicious obfuscation, remote code or external executables to conceal it.
+
+### The only explicit clue
+
+The final page of a hidden research journal inside Level 5 must contain exactly:
+
+```
+you may be able to help him.
+
+good. luck.
+```
+
+Do not add further explicit clues about the potion, its ingredients or its recipe.
+
+### Ending sequence
+
+- [ ] Applying the correct potion to the FogLurker triggers a unique restoration sequence.
+- [ ] Subject F-001 gradually returns to his original human form.
+- [ ] His overwhelming dimensional perception stabilizes.
+- [ ] The fog gradually clears.
+- [ ] Include an original musical or atmospheric ending sequence.
+
+Proposed final dialogue:
+
+```
+Three dimensions...
+
+It's finally quiet.
+
+Thank you.
+```
+
+- [ ] Subject F-001 peacefully departs.
+- [ ] Permanently stop hostile FogLurker encounters in the completed world.
+- [ ] Persist completion across restarts.
+- [ ] Ensure multiplayer consistency.
+- [ ] Allow administrators to intentionally reset the storyline.
+- [ ] Never make ordinary survival gameplay dependent on discovering this ending.
+
+## 13. ONGOING LORE DEVELOPMENT
+
+Project F.O.G. should become a continually evolving fictional universe.
+
+- [ ] Advance the storyline with future major updates.
+- [ ] Add dated research documents.
+- [ ] Introduce new research facilities.
+- [ ] Introduce additional original anomalies.
+- [ ] Establish ongoing containment and recovery operations.
+- [ ] Introduce discoveries that change the interpretation of previous lore.
+- [ ] Hide connections between different updates.
+- [ ] Encourage community theories without revealing every answer.
+- [ ] Maintain a canonical lore bible.
+- [ ] Prevent contradictions between releases.
+- [ ] Allow the fictional storyline to progress alongside real-world release dates.
+
+## 14. ACCESSIBILITY AND SAFETY
+
+- [ ] Preserve the existing photosensitivity, loud-sound and jumpscare warning screen.
+- [ ] Preserve Continue and Leave options.
+- [ ] Provide reduced-glitch and flashing-disabled modes.
+- [ ] Provide adjustable sound volume and screen shake.
+- [ ] Allow hallucinations to be independently disabled.
+- [ ] Keep essential story information accessible without intense effects.
+- [ ] Ensure selecting Leave safely exits without triggering an encounter.
+
+(Already in the game: the warning screen with Continue, Leave and Accessibility settings, reduced glitch, flashing
+effects, jumpscare and overall volume, screen shake, sudden loud sounds and hallucinations. Each new effect must
+honour them.)
+
+## 15. TECHNICAL REQUIREMENTS
 
 - [ ] Prioritize Forge 1.20.1.
-- [ ] Port to Fabric 1.21.1 after testing.
-- [ ] Keep storyline participation optional.
-- [ ] Maintain existing world and configuration compatibility.
+- [ ] Port to Fabric 1.21.1 after validation.
+- [ ] Preserve existing features and configurations.
+- [ ] Preserve existing world compatibility.
+- [ ] Make the entire storyline optional.
 - [ ] Optimize structure generation.
-- [ ] Use original models, textures, sounds and lore.
-- [ ] Preserve all existing FogLurker functionality.
+- [ ] Prevent unnecessary per-tick processing.
+- [ ] Prevent memory and entity leaks.
+- [ ] Ensure dedicated server stability.
+- [ ] Use original or properly authorized assets.
+- [ ] Keep player information private.
+- [ ] Avoid new mod compatibility integrations.
+- [ ] Thoroughly test all future implementations.
 
-## Lore expansion (owner's plan, 17 Dec 2026): planning only
+---
 
-### 1. Canonical origin story
+# Part C — Carried over from the earlier plans (not already in Part B)
 
-- [ ] Establish that the FogLurker was originally human.
-- [ ] He was a mathematical prodigy with an estimated IQ exceeding 180.
-- [ ] His exceptional intelligence attracted the attention of Project F.O.G., a secret research organization.
-- [ ] Researchers recruited him for experimental cognitive and biological enhancement.
-- [ ] The experiments caused an unexpected transformation.
-- [ ] He retained his original intelligence while developing supernatural abilities.
-- [ ] Researchers designated him Subject F-001.
-- [ ] He was transferred to the deepest and most secure containment chamber.
+## C1. Lore details from the earlier plans
+
 - [ ] He gradually learned to imitate researchers, including their appearance, voices and behavior.
-- [ ] He eventually escaped containment.
 - [ ] His whereabouts remain unknown to this day.
+- [ ] Reveal the story gradually through research logs, terminals and environmental storytelling.
+- [ ] Do not reveal his complete identity immediately. Allow players to piece together the story.
+- [ ] Give research documents chronological dates.
+- [ ] Include recurring fictional researchers and organizations.
+- [ ] Update the storyline to reflect discoveries and events occurring in the present day.
+- [ ] Include hidden clues, optional mysteries and opportunities for community theories.
+- [ ] Keep a separate lore bible to prevent contradictions between updates.
 
-### 2. Connect existing gameplay to the lore
-
-Explain existing FogLurker mechanics through its backstory:
+### Connect existing gameplay to the lore
 
 - [ ] Adaptive intelligence originates from his exceptional human intellect.
 - [ ] Shapeshifting originates from biological experiments.
@@ -107,44 +458,10 @@ Explain existing FogLurker mechanics through its backstory:
 - [ ] Climbing, leaping and physical strength originate from his transformation.
 - [ ] Imperfect disguises occur because he is still learning to replicate human behavior.
 
-(Existing mechanics these map onto, for reference: the adaptive personality (`brain/Adaptation`), the disguises
-(`entity/Disguise`), voice snippets and chat mimicry (`voice/`, `chat/MimicChat`), the hallucinations
-(`brain/Visions`, `client/Hallucinations`), its leaps and climbing, and the disguise tells (`brain/MimicTells`).)
+## C2. Central unanswered mysteries
 
-### 3. Classified documentation
-
-Plan collectible documents containing:
-
-- [ ] Original human identity records.
-- [ ] Mathematical achievements and research papers.
-- [ ] Recruitment documents.
-- [ ] Experiment progress reports.
-- [ ] Behavioral observations.
-- [ ] Researcher correspondence.
-- [ ] Security authentication records.
-- [ ] Containment failure reports.
-- [ ] Emergency evacuation notices.
-- [ ] Unsuccessful recovery operation reports.
-
-Do not reveal his complete identity immediately. Allow players to piece together the story.
-
-### 4. Living storyline
-
-FogLurker should evolve beyond a conventional horror mod into an ongoing fictional horror universe.
-
-- [ ] Maintain a canonical chronological timeline.
-- [ ] Advance the storyline with future major updates.
-- [ ] Give research documents chronological dates.
-- [ ] Introduce new facilities and original anomalies over time.
-- [ ] Include recurring fictional researchers and organizations.
-- [ ] Introduce ongoing search and containment operations.
-- [ ] Update the storyline to reflect discoveries and events occurring in the present day.
-- [ ] Include hidden clues, optional mysteries and opportunities for community theories.
-- [ ] Keep a separate lore bible to prevent contradictions between updates.
-
-### 5. Central unanswered mysteries
-
-- [ ] Did Subject F-001 voluntarily participate in the experiments?
+- [ ] Did Subject F-001 voluntarily participate in the experiments? *(The canonical backstory says yes; in the game it
+  stays something players piece together.)*
 - [ ] Does he remember his original human life?
 - [ ] Can his transformation be reversed?
 - [ ] Why does he continue impersonating humans?
@@ -154,7 +471,7 @@ FogLurker should evolve beyond a conventional horror mod into an ongoing fiction
 
 Do not resolve every mystery in a single update.
 
-### 6. Creative direction
+## C3. Creative direction
 
 - Maintain an original identity separate from the SCP universe.
 - Prioritize psychological horror, mystery and atmosphere.
@@ -163,116 +480,42 @@ Do not resolve every mystery in a single update.
 - Preserve all existing gameplay mechanics.
 - Consider this expansion a potential future major release.
 
-### Strict execution rules (as given)
+## C4. Further items for documents, the facility and encounters
 
-Only update this file. Do not write implementation code, generate assets, modify existing gameplay, change
-configurations or version numbers, or build, test, port or publish the mod for Project F.O.G. Wait for explicit
-authorization before beginning implementation.
+- [ ] Research documents **and audio logs** (facility mechanics, first plan).
+- [ ] Original anomalous creatures (first plan).
+- [ ] Optional story progression (first plan).
+- [ ] Custom laboratory blocks and decorations (first plan).
+- [ ] Mathematical encounters: keep them atmospheric and non-hostile; make them exceptionally rare and avoid
+  repetitive appearances.
+- [ ] Silhouette: avoid loud jumpscares or flashing effects; never explicitly explain the silhouette's identity.
+- [ ] Classified documents also covering:
+  - original human identity records;
+  - research papers;
+  - recruitment documents;
+  - behavioral observations;
+  - researcher correspondence;
+  - security authentication records;
+  - containment failure reports;
+  - emergency evacuation notices;
+  - unsuccessful recovery operation reports.
 
-## Lore and secret ending expansion (owner's plan, 17 Dec 2026): planning only
+## C5. Secret ending details from the earlier plan
 
-### 1. Subject F-001: expanded origin
-
-- [ ] Establish that Subject F-001 was originally a human mathematical genius with an estimated IQ exceeding 180.
-- [ ] He possessed the extraordinary ability to perceive four spatial dimensions, unrelated to time.
-- [ ] He could effortlessly untangle knots, comprehend impossible geometry and perceive otherwise inaccessible spaces.
-- [ ] His constant perception became overwhelming.
-- [ ] He voluntarily joined Project F.O.G. in hopes of controlling his abilities and living normally.
-- [ ] The experiments amplified his abilities instead of stabilizing them.
-- [ ] He underwent a transformation into the FogLurker.
-- [ ] His original intelligence, memories and human consciousness remain present.
-- [ ] He eventually escaped containment and continues roaming the world.
-
-(This answers "Did Subject F-001 voluntarily participate?" from the central mysteries above. In the game it stays
-something players piece together, not something stated.)
-
-### 2. Rare mathematical encounters
-
-- [ ] Occasionally have the FogLurker leave behind handwritten mathematical books.
-- [ ] Include exceptionally complex, correctly solved mathematical equations.
-- [ ] Include a rare 50-page book containing accurate digits of π.
-- [ ] Present mathematics as a way for Subject F-001 to manage his overwhelming perception.
-- [ ] Keep these encounters atmospheric and non-hostile.
-- [ ] Make them exceptionally rare and avoid repetitive appearances.
-
-### 3. Human silhouette sightings
-
-- [ ] Introduce rare sightings of Subject F-001's former human appearance.
-- [ ] Render a motionless humanoid silhouette standing deep within the fog.
-- [ ] Match the atmosphere of the supplied nighttime fog screenshot.
-- [ ] Never attack, chase or damage the player during these encounters.
-- [ ] Make the silhouette disappear when approached.
-- [ ] Avoid loud jumpscares or flashing effects.
-- [ ] Never explicitly explain the silhouette's identity.
-
-(The screenshot was not attached to this message: it needs to be supplied again when work starts. The existing
-shadow-figure hallucination (`client/Hallucinations`, `textures/entity/shadow_figure.png`) is close in kind; this
-sighting would be its own, rarer encounter.)
-
-### 4. Secret ending: Restoration
-
-- [ ] Add an extremely hidden experimental reversal potion.
-- [ ] Keep its recipe absent from the recipe book and recipe-viewing interfaces.
-- [ ] Do not mention the potion in public documentation, changelogs, descriptions, advancements or ordinary research logs.
+- [ ] Do not mention the potion in public documentation, descriptions, advancements or ordinary research logs.
 - [ ] Make its discovery require experimentation with obscure in-game conditions and ingredients.
-- [ ] Applying the correct potion to the FogLurker restores his human form.
 - [ ] Create an original transformation animation and ending sequence.
 - [ ] Have Subject F-001 briefly acknowledge the player before departing.
-- [ ] Permanently end the FogLurker's hostile encounters in that world.
-- [ ] Persist ending completion across world reloads.
-- [ ] Handle multiplayer progression consistently.
-- [ ] Provide an intentional administrative storyline reset.
-
-### 5. The only explicit clue
-
-Place the following message on the final page of a hidden research journal inside the deepest containment facility.
-Preserve the exact wording, capitalization and punctuation:
-
-```
-you may be able to help him.
-
-good. luck.
-```
-
-This must remain the only explicit clue that a restoration ending exists.
-
-### 6. Secrecy and quality
-
-- [ ] Do not advertise the secret ending.
+- [ ] The clue "you may be able to help him. / good. luck." must remain the only explicit clue that a restoration
+  ending exists, placed on the final page of a hidden research journal in the deepest containment level.
 - [ ] Avoid obvious spoilers in player-facing commands, menus and achievements.
-- [ ] Make discovery through gameplay possible, although extremely difficult.
-- [ ] Do not use suspicious obfuscation, external executables or remote code.
 - [ ] Preserve accessibility settings throughout every encounter and ending sequence.
 - [ ] Maintain consistency with the Project F.O.G. lore bible.
 
-### Strict execution rules (as given)
+---
 
-This is a future development plan only. Do not modify source code, generate assets, implement mechanics, change
-version numbers, build, port or publish anything. Only update this file and wait for explicit authorization to begin
-development.
+# FINAL EXECUTION RULES (as given)
 
-## Notes for when work starts (not decisions; to confirm with the owner then)
-
-- **Secrecy of this file:** this plan sits in the repository. Anyone who can read the repository (or its history) can
-  read the secret ending, and the mod's source code will reveal the recipe once it exists. Keep the repository private,
-  or move the secret-ending section to a private place before the repository or the source is ever shared.
-- **Data-driven recipe:** a recipe kept out of the recipe book and viewers is still a data file inside the jar. Without
-  obfuscation (which section 6 rules out), a determined player can find it by unpacking the jar; "extremely difficult
-  through gameplay" is the realistic goal.
-
-- Some lore already in the game would need squaring with the origin story (or be kept as in-world rumour):
-  - the Ranger's Logbook ("It wore Tom's face today"), the Hunter's Note, the destroyed tower's note "Its weakness...";
-  - the new Field Journal and Torn Pages;
-  - the guide book by HIFI44_2 (its text stays unchanged).
-- The lore bible (section 4) could be a separate file, e.g. `docs/LORE_BIBLE.md`, started when development is
-  authorized.
-
-- CLAUDE.md currently lists three active builds (Forge 1.20.1, Fabric 1.21.1 and NeoForge 1.21.1). Confirm whether
-  NeoForge 1.21.1 gets the port too, as every other change does.
-- The grace period already exists (`FogLurkerSavedData` grace timer): the broadcast would hang off the moment it ends,
-  once per world, saved so a restart never repeats it.
-- Existing pieces it could build on: the accessibility settings (`scareVolume`, `jumpscareVolume`, `suddenLoudSounds`),
-  the structure generator in `tools/structgen` (including the `story` switch), and the written-book loot used for
-  journals.
-- Versioning: as a new feature set it is a FEATURES step; a brand new creature model would make it a MAJOR step
-  (see CLAUDE.md).
+DO NOT IMPLEMENT THIS EXPANSION NOW. Only consolidate and save the complete plan into this file. Do not modify Java
+source files, generate assets, change version numbers, build JARs, port features, publish releases or begin
+development. Wait for explicit authorization from the project owner before starting any implementation.
