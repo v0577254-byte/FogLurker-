@@ -651,6 +651,176 @@ development.
 
 ---
 
+# Part E — The Day of Death (owner's text, appended 17 Dec 2026)
+
+**Where it fits in the phases of Part A (a note, not a change to Part A):** a phase of its own after Phase 1 (the
+broadcast) and Phase 3 (hallucinations and silhouettes). Its Day 49 encounter and facility warnings come after Phase 5.
+Its soundtrack goes with Part D9; switching it off after the ending goes with Phase 8.
+
+**Notes for when work starts (not decisions; to confirm with the owner then):**
+- **Name clash:** the game already has an "enraged" state, the chase after a failed Crucifix banishment
+  (`enragedChaseSeconds`). The Day of Death's ENRAGED state needs its own name in code and config, or a clear rule for
+  how the two combine.
+- **Which day is "day 7":** Minecraft counts days from 0. Confirm whether the first event is the night of day 7 on that
+  count (game time 7 × 24000 + 18000) or the seventh night a player sees.
+- **Sleeping cannot skip it:** today sleeping jumps to morning, and that already skips a visit night on purpose (the
+  owner asked for that to stay). Keeping the Day of Death unskippable means refusing sleep, or not moving the clock,
+  during it; that rule must not change the existing visit-night behaviour.
+- **Overlaps with existing systems:**
+  - the midnight event (at Minecraft midnight too);
+  - the quiet spells (Part B §10): does a quiet spell postpone the Day of Death, or the other way round?
+  - Santa's FURIOUS state;
+  - the difficulty modes;
+  - the Crucifix's chance (`crucifixBanishChance` and the naughty-or-nice steps).
+
+  The multipliers must stack to something "challenging but survivable", decided in balancing.
+- **Daylight:** "Daylight will not guarantee your safety" means the event's daytime half must allow hostile encounters,
+  where the creature's daytime behaviour today is milder. That is the main new behaviour to design.
+- **Time changes:** `/time set` and `/time add` can jump over or into an event. "Prevent duplicated events" means
+  saving which occurrence was last held (by number), as the night schedule already does with its `nightVisited` record.
+
+## E1. Lore
+
+The Day of Death commemorates the experiment that transformed Subject F-001 from a human into the FogLurker.
+
+It represents the day he lost his humanity.
+
+Every Minecraft week, his extraordinary dimensional abilities become unstable, causing him to enter an exceptionally
+aggressive state known as ENRAGED.
+
+## E2. Event scheduling
+
+- [ ] Occurs every seven Minecraft days: days 7, 14, 21, 28, 35, etc.
+- [ ] Begins at midnight (18,000 ticks).
+- [ ] Ends at midday the following morning (6,000 ticks).
+- [ ] Duration: 12,000 ticks, equivalent to 10 real-life minutes at 20 TPS.
+- [ ] Repeats every 140 real-life minutes under normal conditions.
+- [ ] Cannot occur during the initial grace period.
+- [ ] Sleeping cannot skip the event.
+- [ ] Persist event progression across server restarts.
+- [ ] Prevent duplicated events caused by time changes.
+
+## E3. Pre-event warnings
+
+Gradually introduce warning signs before midnight:
+
+- [ ] Increasingly dense fog.
+- [ ] Unusual environmental sounds.
+- [ ] Occasional distant silhouettes.
+- [ ] Abnormal activity inside Project F.O.G. facilities.
+- [ ] Flickering laboratory lights.
+- [ ] Emergency radio transmissions.
+
+## E4. Emergency broadcast
+
+At midnight, broadcast the following message to all players:
+
+```
+PROJECT F.O.G.
+
+WARNING: EXTREME ANOMALOUS ACTIVITY
+
+Today marks the anniversary of Experiment 017.
+
+Subject F-001 has entered an ENRAGED state.
+
+Existing containment measures may be ineffective.
+
+Daylight will not guarantee your safety.
+
+Remain cautious.
+
+END OF TRANSMISSION.
+```
+
+## E5. ENRAGED state
+
+- [ ] Increased movement speed.
+- [ ] Increased physical strength.
+- [ ] Increased encounter frequency.
+- [ ] Enhanced climbing and leaping abilities.
+- [ ] More persistent pursuit.
+- [ ] Reduced effectiveness of crucifixes.
+- [ ] Unpredictable disguises and transformations.
+- [ ] Exclusive original animations.
+- [ ] Exclusive sound effects.
+- [ ] Distinctive visual appearance.
+- [ ] Daylight no longer prevents hostile encounters during the event.
+- [ ] Ensure encounters remain challenging but survivable.
+
+Determine exact difficulty multipliers during future balancing and testing.
+
+## E6. Dimensional instability
+
+During the event, introduce rare anomalies connected to his four-dimensional perception:
+
+- [ ] Distorted environments.
+- [ ] Impossible shadows.
+- [ ] Temporary spatial illusions.
+- [ ] Unexplained silhouettes.
+- [ ] Hallucinations of Project F.O.G. equipment.
+- [ ] Brief, non-graphic memories of Experiment 017.
+
+These effects must not permanently damage player-built structures.
+
+## E7. Original soundtrack
+
+- [ ] Create an original Day of Death musical theme.
+- [ ] Gradually introduce musical elements before midnight.
+- [ ] Intensify the soundtrack during hostile encounters.
+- [ ] Introduce a quieter aftermath theme at midday.
+- [ ] Respect all audio and accessibility settings.
+
+## E8. Special event — Day 49
+
+The seventh occurrence of the Day of Death should feature a unique encounter rather than simply increased difficulty.
+
+Broadcast:
+
+```
+PROJECT F.O.G.
+
+We have detected a significant dimensional disturbance.
+
+This time, something is different.
+```
+
+- [ ] Introduce exclusive encounters.
+- [ ] Introduce new environmental anomalies.
+- [ ] Reveal additional classified lore.
+- [ ] Create an exceptionally memorable atmosphere.
+- [ ] Do not reveal or hint at the secret restoration potion.
+
+## E9. Aftermath
+
+At midday:
+
+- [ ] End the ENRAGED state.
+- [ ] Restore normal difficulty and creature behavior.
+- [ ] Gradually reduce fog density.
+- [ ] Introduce a temporary period of reduced hostility.
+- [ ] Restore normal crucifix effectiveness.
+- [ ] Occasionally leave behind mathematical books or other lore-related objects.
+
+## E10. Configuration and technical requirements
+
+- [ ] Enable or disable the entire event.
+- [ ] Configurable event frequency, duration and difficulty.
+- [ ] Respect existing photosensitivity and jumpscare settings.
+- [ ] Support singleplayer and dedicated servers.
+- [ ] Synchronize event progression between players.
+- [ ] Ensure compatibility with existing difficulty modes.
+- [ ] Permanently disable the event after completing the secret restoration ending.
+- [ ] Optimize performance and prevent overlapping encounters.
+
+### Strict execution rules for Part E (as given)
+
+Only document this feature in this file. Do not implement code, generate assets, modify configurations, change version
+numbers, build, port or publish anything. Wait for explicit authorization from the project owner before beginning
+development.
+
+---
+
 # FINAL EXECUTION RULES (as given)
 
 DO NOT IMPLEMENT THIS EXPANSION NOW. Only consolidate and save the complete plan into this file. Do not modify Java
