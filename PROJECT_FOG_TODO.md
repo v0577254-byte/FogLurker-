@@ -80,7 +80,103 @@ END OF TRANSMISSION
 - [ ] Use original models, textures, sounds and lore.
 - [ ] Preserve all existing FogLurker functionality.
 
+## Lore expansion (owner's plan, 17 Dec 2026): planning only
+
+### 1. Canonical origin story
+
+- [ ] Establish that the FogLurker was originally human.
+- [ ] He was a mathematical prodigy with an estimated IQ exceeding 180.
+- [ ] His exceptional intelligence attracted the attention of Project F.O.G., a secret research organization.
+- [ ] Researchers recruited him for experimental cognitive and biological enhancement.
+- [ ] The experiments caused an unexpected transformation.
+- [ ] He retained his original intelligence while developing supernatural abilities.
+- [ ] Researchers designated him Subject F-001.
+- [ ] He was transferred to the deepest and most secure containment chamber.
+- [ ] He gradually learned to imitate researchers, including their appearance, voices and behavior.
+- [ ] He eventually escaped containment.
+- [ ] His whereabouts remain unknown to this day.
+
+### 2. Connect existing gameplay to the lore
+
+Explain existing FogLurker mechanics through its backstory:
+
+- [ ] Adaptive intelligence originates from his exceptional human intellect.
+- [ ] Shapeshifting originates from biological experiments.
+- [ ] Voice and chat mimicry originate from his enhanced memory and observational abilities.
+- [ ] Hallucinations originate from an unexpected experimental side effect.
+- [ ] Climbing, leaping and physical strength originate from his transformation.
+- [ ] Imperfect disguises occur because he is still learning to replicate human behavior.
+
+(Existing mechanics these map onto, for reference: the adaptive personality (`brain/Adaptation`), the disguises
+(`entity/Disguise`), voice snippets and chat mimicry (`voice/`, `chat/MimicChat`), the hallucinations
+(`brain/Visions`, `client/Hallucinations`), its leaps and climbing, and the disguise tells (`brain/MimicTells`).)
+
+### 3. Classified documentation
+
+Plan collectible documents containing:
+
+- [ ] Original human identity records.
+- [ ] Mathematical achievements and research papers.
+- [ ] Recruitment documents.
+- [ ] Experiment progress reports.
+- [ ] Behavioral observations.
+- [ ] Researcher correspondence.
+- [ ] Security authentication records.
+- [ ] Containment failure reports.
+- [ ] Emergency evacuation notices.
+- [ ] Unsuccessful recovery operation reports.
+
+Do not reveal his complete identity immediately. Allow players to piece together the story.
+
+### 4. Living storyline
+
+FogLurker should evolve beyond a conventional horror mod into an ongoing fictional horror universe.
+
+- [ ] Maintain a canonical chronological timeline.
+- [ ] Advance the storyline with future major updates.
+- [ ] Give research documents chronological dates.
+- [ ] Introduce new facilities and original anomalies over time.
+- [ ] Include recurring fictional researchers and organizations.
+- [ ] Introduce ongoing search and containment operations.
+- [ ] Update the storyline to reflect discoveries and events occurring in the present day.
+- [ ] Include hidden clues, optional mysteries and opportunities for community theories.
+- [ ] Keep a separate lore bible to prevent contradictions between updates.
+
+### 5. Central unanswered mysteries
+
+- [ ] Did Subject F-001 voluntarily participate in the experiments?
+- [ ] Does he remember his original human life?
+- [ ] Can his transformation be reversed?
+- [ ] Why does he continue impersonating humans?
+- [ ] Is Project F.O.G. still operational?
+- [ ] Were the other contained anomalies created through similar experiments?
+- [ ] Was his escape truly accidental?
+
+Do not resolve every mystery in a single update.
+
+### 6. Creative direction
+
+- Maintain an original identity separate from the SCP universe.
+- Prioritize psychological horror, mystery and atmosphere.
+- Keep the lore optional for ordinary survival players.
+- Avoid excessive exposition.
+- Preserve all existing gameplay mechanics.
+- Consider this expansion a potential future major release.
+
+### Strict execution rules (as given)
+
+Only update this file. Do not write implementation code, generate assets, modify existing gameplay, change
+configurations or version numbers, or build, test, port or publish the mod for Project F.O.G. Wait for explicit
+authorization before beginning implementation.
+
 ## Notes for when work starts (not decisions; to confirm with the owner then)
+
+- Some lore already in the game would need squaring with the origin story (or be kept as in-world rumour):
+  - the Ranger's Logbook ("It wore Tom's face today"), the Hunter's Note, the destroyed tower's note "Its weakness...";
+  - the new Field Journal and Torn Pages;
+  - the guide book by HIFI44_2 (its text stays unchanged).
+- The lore bible (section 4) could be a separate file, e.g. `docs/LORE_BIBLE.md`, started when development is
+  authorized.
 
 - CLAUDE.md currently lists three active builds (Forge 1.20.1, Fabric 1.21.1 and NeoForge 1.21.1). Confirm whether
   NeoForge 1.21.1 gets the port too, as every other change does.
