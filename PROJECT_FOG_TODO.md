@@ -57,6 +57,36 @@ Priorities: **P1** = do first / everything else needs it; **P2** = core of the e
   - the Field Journal and Torn Pages;
   - the guide book by HIFI44_2 (its text stays unchanged).
 
+**Owner decisions (17 Dec 2026), final:**
+
+| Issue | Decision |
+| --- | --- |
+| F-002 | Officially deceased. No surviving research logs. |
+| FS-19 | Explorable ruins of the original destroyed facility. |
+| Existing true form | Rename to Base Form. |
+| Original full-power form | Name it Ascended Form. |
+| Failed Crucifix banishment | Name the state FRENZIED. |
+| Weekly Day of Death | Retain ENRAGED. |
+
+What these settle:
+- **The explorable facility:** it is FS-19's ruins. Part B §3 and §5's facility (Levels 0–5, the breach damage, the
+  Level 5 chamber and the hidden journal of Part B §12) is FS-19 as players find it today: recovered by Project F.O.G.
+  after the breach, then destroyed by the unknown force of F7.
+- **The entity states:**
+  - **Base Form**: the creature's own body as players meet it now, the weakened manifestation of F5; today's
+    "true form" / "real shape".
+  - **ENRAGED**: the weekly Day of Death (Part E).
+  - **FRENZIED**: the chase after a failed Crucifix banishment; today's "enraged" chase.
+  - **Ascended Form**: his original full power (F8, "TRUE FORM" in the owner's text).
+
+  All four are separate mechanics.
+- **When the renames happen:** only once development is authorized. Until then the current game, its code, texts and
+  READMEs keep their present wording ("true form", "real shape", "enraged").
+  - Player-facing text (README, config comments, hallucination and tell descriptions) moves to "Base Form".
+  - The Crucifix chase moves to FRENZIED.
+  - Existing config keys such as `enragedChaseSeconds` keep working: renamed with the old name still read once,
+    following the config's existing update mechanism, so no server's settings are lost.
+
 **Existing systems to build on (not decisions):**
 - the grace timer (`FogLurkerSavedData`), which is where the broadcast would trigger;
 - the haunting picker and the client-only omen/hallucination system (`brain/Hauntings`, `brain/Visions`,
