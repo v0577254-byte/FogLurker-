@@ -514,6 +514,140 @@ Do not resolve every mystery in a single update.
 
 ---
 
+# Part D — Additional lore and environmental expansion (owner's text, appended 17 Dec 2026)
+
+**Where these fit in the phases of Part A (a note, not a change to Part A):**
+
+| Section | Phase | Depends on |
+| --- | --- | --- |
+| D1 Active outposts | 7 (with the other facilities) | 4 facility blocks, 2 documents |
+| D2 Conflicting documents | 2 (document system) | 0 lore bible (who believed what) |
+| D3 Childhood home + its encounter | 3 (remnants of his humanity) | 0, 2 (books, letters), structure generator |
+| D4 Missing personnel | 2 and 5 | 2; camera "recordings" need 4 (terminals/cameras) |
+| D5 Dimensional artifacts | 6 (four-dimensional anomalies) | 6 |
+| D6 Corrupted archives | 2, later | 2 (needs canonical versions to vary from) |
+| D7 Earlier restoration attempts | 2 | must be checked against Part B §12 so no clue slips in |
+| D8 Post-ending world | 8 (secret ending) | 8 |
+| D9 Soundtrack | alongside 1, 3, 5 and 8 | each theme with the phase it belongs to |
+
+**Notes on these sections (not decisions):**
+- **D3 (his original human name):** this has to sit with Part C1, "do not reveal his complete identity immediately".
+  The house would be one of the rarest places to find it.
+- **D6 (corrupted archives):** "Never modify unrelated player books" means only the mod's own documents may change.
+  Altered versions would be generated from the canonical text, never written over a player's copy.
+- **D9 (the soundtrack):** original music is a new kind of asset for the project. The current chase music and sound
+  effects were made or supplied separately, so the owner decides how the soundtrack is to be made or supplied.
+
+## D1. Active Project F.O.G. Outposts
+
+- [ ] Generate rare operational research outposts separate from the abandoned main facility.
+- [ ] Include monitoring equipment, research terminals and observation stations.
+- [ ] Reveal that Project F.O.G. continues studying Subject F-001 following his escape.
+- [ ] Include records of recent sightings and unsuccessful recovery operations.
+- [ ] Maintain uncertainty over the organization's intentions.
+
+## D2. Conflicting Research Documents
+
+- [ ] Introduce researchers with different opinions regarding Subject F-001.
+- [ ] Some genuinely wanted to help him.
+- [ ] Others wanted to exploit his extraordinary abilities.
+- [ ] Include contradictory experiment reports, correspondence and personal journals.
+- [ ] Allow players to develop their own interpretation of what happened.
+
+## D3. Subject F-001's Childhood Home
+
+Generate an exceptionally rare abandoned house containing:
+
+- [ ] Mathematical competition trophies.
+- [ ] Original fictional childhood photographs.
+- [ ] Old mathematical textbooks.
+- [ ] Chalkboards covered in correctly solved equations.
+- [ ] Personal belongings.
+- [ ] Childhood journals describing his extraordinary spatial perception.
+- [ ] An acceptance letter from Project F.O.G.
+- [ ] Documents revealing his original human name.
+
+### Unique encounter
+
+- [ ] Occasionally have the FogLurker visit his childhood home.
+- [ ] He stands outside and silently looks through a window.
+- [ ] He does not stalk, chase or attack players during this particular encounter.
+- [ ] He occasionally enters his former bedroom or study.
+- [ ] He may leave behind a mathematical book.
+- [ ] He eventually disappears into the fog.
+
+This encounter should communicate that Subject F-001 retains memories of his former human life without explicitly
+explaining his emotions.
+
+## D4. Missing Personnel Mysteries
+
+- [ ] Introduce classified missing-personnel records using fictional identities.
+- [ ] Include contradictory reports of the same researcher appearing in different locations.
+- [ ] Include fictional security camera recordings showing impossible events.
+- [ ] Suggest that impersonation began long before the containment breach was discovered.
+
+## D5. Dimensional Artifacts
+
+- [ ] Introduce original anomalous objects connected to four-dimensional space.
+- [ ] Books containing impossible diagrams.
+- [ ] Objects whose apparent shape changes when viewed from different angles.
+- [ ] Cubes with unusual internal geometry.
+- [ ] Mathematical instruments created by Subject F-001.
+- [ ] Experimental equipment that detects temporary dimensional anomalies.
+
+Avoid unnecessary performance overhead and permanent modifications to player structures.
+
+## D6. Corrupted Archives
+
+- [ ] Allow selected fictional research documents to appear different during later encounters.
+- [ ] Introduce contradictory dates, missing entries and altered fictional personnel records.
+- [ ] Preserve the canonical versions internally.
+- [ ] Never modify unrelated player books, real files or external documents.
+
+## D7. Earlier Restoration Attempts
+
+- [ ] Include vague evidence that researchers investigated reversing Subject F-001's transformation.
+- [ ] Do not reveal whether those attempts succeeded.
+- [ ] Do not mention the secret potion, ingredients, recipe or activation conditions.
+- [ ] Preserve the existing journal message as the only explicit clue to the secret ending:
+
+```
+you may be able to help him.
+
+good. luck.
+```
+
+## D8. Post-Ending World
+
+Following successful restoration:
+
+- [ ] Permanently disable hostile FogLurker encounters in the completed world.
+- [ ] Allow rare peaceful environmental changes.
+- [ ] Gradually restore a less threatening atmosphere.
+- [ ] Preserve all discovered research documents.
+- [ ] Allow players to continue exploring the world normally.
+- [ ] Maintain ending progression across restarts.
+
+Do not undermine the ending by automatically returning Subject F-001 to his monstrous form.
+
+## D9. Original Dynamic Soundtrack
+
+- [ ] Create an original musical theme representing the FogLurker.
+- [ ] Create a quieter variation representing his former humanity.
+- [ ] Create an atmospheric Project F.O.G. facility theme.
+- [ ] Introduce subtle musical motifs during important lore encounters.
+- [ ] Create a unique restoration-ending composition.
+- [ ] Respect all audio and accessibility configurations.
+- [ ] Avoid copyrighted melodies or unauthorized audio assets.
+
+### Strict execution rules for Part D (as given)
+
+Only append these concepts to this file. Do not implement features, generate assets, modify source code, change version
+numbers, build, port or publish anything. Wait for explicit authorization from the project owner before beginning
+development.
+
+---
+
 # FINAL EXECUTION RULES (as given)
 
 DO NOT IMPLEMENT THIS EXPANSION NOW. Only consolidate and save the complete plan into this file. Do not modify Java
