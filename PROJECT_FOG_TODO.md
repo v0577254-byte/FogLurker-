@@ -1,5 +1,8 @@
 # FOGLURKER — PROJECT F.O.G.: master future update plan
 
+**RESERVED UNTIL 2026-12-25 (owner's instruction, 17 Dec 2026): do not mention this plan or its name anywhere
+(chat, commits, reports, code, READMEs, changelogs) until then.**
+
 **Status: PLANNING ONLY. Nothing here is implemented.** Do not start development until the project owner explicitly
 authorizes it. This document consolidates every Project F.O.G. plan the owner has given (17 Dec 2026): the first plan,
 the lore expansion, the lore and secret ending expansion, and the master plan. Nothing from the earlier plans has been
