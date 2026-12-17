@@ -201,7 +201,7 @@ public final class LurkerDirector {
             }
             return false;
         }
-        if (!QuietSpells.visitTonight(server, data, day) || data.nightVisited() >= day) {
+        if (!QuietSpells.visitTonight(server, data, day, QuietSpells.day(server)) || data.nightVisited() >= day) {
             return true; // a night between, or it already came tonight
         }
         if (nightPlannedFor != day) {

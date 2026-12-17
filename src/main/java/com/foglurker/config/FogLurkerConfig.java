@@ -333,12 +333,12 @@ public final class FogLurkerConfig {
             quietSpells = b.comment("Quiet spells: now and then it keeps away on purpose. First it comes less for a day or two (half as often,",
                             "the small scares half as frequent), then it does not come at all for a few days (no scares either), then",
                             "it returns: a roar far off at dusk, and that night it comes. Planned and saved with the world; the log",
-                            "and /foglurker status say when one is on, so a quiet week is never a fault.")
+                            "and /foglurker spawntimer (operators) say when one is on, so a quiet week is never a fault.")
                     .define("quietSpells", true);
             quietSpellChance = b.comment("The chance, in percent, that a new in-game day starts a quiet spell (only after at least two visits",
                             "since the last spell).")
                     .defineInRange("quietSpellChance", 12, 0, 100);
-            quietSpellMinDays = b.comment("How many in-game days the quiet part lasts: a random number between these two.")
+            quietSpellMinDays = b.comment("How many in-game days the quiet part lasts: a random number between these two (if the first is the larger, always the first).")
                     .defineInRange("quietSpellMinDays", 2, 1, 30);
             quietSpellMaxDays = b.defineInRange("quietSpellMaxDays", 4, 1, 30);
             scheduleJitter = b.comment("It comes on every other night as a rule. This is the chance, in percent, that a night breaks the rule",

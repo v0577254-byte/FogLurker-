@@ -1,6 +1,7 @@
 package com.foglurker.client;
 
 import com.foglurker.config.FogLurkerConfig;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
@@ -39,13 +40,13 @@ public final class AccessibilityScreen extends Screen {
         addRenderableWidget(toggle("reduced_glitch", c.reducedGlitch, left, y));
         addRenderableWidget(toggle("flashes", c.flashes, right, y));
         y += 24;
-        addRenderableWidget(new Slider("jumpscare_volume", left, y, c.jumpscareVolume.get(), v -> set(c.jumpscareVolume, v)));
-        addRenderableWidget(new Slider("screen_shake", right, y, c.screenShake.get(), v -> set(c.screenShake, v)));
+        addRenderableWidget(new Slider("jumpscare_volume", left, y, c.jumpscareVolume.get(), v -> slide(c.jumpscareVolume, v)));
+        addRenderableWidget(new Slider("screen_shake", right, y, c.screenShake.get(), v -> slide(c.screenShake, v)));
         y += 24;
         addRenderableWidget(toggle("sudden_loud_sounds", c.suddenLoudSounds, left, y));
         addRenderableWidget(toggle("hallucinations", c.hallucinations, right, y));
         y += 24;
-        addRenderableWidget(new Slider("scare_volume", left, y, c.scareVolume.get(), v -> set(c.scareVolume, v)));
+        addRenderableWidget(new Slider("scare_volume", left, y, c.scareVolume.get(), v -> slide(c.scareVolume, v)));
         addRenderableWidget(toggle("faces", c.jumpscareFaces, right, y));
         y += 36;
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose())
@@ -63,9 +64,33 @@ public final class AccessibilityScreen extends Screen {
         value.save();
     }
 
+    /**
+     * A slider moved: set at once, saved when it is let go or the screen closes, not on every step. (Opened from the
+     * warning, the mod's sounds stay silent: nothing frightening plays while it is open.)
+     */
+    private void slide(ForgeConfigSpec.ConfigValue<Integer> value, int v) {
+        value.set(v);
+        unsaved = true;
+    }
+
+    private boolean unsaved;
+
+    private void saveSliders() {
+        if (unsaved) {
+            unsaved = false;
+            FogLurkerConfig.CLIENT_SPEC.save();
+        }
+    }
+
     @Override
     public void onClose() {
         this.minecraft.setScreen(parent);
+    }
+
+    @Override
+    public void removed() {
+        saveSliders();
+        super.removed();
     }
 
     @Override
@@ -100,6 +125,14 @@ public final class AccessibilityScreen extends Screen {
         @Override
         protected void applyValue() {
             onChange.accept(percent());
+        }
+
+        @Override
+        public void onRelease(double mouseX, double mouseY) {
+            super.onRelease(mouseX, mouseY);
+            if (Minecraft.getInstance().screen instanceof AccessibilityScreen screen) {
+                screen.saveSliders();
+            }
         }
     }
 }

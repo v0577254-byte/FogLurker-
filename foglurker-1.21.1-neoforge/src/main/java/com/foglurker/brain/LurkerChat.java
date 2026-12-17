@@ -72,6 +72,7 @@ final class LurkerChat {
     void newPhase(boolean maskOff) {
         queuedIntent = null;
         if (maskOff) {
+            extraDelay = 0; // (a late reply planned for the copy is not kept for later)
             pending = null; // a line it was still "typing" is never sent
             heardPending = null; // ...nor a reply to something said before
             gen++; // ...and one still being written is thrown away when it arrives
@@ -80,6 +81,7 @@ final class LurkerChat {
 
     /** A line written for one victim is never said to another (it quotes them and uses their name). */
     void forgetForVictimChange() {
+        extraDelay = 0;
         pending = null;
         queuedIntent = null;
         heardPending = null;
@@ -108,6 +110,7 @@ final class LurkerChat {
         MimicChat.compose(ctx, intent, heard, shareHeard, brain.random()).whenComplete((text, err) -> server.execute(() -> {
             inFlight = false;
             if (err != null || text == null || text.isBlank() || brain.isEnded() || startedGen != gen) {
+                extraDelay = 0; // (a late reply was for this line: not for some later one)
                 return; // failed, or written for a moment that has passed (it revealed itself or changed victim)
             }
             pending = text;
@@ -123,7 +126,8 @@ final class LurkerChat {
     private int typingTime(String text) {
         PlayerBehaviorProfile p = brain.copiedProfile();
         int typing = 10 + Math.min(80, text.length() * 2);
-        if (p != null && !p.chatLearningOff && FogLurkerConfig.COMMON.adaptive.get() && p.replyDelayTicks > 0) {
+        if (p != null && !p.chatLearningOff && FogLurkerConfig.COMMON.learnChat.get() && FogLurkerConfig.COMMON.adaptive.get()
+                && p.replyDelayTicks > 0) {
             // Their pace, roughly: never instant, never so slow it looks broken (a tell is for that).
             return Math.max(12, Math.min(160, Math.round((p.replyDelayTicks + typing) / 2F)));
         }

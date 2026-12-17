@@ -8415,6 +8415,85 @@ public final class FogLurkerGameTests {
         });
     }
 
+    @GameTest(template = "empty", batch = "mind1b", timeoutTicks = 300)
+    public static void aTellIsNotUndoneByTheCopyItself(GameTestHelper h) {
+        // The copy refreshes what it holds from the real player, mirrors their crouch and has its own habits: none of
+        // that may cut a tell short or hide it. And the crouch-spam habit must show (a copy is drawn from its pose).
+        // (Every step is scheduled here, at the start: scheduling more steps from inside a step would change the test's
+        // own step list while the game goes through it.)
+        logged(h, () -> {
+            mindOn();
+            flatten(h, 24);
+            MinecraftServer server = h.getLevel().getServer();
+            ServerPlayer p = player(h, 1.5, 1.5);
+            kickOtherPlayers(server, p);
+            var prof = FogLurkerSavedData.get(server).profile(p.getUUID());
+            float crouch = prof.crouchSpamRate;
+            float jump = prof.jumpRate;
+            float swing = prof.idleSwingRate;
+            Runnable putBack = () -> {
+                prof.crouchSpamRate = crouch;
+                prof.jumpRate = jump;
+                prof.idleSwingRate = swing;
+            };
+            FogLurkerEntity[] copy = new FogLurkerEntity[1];
+            net.minecraft.world.item.Item[] odd = new net.minecraft.world.item.Item[1];
+            boolean[] crouched = {false};
+            // (A wrong item shows for at least 100 ticks, a wrong habit for at least 60: the whole window is checked, so a
+            // tell ended early by anything else fails the test instead of skipping its checks.)
+            for (int i = 0; i <= 150; i++) {
+                final int tick = i;
+                h.runAfterDelay(60 + i, () -> logged(h, () -> {
+                    try {
+                        if (tick == 0) {
+                            FogLurkerEntity l = LurkerDirector.spawn(p, Disguise.PLAYER, Boolean.FALSE);
+                            check(l != null && l.brain() != null, "the copy did not come");
+                            copy[0] = l;
+                            prof.crouchSpamRate = 0F; // (they never crouch-spam: that is the habit it gets wrong)
+                            prof.jumpRate = 1F;
+                            prof.idleSwingRate = 1F;
+                            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+                                    new ItemStack(net.minecraft.world.item.Items.STONE_PICKAXE));
+                            check(l.brain().tellForTests("WRONG_ITEM", p), "the wrong item");
+                            odd[0] = l.getMainHandItem().getItem();
+                            return;
+                        }
+                        FogLurkerEntity l = copy[0];
+                        LurkerBrain b = l.brain();
+                        if (tick < 100) {
+                            check("WRONG_ITEM".equals(b.tellShowingForTests()), "the wrong item should still show at tick " + tick
+                                    + " (showing: " + b.tellShowingForTests() + ")");
+                            check(l.getMainHandItem().is(odd[0]), "the wrong item was swapped back early (tick " + tick + "): "
+                                    + l.getMainHandItem());
+                        } else if (tick == 110) {
+                            b.endTellForTests();
+                            check(b.tellForTests("WRONG_HABIT", p), "the wrong habit");
+                        } else if (tick > 110) {
+                            check("WRONG_HABIT".equals(b.tellShowingForTests()), "the wrong habit should still show at tick " + tick
+                                    + " (showing: " + b.tellShowingForTests() + ")");
+                            crouched[0] |= l.getPose() == net.minecraft.world.entity.Pose.CROUCHING;
+                        }
+                        if (tick == 150) {
+                            b.endTellForTests();
+                            boolean down = l.getPose() == net.minecraft.world.entity.Pose.CROUCHING;
+                            b.vanish(true);
+                            putBack.run();
+                            check(crouched[0], "the crouch spam should show: the copy crouches (its pose), not only its sneak flag");
+                            check(!down, "and it stands up again when the tell ends");
+                            h.succeed();
+                        }
+                    } catch (RuntimeException | AssertionError e) {
+                        putBack.run();
+                        if (copy[0] != null && copy[0].brain() != null) {
+                            copy[0].brain().vanish(true);
+                        }
+                        throw e;
+                    }
+                }));
+            }
+        });
+    }
+
     @GameTest(template = "empty", batch = "mind2", timeoutTicks = 100)
     public static void aQuietSpellWanesKeepsAwayAndReturns(GameTestHelper h) {
         logged(h, () -> {
@@ -8446,6 +8525,7 @@ public final class FogLurkerGameTests {
                 // Saved with the world.
                 var copy = com.foglurker.brain.QuietSpells.State.load(data.quiet().save());
                 check(copy.quietUntil() == d + 3, "the spell is saved: " + copy.quietUntil());
+                check(copy.lastDay() == d, "and the day it last looked at, so a restart that day rolls for no new spell: " + copy.lastDay());
                 // Switched off: no spell, whatever was planned.
                 com.foglurker.config.FogLurkerConfig.COMMON.quietSpells.set(false);
                 check(com.foglurker.brain.QuietSpells.phase(data, d + 1) == com.foglurker.brain.QuietSpells.Phase.NONE, "off: no quiet");

@@ -742,7 +742,7 @@ public final class FogLurkerCommands {
 
     // =================================================================== /foglurker
 
-    /** /foglurker locate <tower|campfire|castle|castle-abandoned|bunker|well|tower-destroyed|ship|ship-wreck|church|church-corrupted>: like /locate, with a click-to-teleport. */
+    /** /foglurker locate <tower|campfire|castle|castle-abandoned|bunker|well|tower-destroyed|ship|ship-wreck|church|church-corrupted|shelter|sighting-post>: like /locate, with a click-to-teleport. */
     private static int locate(CommandSourceStack src, String alias) {
         var key = resolveLocateAlias(alias);
         if (key == null) {

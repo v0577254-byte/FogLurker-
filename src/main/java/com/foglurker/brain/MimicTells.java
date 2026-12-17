@@ -47,6 +47,8 @@ final class MimicTells {
     int left;
     private int nextRollAt = ROLL_TICKS;
     private ItemStack savedHand = ItemStack.EMPTY;
+    /** The wrong item it showed (its hand goes back only if that is still what it holds). */
+    private Item shownItem;
     private Tell habit;
     /** The last tell made (the next one is a different kind). */
     private Tell last;
@@ -106,6 +108,7 @@ final class MimicTells {
             case WRONG_ITEM -> {
                 Item odd = oddItem(brain.copiedProfile(), r);
                 savedHand = mob.getMainHandItem().copy();
+                shownItem = odd;
                 mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(odd));
                 left = 100 + r.nextInt(100);
                 yield true;
@@ -161,24 +164,41 @@ final class MimicTells {
                         mob.getJumpControl().jump();
                     }
                 }
-                default -> { // crouch spam
+                default -> { // crouch spam (the pose too: a copy is drawn crouching from its pose)
                     if (left % 4 == 0) {
-                        mob.setShiftKeyDown(!mob.isShiftKeyDown());
+                        mob.setCrouching(!mob.isShiftKeyDown());
                     }
                 }
             }
         }
     }
 
+    /** While the wrong item shows, the copy's hand is not refreshed from the real player's (that would end it early). */
+    boolean ownsHand() {
+        return active == Tell.WRONG_ITEM;
+    }
+
+    /** While the wrong habit shows, nothing else sets its crouch (mirroring or its own habits would hide it). */
+    boolean ownsCrouch() {
+        return active == Tell.WRONG_HABIT;
+    }
+
     /** Ends whatever tell is showing, putting everything back. */
     void end() {
         FogLurkerEntity mob = brain.mob();
         if (active == Tell.WRONG_ITEM) {
-            mob.setItemSlot(EquipmentSlot.MAINHAND, savedHand);
+            // Put back only on a copy still holding the wrong item: once the mask is off (its hands were emptied as it
+            // showed itself) the copied player's item never comes back into its real hands.
+            if (mob.getDisguise() == Disguise.PLAYER && shownItem != null && mob.getMainHandItem().is(shownItem)) {
+                mob.setItemSlot(EquipmentSlot.MAINHAND, savedHand);
+            } else if (shownItem != null && mob.getMainHandItem().is(shownItem)) {
+                mob.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+            }
             savedHand = ItemStack.EMPTY;
+            shownItem = null;
         }
         if (active == Tell.WRONG_HABIT) {
-            mob.setShiftKeyDown(false);
+            mob.setCrouching(false);
             habit = null;
         }
         mob.headTwist = 0F;

@@ -496,7 +496,7 @@ public final class LurkerBrain {
             vanish(false); // never get caught standing next to the real one
             return;
         }
-        if (enc.mode() == Mode.MIMIC && age % 100 == 0 && mob.getDisguise() == Disguise.PLAYER) {
+        if (enc.mode() == Mode.MIMIC && age % 100 == 0 && mob.getDisguise() == Disguise.PLAYER && !tells.ownsHand()) {
             ServerPlayer copied = copiedPlayer();
             if (copied != null) {
                 mob.copyEquipmentOf(copied); // holds whatever the real one is holding right now
@@ -1222,8 +1222,10 @@ public final class LurkerBrain {
         stare(t);
         // Mirror them: crouch when they crouch, hold what they hold, swing when they swing. (Never jump when they jump:
         // it only jumps when its path needs it, up a block.)
-        mob.setCrouching(t.isShiftKeyDown());
-        if (age % 10 == 0) {
+        if (!tells.ownsCrouch()) {
+            mob.setCrouching(t.isShiftKeyDown());
+        }
+        if (age % 10 == 0 && !tells.ownsHand()) {
             mob.copyEquipmentOf(t);
         }
         if (t.swinging && !lastTargetSwinging) {
@@ -2128,6 +2130,9 @@ public final class LurkerBrain {
         if (ended) {
             return;
         }
+        if (tells.active != null) {
+            tells.end(); // (nothing of a tell is kept with it: no wrong item, no crouch, no flag)
+        }
         if ((phase == Phase.ATTACK || phase == Phase.TRANSFORM || meetingChase)
                 && FogLurkerConfig.COMMON.escapeEscalation.get() && !escaped) {
             escaped = true;
@@ -2877,7 +2882,7 @@ public final class LurkerBrain {
 
     /** Little human habits copied from the real player: crouch spam, idle swings, looking around. */
     private void mannerisms(ServerPlayer t) {
-        if (crouchSpam > 0) {
+        if (crouchSpam > 0 && !tells.ownsCrouch()) {
             crouchSpam--;
             if (crouchSpam % 4 == 0) {
                 mob.setCrouching(!mob.isShiftKeyDown() && crouchSpam > 0);
@@ -2975,6 +2980,12 @@ public final class LurkerBrain {
     /** Game tests: makes a tell of this kind now (WRONG_ITEM, HEAD_TWIST, FLICKER, TRUE_SHADOW...). */
     public boolean tellForTests(String kind, ServerPlayer t) {
         return tells.start(MimicTells.Tell.valueOf(kind), t);
+    }
+
+    /** Game tests: the tell showing now (its name), or null. */
+    @org.jetbrains.annotations.Nullable
+    public String tellShowingForTests() {
+        return tells.active == null ? null : tells.active.name();
     }
 
     /** Game tests: ends the tell showing. */

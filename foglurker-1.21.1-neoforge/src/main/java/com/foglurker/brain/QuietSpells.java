@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
  * off. A spell is only ever planned after at least two visits since the last one ended.</p>
  *
  * <p>So the quiet is always planned: it is saved with the world, written to the log when it starts, and shown by
- * {@code /foglurker status}, so an empty week is never a creature that stopped working.</p>
+ * {@code /foglurker spawntimer} (operators), so an empty week is never a creature that stopped working.</p>
  *
  * <p>The visit nights themselves are jittered too ({@code scheduleJitter}): a planned night can pass without it, and a
  * night between can bring it. Which nights do is fixed per world and day, so a restart never re-rolls them.</p>
@@ -37,8 +37,11 @@ public final class QuietSpells {
     /** The day its counters use: the overworld's day, or 20-minute stretches of play where the daylight cycle is off. */
     public static long day(MinecraftServer server) {
         ServerLevel o = server.overworld();
-        return o.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT) ? Math.floorDiv(o.getDayTime(), 24000L)
-                : Math.floorDiv(o.getGameTime(), 24000L);
+        return sunMoves(server) ? Math.floorDiv(o.getDayTime(), 24000L) : Math.floorDiv(o.getGameTime(), 24000L);
+    }
+
+    private static boolean sunMoves(MinecraftServer server) {
+        return server.overworld().getGameRules().getBoolean(GameRules.RULE_DAYLIGHT);
     }
 
     public static boolean enabled() {
@@ -86,8 +89,16 @@ public final class QuietSpells {
      * waning night comes half the time, a quiet night never, the night it returns always.
      */
     public static boolean visitTonight(MinecraftServer server, FogLurkerSavedData data, long day) {
+        return visitTonight(server, data, day, day);
+    }
+
+    /**
+     * The same, where the night's day ({@code day}, by the sun) and the spell's day ({@code spellDay}, see
+     * {@link #day}) can differ: with the daylight cycle off the spell counts 20-minute stretches of play.
+     */
+    public static boolean visitTonight(MinecraftServer server, FogLurkerSavedData data, long day, long spellDay) {
         // (Asked every tick at night: the answer is kept until the night, the spell or the setting changes.)
-        Phase ph = phase(data, day);
+        Phase ph = phase(data, spellDay);
         int pct = jitterForTests >= 0 ? jitterForTests : FogLurkerConfig.COMMON.scheduleJitter.get();
         long until = data.quiet().quietUntil;
         if (cached && day == cachedDay && ph == cachedPhase && pct == cachedPct && until == cachedUntil) {
@@ -158,6 +169,21 @@ public final class QuietSpells {
     public static void tick(MinecraftServer server, FogLurkerSavedData data) {
         long day = day(server);
         State s = data.quiet();
+        int sun = sunMoves(server) ? 1 : 0;
+        if (s.sun != sun) {
+            // The daylight cycle was switched on or off: the spell's days were counted by the other clock (the sun's
+            // day, or stretches of play). Move them onto this one as if no time passed, so the spell neither ends at
+            // once nor jumps.
+            if (s.sun >= 0 && s.quietUntil >= 0 && s.lastDay != Long.MIN_VALUE) {
+                long shift = day - s.lastDay;
+                s.waneFrom += shift;
+                s.waneUntil += shift;
+                s.quietUntil += shift;
+            }
+            s.sun = sun;
+            s.lastDay = day;
+            data.setDirty();
+        }
         if (day != s.lastDay) {
             s.lastDay = day;
             data.setDirty();
@@ -202,6 +228,7 @@ public final class QuietSpells {
         s.visitsSince = 0;
         s.roared = false;
         s.lastDay = day;
+        s.sun = sunMoves(server) ? 1 : 0;
         data.setDirty();
         FogLurkerMod.LOGGER.info("Fog Lurker: a quiet spell begins on day {} (planned, not a fault): it comes less for {} day(s), "
                 + "keeps away until day {}, and returns that night.", day, s.waneUntil - day, s.quietUntil);
@@ -227,7 +254,7 @@ public final class QuietSpells {
         }
     }
 
-    /** For /foglurker status: one line, or null when there is no spell. */
+    /** For /foglurker spawntimer: one line, or null when there is no spell. */
     public static String describe(MinecraftServer server, FogLurkerSavedData data) {
         long day = day(server);
         State s = data.quiet();
@@ -250,6 +277,8 @@ public final class QuietSpells {
         int visitsSince;
         boolean roared;
         long lastDay = Long.MIN_VALUE;
+        /** Which clock its days were counted by: 1 the sun's, 0 stretches of play, -1 not known yet. */
+        int sun = -1;
 
         void clear() {
             waneFrom = -1;
@@ -263,6 +292,11 @@ public final class QuietSpells {
             return quietUntil;
         }
 
+        /** The last day it looked at (saved, so a restart on the same day is not a new day). */
+        public long lastDay() {
+            return lastDay;
+        }
+
         public int visitsSince() {
             return visitsSince;
         }
@@ -274,6 +308,8 @@ public final class QuietSpells {
             t.putLong("quietUntil", quietUntil);
             t.putInt("visitsSince", visitsSince);
             t.putBoolean("roared", roared);
+            t.putLong("lastDay", lastDay); // (so a restart on the same day does not roll for a spell again)
+            t.putInt("sun", sun);
             return t;
         }
 
@@ -285,6 +321,12 @@ public final class QuietSpells {
                 s.quietUntil = t.getLong("quietUntil");
                 s.visitsSince = Math.max(0, t.getInt("visitsSince"));
                 s.roared = t.getBoolean("roared");
+                if (t.contains("lastDay")) {
+                    s.lastDay = t.getLong("lastDay");
+                }
+                if (t.contains("sun")) {
+                    s.sun = Math.max(-1, Math.min(1, t.getInt("sun")));
+                }
                 if (s.waneFrom > s.waneUntil || s.waneUntil > s.quietUntil) {
                     s.clear(); // damaged: no spell
                 }

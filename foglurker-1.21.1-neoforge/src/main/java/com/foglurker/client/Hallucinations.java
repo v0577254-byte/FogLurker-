@@ -66,6 +66,9 @@ public final class Hallucinations {
     private static final List<Figure> FIGURES = new ArrayList<>();
     private static int nextId = -1_700_000;
 
+    /** The level they were shown in: on any change of level (a portal, another world) all of them go. */
+    private static ClientLevel shownIn;
+
     // footsteps
     private static int stepsLeft;
     private static double nextStepAt = -1;
@@ -210,9 +213,13 @@ public final class Hallucinations {
     public static void tick(Minecraft mc) {
         LocalPlayer player = mc.player;
         ClientLevel level = mc.level;
-        if (player == null || level == null) {
-            clear();
+        if (player == null || level == null || !Accessibility.hallucinations()) {
+            clear(); // (turned off, or the warning opened: whatever was showing goes at once)
             return;
+        }
+        if (level != shownIn) {
+            clear();
+            shownIn = level;
         }
         tickFigures(player, level);
         tickSteps(player, level);

@@ -220,6 +220,10 @@ final class FogWisps {
         // They thin out into the fog with distance like everything else does.
         float vanillaFar = Math.max(mc.gameRenderer.getRenderDistance(), 32F);
         float far = FogCurve.far(Math.max(fog, 0.05F), vanillaFar);
+        net.minecraft.client.player.LocalPlayer me = mc.player;
+        if (me != null && com.foglurker.armor.FogArmor.hasFullSet(me)) { // a full set of Armour of the Fog sees further
+            far = FogCurve.clearFar(far, vanillaFar);
+        }
         // Mist is something around you: it thins out well before the fog's far edge (no row of puffs on the horizon).
         float fadeFrom = Math.min(6F, far * 0.25F);
         float fadeTo = Math.max(fadeFrom + 2F, far * 0.6F);

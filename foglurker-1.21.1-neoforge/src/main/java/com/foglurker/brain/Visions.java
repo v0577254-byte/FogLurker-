@@ -321,9 +321,11 @@ public final class Visions {
         String[][] talk = TALKS[r.nextInt(TALKS.length)];
         p.sendSystemMessage(Component.translatable("multiplayer.player.joined", an).withStyle(ChatFormatting.YELLOW));
         int at = 40 + r.nextInt(60);
+        boolean[] bJoined = {false}; // (b's "left" only follows a "joined" that was shown)
         Hauntings.later(server, at, () -> {
             if (stillFits(p, both)) {
                 p.sendSystemMessage(Component.translatable("multiplayer.player.joined", bn).withStyle(ChatFormatting.YELLOW));
+                bJoined[0] = true;
             }
         });
         boolean[] gone = {false};
@@ -332,7 +334,7 @@ public final class Visions {
             String who = line[0].equals("a") ? an : bn;
             String text = line[1].replace("{t}", t).replace("{a}", an).replace("{b}", bn);
             Hauntings.later(server, at, () -> {
-                if (!gone[0] && stillFits(p, both)) {
+                if (!gone[0] && bJoined[0] && stillFits(p, both)) {
                     p.sendSystemMessage(Component.translatable("chat.type.text", who, text));
                 }
             });
@@ -343,7 +345,11 @@ public final class Visions {
             gone[0] = true;
             leave(p, a);
         });
-        Hauntings.laterClosing(server, at + 20 + r.nextInt(40), () -> leave(p, b));
+        Hauntings.laterClosing(server, at + 20 + r.nextInt(40), () -> {
+            if (bJoined[0]) {
+                leave(p, b);
+            }
+        });
         return true;
     }
 
@@ -355,7 +361,8 @@ public final class Visions {
     }
 
     private static void leave(ServerPlayer p, Map.Entry<UUID, PlayerBehaviorProfile> f) {
-        if (!p.hasDisconnected() && p.server.getPlayerList().getPlayer(f.getKey()) == null) {
+        // (Not if they opted out meanwhile: their name stays out of fake chat, even to close a "joined".)
+        if (!p.hasDisconnected() && !f.getValue().chatLearningOff && p.server.getPlayerList().getPlayer(f.getKey()) == null) {
             p.sendSystemMessage(Component.translatable("multiplayer.player.left", f.getValue().lastKnownName).withStyle(ChatFormatting.YELLOW));
         }
     }

@@ -26,6 +26,8 @@ import java.util.Set;
 final class ServerWarnings {
     private static final String FILE = "foglurker-warned-servers.txt";
     private static Set<String> warned;
+    /** The file was there but could not be read: never written over then (it would lose the servers in it). */
+    private static boolean loadFailed;
     /** The server already checked this connection (so Continue is not followed by a second warning). */
     private static String checkedFor;
     /** The address last hashed, and its hash (worked out once per server, not every tick). */
@@ -82,13 +84,16 @@ final class ServerWarnings {
             try {
                 Path f = file();
                 if (Files.isRegularFile(f)) {
-                    for (String line : Files.readAllLines(f, StandardCharsets.UTF_8)) {
+                    // (Read byte for byte: a hand edit in another encoding only spoils its own lines, never the rest.)
+                    for (String line : new String(Files.readAllBytes(f), StandardCharsets.ISO_8859_1).split("\\R")) {
+                        line = line.trim();
                         if (line.matches("[0-9a-f]{64}")) {
                             warned.add(line);
                         }
                     }
                 }
             } catch (IOException | RuntimeException e) {
+                loadFailed = true;
                 FogLurkerMod.LOGGER.warn("Fog Lurker: could not read {} ({}); the warning may show again", FILE, e.toString());
             }
         }
@@ -96,7 +101,7 @@ final class ServerWarnings {
     }
 
     private static void remember(String key) {
-        if (load().add(key)) {
+        if (load().add(key) && !loadFailed) {
             try {
                 Path f = file();
                 Files.createDirectories(f.getParent());
