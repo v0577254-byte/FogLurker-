@@ -2699,8 +2699,8 @@ public final class ClientShowcase {
 
     /** Dev-only title check. Wait out startup and resource reload before counting frames. */
     private static void menuScene(Minecraft mc) {
-        if (!(mc.screen instanceof net.minecraft.client.gui.screens.TitleScreen) || mc.getOverlay() != null) {
-            return;
+        if (menuTicks < 350 && (!(mc.screen instanceof net.minecraft.client.gui.screens.TitleScreen) || mc.getOverlay() != null)) {
+            return; // (from 350 on it leaves the title screen on purpose: the new-world warning)
         }
         var c = com.foglurker.config.FogLurkerConfig.CLIENT;
         switch (++menuTicks) {
@@ -2743,7 +2743,27 @@ public final class ClientShowcase {
             case 300 -> shot(mc, "foglurker_menu_7_reloaded.png");
             case 301, 345 -> mc.getWindow().toggleFullScreen();
             case 340 -> shot(mc, "foglurker_menu_8_fullscreen.png");
-            case 370 -> mc.stop();
+            // The warning before a new world is made: it comes up in front of Create New World, can be passed after a
+            // moment, and goes back to it.
+            case 350 -> net.minecraft.client.gui.screens.worldselection.CreateWorldScreen.openFresh(mc, mc.screen);
+            case 380 -> {
+                System.out.println("SHOWCASE warning shown " + (mc.screen instanceof com.foglurker.client.WarningScreen)
+                        + (mc.screen instanceof com.foglurker.client.WarningScreen w ? " can continue " + w.canContinue() : " screen " + mc.screen));
+                shot(mc, "foglurker_menu_9_warning.png");
+            }
+            case 420 -> {
+                if (mc.screen instanceof com.foglurker.client.WarningScreen w) {
+                    System.out.println("SHOWCASE warning can continue " + w.canContinue());
+                    w.pressContinue();
+                }
+            }
+            case 425 -> {
+                System.out.println("SHOWCASE after continue: " + (mc.screen == null ? "null" : mc.screen.getClass().getSimpleName()));
+                if (mc.screen instanceof net.minecraft.client.gui.screens.worldselection.CreateWorldScreen cw) {
+                    cw.popScreen();
+                }
+            }
+            case 440 -> mc.stop();
             default -> {}
         }
     }

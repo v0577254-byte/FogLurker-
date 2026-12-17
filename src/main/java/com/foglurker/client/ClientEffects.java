@@ -136,6 +136,7 @@ public final class ClientEffects {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
+        WarningScreen.tick(mc);
         if (mc.level == null) {
             if (inWorld || fog != 0 || scareTicks != 0) {
                 reset(); // also drops the disguise copies and apparitions of the world just left
@@ -229,6 +230,7 @@ public final class ClientEffects {
         if (event.getScreen() instanceof net.minecraft.client.gui.screens.TitleScreen && SeasonalMenu.initialize()) {
             event.addListener(SeasonalMenu.button());
         }
+        WarningScreen.onScreenInit(event.getScreen()); // (the warning before a new world is made)
     }
 
     @SubscribeEvent

@@ -45,6 +45,7 @@ public final class ClientSetup implements ClientModInitializer {
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            WarningScreen.tick(mc);
             ClientEffects.onClientTick(mc);
             ClientDebug.onClientTick();
         });
@@ -54,6 +55,7 @@ public final class ClientSetup implements ClientModInitializer {
             if (screen instanceof net.minecraft.client.gui.screens.TitleScreen && SeasonalMenu.initialize()) {
                 net.fabricmc.fabric.api.client.screen.v1.Screens.getButtons(screen).add(SeasonalMenu.button());
             }
+            WarningScreen.onScreenInit(screen); // (the warning before a new world is made)
         });
 
         WorldRenderEvents.LAST.register(ctx -> DepthFog.onEndMain(ctx.camera(), ctx.positionMatrix(), ctx.projectionMatrix(),

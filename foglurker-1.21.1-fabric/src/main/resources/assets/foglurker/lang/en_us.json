@@ -126,5 +126,14 @@
   "advancements.foglurker.he_was_watching.description": "Live through something a Book of Prophecies foretold",
   "foglurker.menu.seasonal.on": "Fog: on",
   "foglurker.menu.seasonal.off": "Fog: off",
-  "foglurker.menu.seasonal.tooltip": "Toggle drifting mist. Set seasonalMenu to off in the client config for the vanilla background."
+  "foglurker.menu.seasonal.tooltip": "Toggle drifting mist. Set seasonalMenu to off in the client config for the vanilla background.",
+  "foglurker.warning.title": "WARNING",
+  "foglurker.warning.contains": "This mod (Fog Lurker) contains:",
+  "foglurker.warning.sounds": "• loud sounds",
+  "foglurker.warning.jumpscares": "• jumpscares",
+  "foglurker.warning.flashing": "• flashing and photosensitive parts",
+  "foglurker.warning.leave": "If you have epilepsy or are sensitive to flashing lights, please leave.",
+  "foglurker.warning.settings": "Its sounds can be turned down (scareVolume) and its screen effects turned off (screenEffects) in config/foglurker-client.toml.",
+  "foglurker.warning.continue": "I understand, continue",
+  "foglurker.warning.back": "Leave"
 }

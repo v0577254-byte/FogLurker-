@@ -2185,5 +2185,21 @@ integrations); wave 2 tried to disprove each finding against the NeoForge, Fabri
   bright copper: no rust, no patina); the **Abandoned Crucifix** (`foglurker:abandoned_crucifix`) is what the churches'
   chests now hold, and looks old (rusted iron, copper gone green, pitted all over). Both are drawn by the same script from
   the same shapes, both answer the killing blow exactly the same way, and the totem pop shows the one that was used. Game
-  tests: the churches' loot gives the old one, and the old one answers a killing blow.- **Game tests after the two Crucifixes: Forge 144/144 (one run first failed the known world-dependent ship-placement
+  tests: the churches' loot gives the old one, and the old one answers a killing blow.
+- **Game tests after the two Crucifixes: Forge 144/144 (one run first failed the known world-dependent ship-placement
   test, "the moored ship was built on land", and passed on a fresh world), Fabric 144/144, NeoForge 144/144.**
+
+### A warning before a new world (owner request, 17 Dec)
+- Pressing **Create New World** now shows a warning first: "WARNING" in red, then "This mod (Fog Lurker) contains:
+  loud sounds, jumpscares, flashing and photosensitive parts. If you have epilepsy or are sensitive to flashing lights,
+  please leave.", and where the sounds can be turned down (`scareVolume`) and the screen effects turned off
+  (`screenEffects`) in `config/foglurker-client.toml`.
+- Two buttons: **I understand, continue** (it unlocks after 1.5 seconds, so it is read rather than clicked through) goes
+  on to the Create New World screen; **Leave** (or Esc) goes back to the world list without making anything.
+- It is shown every time a new world is started, not when an existing world is opened. The texts are in `en_us.json`
+  (`foglurker.warning.*`), so they can be translated. Client-only: servers are unaffected.
+- Checked in the Forge and Fabric dev clients (the showcase's menu scene opens Create New World, finds the warning with
+  continue still locked, waits, presses continue and lands on Create New World; screenshot `foglurker_menu_9_warning.png`).
+- A test fix found on the way: `theWrongReflectionNeedsStillWaterAhead` checked that nothing at all stood within 30 blocks,
+  so it failed once on Forge when a neighbouring test had left something nearby. It now checks that the reflection makes
+  no *new* entity, which is what it is about (all three builds).

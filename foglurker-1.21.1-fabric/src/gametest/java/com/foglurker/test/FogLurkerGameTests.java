@@ -7185,11 +7185,15 @@ public final class FogLurkerGameTests implements FabricGameTest {
                 check(!com.foglurker.brain.WaterOmens.reflection(p, r), "never in daylight");
                 // At night: once, then it waits.
                 level.setDayTime(18000);
+                // (Entities already near, such as ones a neighbouring test left, are not its doing.)
+                var around = new net.minecraft.world.phys.AABB(p.blockPosition()).inflate(30);
+                var before = new java.util.HashSet<>(level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class,
+                        around, e -> !(e instanceof ServerPlayer)));
                 check(com.foglurker.brain.WaterOmens.reflection(p, r), "at night it shows");
                 check(!com.foglurker.brain.WaterOmens.reflection(p, r), "not again within its wait");
                 // Nothing in the world: no entity, the water unchanged.
                 check(level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class,
-                        new net.minecraft.world.phys.AABB(p.blockPosition()).inflate(30), e -> !(e instanceof ServerPlayer)).isEmpty(),
+                        around, e -> !(e instanceof ServerPlayer) && !before.contains(e)).isEmpty(),
                         "no entity was made for it");
                 check(level.getBlockState(h.absolutePos(new net.minecraft.core.BlockPos(0, -1, 10))).is(net.minecraft.world.level.block.Blocks.WATER),
                         "the water is untouched");

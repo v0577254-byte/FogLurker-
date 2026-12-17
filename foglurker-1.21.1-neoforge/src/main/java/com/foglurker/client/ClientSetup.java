@@ -62,6 +62,7 @@ public final class ClientSetup {
             ClientEffects.renderOverlay(e.getGuiGraphics(), e.getPartialTick());
         });
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> {
+            WarningScreen.tick(net.minecraft.client.Minecraft.getInstance());
             ClientEffects.onClientTick(net.minecraft.client.Minecraft.getInstance());
             ClientDebug.onClientTick();
         });
@@ -71,6 +72,7 @@ public final class ClientSetup {
             if (e.getScreen() instanceof net.minecraft.client.gui.screens.TitleScreen && SeasonalMenu.initialize()) {
                 e.addListener(SeasonalMenu.button());
             }
+            WarningScreen.onScreenInit(e.getScreen()); // (the warning before a new world is made)
         });
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent e) -> {
             if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER) {
