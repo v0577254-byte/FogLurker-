@@ -1,0 +1,136 @@
+FOG LURKER   /   Mirli sound prompts
+34 effect prompts for 64 takes   •   3 spoken lines for 6 takes
+
+Copy one description at a time into Mirli’s SFX prompt box. The times are final clip lengths. For clips shorter than one second, generate a full second and trim around the sound. Use a fresh seed for each take.
+The local batch generator already has these prompts. It mixes the spoken lines from two included voice layers. The chase music stays unchanged.
+
+
+Creature sounds
+───────────────
+
+lurker.scream   |   2.3 s
+A lone creature close to the microphone gulps air, lets out a coarse wavering shriek that cracks midway, then exhales with a fading rattle. Dry isolated game sound.
+
+lurker.reveal   |   2.8 s
+Two hollow clicks, then a very low snarling growl swells into a ragged two-pitched creature bellow, high cry faintly audible above it. Close and dry.
+
+lurker.whisper   |   2.8 s
+Quiet wordless whisper blowing through teeth in several short syllables, a hint of forest echo at the end.
+
+lurker.vanish   |   2 × 1 s
+Quick reverse air swoosh rushing inward and abruptly stopping with a single soft click.
+
+lurker.heartbeat   |   2 × 4 s
+Low muffled double heartbeat heard from inside the chest. Smooth, steady, repeating rhythm with a short gap between each pair.
+
+lurker.hurt   |   2 × 0.6 s
+Short startled creature yelp, breath catch and a short cracked hiss cut by a dry click. A single close sound.
+
+lurker.attack   |   2 × 0.8 s
+A single short lunge with a throaty snarl and loud jaw clack, hiss of escaping breath.
+
+
+Movement and breathing
+──────────────────────
+
+lurker.step   |   4 × 0.3 s
+One isolated soft footstep, hard claws ticking lightly on dry grass over loose dirt, one compact crunch. Close ground microphone.
+
+lurker.step_sprint   |   4 × 0.2 s
+Single quick heavy running footfall, a hard thud with dry grit spraying on impact, close and isolated.
+
+lurker.tail_drag   |   2 × 3 s
+A long ridged tail slowly scrapes through scattered leaves and pebbles, irregular dry taps over a gritty rustle.
+
+lurker.breathe   |   2 × 4 s
+One full slow rattling breath through clenched teeth, thin inhaled whistle and rough airy exhale with a muted throat click.
+
+lurker.jaw_clack   |   2 × 0.5 s
+A fast short burst of hollow tooth clacks, uneven dry staccato clicking up close.
+
+lurker.bone_crack   |   2 × 0.4 s
+One loud woody snap, a softer pop and a tiny leather creak together, very close.
+
+lurker.alert   |   2 × 0.8 s
+A sharp breath sucked in through teeth, stopping suddenly with a single deep throat click.
+
+lurker.stand_creak   |   2 × 2.5 s
+An old joint creaks slowly under tension, a series of brittle pops rising in pitch, finishing in a low exhale.
+
+lurker.death_fall   |   2 × 1.5 s
+A single heavy weight drops on soft dirt with a hollow clatter, then drags slightly across gravel.
+
+lurker.hang_creak   |   2 × 4 s
+An old branch bending and slowly swaying, timber groaning, small scratches on bark and leaves shivering directly overhead.
+
+
+Hauntings
+─────────
+
+scare.scream_behind   |   1.8 s / 1.9 s
+A sudden close ragged creature scream from just over the shoulder, breaking into breath before cutting out.
+
+scare.roar_far   |   3.7 s / 4 s
+A large animal bellows very far away beyond dense forest, mostly low notes, rolling natural echo fading slowly.
+
+scare.whisper_ear   |   3.5 s / 3.8 s
+A soft close wordless whisper by one ear, irregular almost-spoken breaths with a short hiss, intimate microphone sound.
+
+scare.fog_whisper   |   4.7 s / 5.2 s
+A passing cloud of layered, distant wordless whispers, airy syllables swelling then drifting away into still air.
+
+scare.heartbeat   |   2.6 s / 2.9 s
+Muffled low heartbeat, paired hollow pulses accelerating with a sudden stop.
+
+scare.face_shriek   |   1.2 s
+A very short thin high animal squeal bending down fast, separate upper layer for a creature call.
+
+scare.face_scream   |   1.6 s / 1.7 s
+A brief low harsh screech, grainy throat rattle, close microphone, sudden stop.
+
+scare.shriek   |   2.1 s / 2.2 s
+A single wavering creature cry nearby with a narrow squeal above a hoarse vibrating undertone.
+
+scare.distant_scream   |   3.2 s
+One distant human-like cry from beyond trees, strained pitch falling away, quiet echoes in the woods.
+
+scare.sniff   |   1.7 s / 1.9 s
+Two short distinct animal sniffs, sharply drawn in, a fraction of a second apart at a very close microphone.
+
+scare.giggle   |   2.5 s / 2.7 s
+A subdued unsettling chuckle in several soft breathy pulses, pitch sinks on the last one, close and dry.
+
+scare.wall_slam   |   1.2 s / 1.3 s
+One large weight striking a hollow timber wall. Deep thump, planks ring and rattle, quiet room.
+
+scare.glass_break   |   1.4 s / 1.5 s
+A single window shatters in a silent room, sharp crack, bright cascade of tiny pieces tinkling to a stop.
+
+scare.hum   |   4.6 s / 5 s
+Two low electrical hums beating against one another, smoothly rising in pitch and intensity, cut off abruptly.
+
+
+Winter events
+─────────────
+
+event.divine_intervention   |   12.5 s
+Four seconds of gathering rumbling thunder, one powerful thunderclap, then a bright sustained wordless choir chord warming and fading in a vast open space.
+
+omen.church_bell   |   15 s
+Three separate distant church bell tolls, long resonant metallic tails in cold air, a faint vibrating buzz and the final toll slightly flat.
+
+omen.false_salvation   |   9.5 s
+A soft bright wordless choir chord swells, trembles and drifts down a semitone. Upper voices disappear until only a faint breath remains.
+
+
+Spoken whispers
+───────────────
+
+lurker.whisper_see   |   1.8 s / 1.9 s
+“can you see me”
+
+lurker.whisper_scared   |   2 s / 2.1 s
+“dont be scared”
+
+lurker.whisper_house   |   2 s / 2.1 s
+“interesting house”

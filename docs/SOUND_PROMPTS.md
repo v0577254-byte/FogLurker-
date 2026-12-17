@@ -10,11 +10,11 @@ creature never sounds like a loop.
 
 ## 1. Its voice and the scares
 
-`lurker.scream`, `lurker.reveal`, `lurker.whisper`, `scare.face_shriek` and `scare.distant_scream` play recordings made
-with ElevenLabs Sound Effects (`sounds/elevenlabs/`, sources in `tools/sounds/elevenlabs_manifest.json`, mastered by
-`tools/sounds/master_elevenlabs.py`). The face shriek and the distant scream are played pitched down for the vanilla
-sound a player without the mod hears, so their entries in `sounds.json` raise the recordings back to their own pitch
-(`"pitch": 1.82` and `1.33`).
+Since 17 Dec 2026 every sound except the chase music is the owner's new set, made with a local Stable Audio model in the
+Mirli app from the prompts in `tools/sfx/prompts.txt` (the generator is `tools/sfx/gen_sfx.py`; each take's seed and
+prompt are in `tools/sfx/out/manifest.json`). The prompts in the tables below are the earlier ones, kept for reference.
+The face shriek and the distant scream are played pitched down for the vanilla sound a player without the mod hears, so
+their entries in `sounds.json` raise the takes back to their own pitch (`"pitch": 1.82` and `1.33`).
 
 | Event | Plays when | Prompt |
 | --- | --- | --- |

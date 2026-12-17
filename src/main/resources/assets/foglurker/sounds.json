@@ -2,19 +2,19 @@
   "lurker.scream": {
     "subtitle": "subtitles.foglurker.lurker.scream",
     "sounds": [
-      "foglurker:elevenlabs/lurker/scream"
+      "foglurker:lurker/scream_1"
     ]
   },
   "lurker.reveal": {
     "subtitle": "subtitles.foglurker.lurker.reveal",
     "sounds": [
-      "foglurker:elevenlabs/lurker/reveal"
+      "foglurker:lurker/reveal_1"
     ]
   },
   "lurker.whisper": {
     "subtitle": "subtitles.foglurker.lurker.whisper",
     "sounds": [
-      "foglurker:elevenlabs/lurker/whisper"
+      "foglurker:lurker/whisper_1"
     ]
   },
   "lurker.vanish": {
@@ -48,22 +48,22 @@
   "lurker.whisper_see": {
     "subtitle": "subtitles.foglurker.lurker.whisper_see",
     "sounds": [
-      "foglurker:whisper/can_you_see_me_1",
-      "foglurker:whisper/can_you_see_me_2"
+      "foglurker:lurker/whisper_see_1",
+      "foglurker:lurker/whisper_see_2"
     ]
   },
   "lurker.whisper_scared": {
     "subtitle": "subtitles.foglurker.lurker.whisper_scared",
     "sounds": [
-      "foglurker:whisper/dont_be_scared_1",
-      "foglurker:whisper/dont_be_scared_2"
+      "foglurker:lurker/whisper_scared_1",
+      "foglurker:lurker/whisper_scared_2"
     ]
   },
   "lurker.whisper_house": {
     "subtitle": "subtitles.foglurker.lurker.whisper_house",
     "sounds": [
-      "foglurker:whisper/interesting_house_1",
-      "foglurker:whisper/interesting_house_2"
+      "foglurker:lurker/whisper_house_1",
+      "foglurker:lurker/whisper_house_2"
     ]
   },
   "scare.scream_behind": {
@@ -105,7 +105,7 @@
     "subtitle": "subtitles.foglurker.scare.face_shriek",
     "sounds": [
       {
-        "name": "foglurker:elevenlabs/scare/face_shriek",
+        "name": "foglurker:scare/face_shriek_1",
         "pitch": 1.82
       }
     ]
@@ -128,7 +128,7 @@
     "subtitle": "subtitles.foglurker.scare.distant_scream",
     "sounds": [
       {
-        "name": "foglurker:elevenlabs/scare/distant_scream",
+        "name": "foglurker:scare/distant_scream_1",
         "pitch": 1.33
       }
     ]
@@ -255,7 +255,7 @@
     "subtitle": "subtitles.foglurker.event.divine_intervention",
     "sounds": [
       {
-        "name": "foglurker:event/divine_intervention",
+        "name": "foglurker:event/divine_intervention_1",
         "stream": true
       }
     ]
@@ -264,7 +264,7 @@
     "subtitle": "subtitles.foglurker.omen.church_bell",
     "sounds": [
       {
-        "name": "foglurker:omen/church_bell",
+        "name": "foglurker:omen/church_bell_1",
         "stream": true,
         "attenuation_distance": 160
       }
@@ -274,7 +274,7 @@
     "subtitle": "subtitles.foglurker.omen.false_salvation",
     "sounds": [
       {
-        "name": "foglurker:omen/false_salvation",
+        "name": "foglurker:omen/false_salvation_1",
         "stream": true
       }
     ]

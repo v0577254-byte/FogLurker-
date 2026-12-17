@@ -5840,12 +5840,13 @@ public final class FogLurkerGameTests {
             }
             for (String event : java.util.List.of("lurker.scream", "lurker.reveal", "lurker.whisper", "scare.face_shriek",
                     "scare.distant_scream")) {
-                // These five play the ElevenLabs recordings (one each, at the pitch they were made for).
+                // These five play one take each: the owner's sounds (tools/sfx). (The face shriek and the distant scream
+                // keep their pitch: it undoes the low pitch they are played at for the vanilla sound a player without the mod hears.)
                 var only = sounds.getAsJsonObject(event).getAsJsonArray("sounds");
                 check(only.size() == 1, event + " should play its one recording, has " + only);
                 var o = only.get(0).isJsonObject() ? only.get(0).getAsJsonObject() : null;
                 String name = o != null ? o.get("name").getAsString() : only.get(0).getAsString();
-                check(name.startsWith("foglurker:elevenlabs/"), event + " should play the ElevenLabs recording, plays " + name);
+                check(!name.contains("elevenlabs"), event + " should play its new take, plays " + only);
             }
             java.util.Set<String> seen = new java.util.HashSet<>();
             java.util.Set<String> defaults = new java.util.HashSet<>();
