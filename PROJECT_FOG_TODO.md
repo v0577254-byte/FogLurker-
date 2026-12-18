@@ -1160,12 +1160,12 @@ inventory). It is listed here as **Phase 6b, dimension infrastructure**, under P
 | Section | Phase | Depends on |
 | --- | --- | --- |
 | G1 Dimensional lore, G8 the early journal | 0 (lore bible, timeline), 2 (the journal as a document) | 0; F4, F7 (canon) |
-| **6b Dimension infrastructure** (registration, lazy generation, safe transfers, the Dimensional Anchor and a fallback exit, no inventory loss or duplication, private per-player memory sessions and their clean-up, one shared Dimension ∞ per server, multiplayer and dedicated servers) | 6b, new | 6 (spatial illusions), G9; decisions 6, 7 below |
+| **6b Dimension infrastructure** (registration, lazy generation, safe transfers; the Dimensional Anchor, consumed only on a successful return, with a nearest-safe-position and world-spawn fallback and an emergency return independent of it; shared instances for Dimension ∞ and the Fourth Axis, private per-player sessions for the Forgotten World and the Residual, cleaned up after completion, cancellation or expiry; no inventory loss or duplication; multiplayer and dedicated servers) | 6b, new | 6 (spatial illusions), G9; decisions 6, 7, 13, 14 below |
 | G5 The Fourth Axis | 6 / 6b (Part B §7's anomalies as a whole place) | 6, 6b, 2 (diagrams), 4 (research equipment) |
-| G7 Anomaly catalogue F-003 to F-010 | 7 (original anomalies), with records in 2 and containment in 4–5 | 2, 4, 5; F-007 also 6b |
-| G6 FS-19: The Residual | after 5 (the real FS-19 ruins exist first, so the differences mean something) | 5, 6b, D6 (contradictory versions), F7 |
-| G4 The Forgotten World (memory event) | after 3 (his human appearance) and D3 (the childhood home) | 2 (the lore book), 3, 6b, a safe player-state swap, D3; the Day of Death schedule (Part E, no memory events during it); a saved per-player completion record (decision 8) |
-| G2 Dimension ∞, G3 F-∞ encounters | late, after 7 and 6b (the rarest place in the game) | 0 (F-∞ canon), 6b, 7; a calm F-001 state like D3's that outranks ENRAGED, FRENZIED and ASCENDED FORM inside Dimension ∞ only (decision 4), so after Parts E and F8 |
+| G7 Anomaly catalogue F-003 to F-010 | 7 (original anomalies), with records in 2 and containment in 4–5; exceptionally rare Overworld appearances of selected ones last | 2, 4, 5; F-007 also 6b; decision 19 |
+| G6 FS-19: The Residual | after 5 (the real FS-19 ruins exist first, so the differences mean something) | 5, 6b (private per-player sessions), D6 (contradictory versions), F7; a dialogue system for the interactive researchers (decision 18), which nothing in the mod has yet |
+| G4 The Forgotten World (memory event) | after 3 (his human appearance) and D3 (the childhood home) | 2 (the lore book), 3, 6b, a safe player-state swap, D3; the Day of Death schedule (Part E, no memory events during it); a saved per-player completion record (decision 8); the existing sleep scares choosing first (decision 15); the night-skip count (decision 16); `/fglurk story reset` (decision 17) |
+| G2 Dimension ∞, G3 F-∞ encounters | late, after 7 and 6b (the rarest place in the game) | 0 (F-∞ canon), 6b, 7; a calm F-001 state like D3's that outranks ENRAGED, FRENZIED and ASCENDED FORM inside Dimension ∞ only (decision 4), so after Parts E and F8; the dimensional HUD (decision 20); entry conditions pending (decision 12) |
 | G9 Technical and accessibility requirements | cross-cutting, every phase | — |
 
 Soundtrack (G2): new motifs for Dimension ∞, the Fourth Axis and the memory event belong with D9. The six motifs
@@ -1202,8 +1202,9 @@ already rendered and stored in `tools/soundtrack/` stay as they are; the dimensi
 - **The creature and dimensions today:** the creature cannot change dimension, and `overworldOnly` keeps it in the
   Overworld by default. Its appearances inside the new dimensions would be scripted manifestations, not the normal
   hunting creature.
-- **Fictional coordinate distortions (G2, optional):** only what the player is shown may change (for example the debug
-  screen's numbers). Real positions, saves, the installation and the operating system are never touched, as G2 says.
+- **Fictional coordinate distortions (G2, optional):** only what the player is shown may change. Real positions, saves,
+  the installation and the operating system are never touched, as G2 says. *Resolved: decision 20 (a separate
+  dimensional HUD; the debug screen and the real coordinates are never touched).*
 
 **Owner decisions for Part G (18 Dec 2026), final:**
 1. **Subject F-001's real name:** it may appear inside his original childhood home and inside its recreation in the
@@ -1251,22 +1252,88 @@ already rendered and stored in `tools/soundtrack/` stay as they are; the dimensi
 Also recorded with these decisions: the plan stays reserved until 25 December 2026, and **25 December is not
 authorization to begin development**: that waits for the owner's explicit approval.
 
+**Owner decisions for Part G, second set (18 Dec 2026), final** (these settle the earlier open list):
+
+12. **Dimension ∞ entry conditions** (confirms decision 5): exact entry conditions remain undecided until development
+    begins; not all of them are disclosed publicly; finalizing the access mechanics needs explicit owner approval.
+    *Still pending.*
+13. **Dimensional Anchor** (details of decision 6):
+    - given automatically on entering a dimension that needs it;
+    - consumed only after a successful return;
+    - cannot be accidentally destroyed, dropped, traded or duplicated;
+    - if the original return position is invalid, the nearest safe position is used; if there is none, the Overworld
+      spawn;
+    - an emergency return option exists independently of the anchor;
+    - no player is ever permanently trapped.
+14. **Dimension sharing** (completes decision 7):
+
+    | Dimension | Instance type |
+    | --- | --- |
+    | Dimension ∞ | Shared |
+    | The Fourth Axis | Shared |
+    | The Forgotten World | Private per-player session |
+    | FS-19: The Residual | Private per-player session |
+
+    Private sessions are cleaned up safely after completion, cancellation or expiry.
+15. **Eligible sleeping:** a sleep attempt is eligible for the childhood memory event only when the player successfully
+    starts ordinary sleep, the existing sleep scare system has not chosen an encounter, the Day of Death is inactive, no
+    conflicting scripted event is active, and the player has not completed the memory sequence before. The 0.5%
+    probability stays (decision 8). Existing sleep mechanics and sleep scares take priority.
+16. **Multiplayer sleep calculations:** players in a childhood memory count as **absent** from ordinary sleep
+    calculations; their absence never prevents the others from skipping the night; entering a memory never advances
+    Overworld time; returning players are restored safely whatever the time is.
+17. **Administrative reset:** proposed command `/fglurk story reset <player>`:
+    - operator-only;
+    - explicit confirmation before resetting progression;
+    - resets only that player's personal story progression, never other players' or shared world progression;
+    - recorded in the server log;
+    - any active memory session is ended safely first;
+    - world-wide restoration-ending resets stay separate.
+
+    (Note: `/fglurk` is today the players' own command for their voice and chat consent; an operator-only branch under it
+    is possible, as other commands of the mod already restrict single branches to operators.)
+18. **FS-19 Residual researchers:** original interactive researcher NPCs, each with scripted dialogue and a distinct
+    personality. They believe FS-19 is still operational and do not know it was destroyed; they may contradict documents
+    found in the real FS-19 ruins and discuss ongoing experiments with Subject F-001; their dialogue gradually stops
+    matching established history. Never confirmed whether they are memories, dimensional projections or independently
+    existing people; they never reveal the force that destroyed FS-19, nor any further clue to the restoration potion.
+    Example:
+
+    ```
+    Player: This facility was destroyed decades ago.
+
+    Researcher: That's impossible. You're standing inside it.
+    ```
+19. **Anomaly distribution:** F-003 to F-010 appear mainly inside containment facilities and dimensional environments;
+    selected anomalies may appear naturally in the Overworld, exceptionally rarely. Each keeps its own classification and
+    properties; no uncontrolled spawning or performance loss; never any unrelated destructive change to player
+    structures.
+20. **Coordinate distortion:** an optional, original **dimensional HUD** showing fictional coordinate readings during
+    selected anomalous encounters (for example UNKNOWN, ∞, UNDEFINED, or impossible combinations). Actual player
+    coordinates are never changed for it, Minecraft's debug screen and genuine coordinate information are never
+    interfered with, it is independently configurable, and it respects every accessibility setting.
+
+**Earlier open list, now:** 1 entry conditions → still pending (decision 12); 2 Dimensional Anchor → decision 13;
+3 sharing → decision 14; 4 eligible sleep and order against the sleep scares → decision 15; 5 night-skip count →
+decision 16; 6 administrative reset → decision 17; 7 Residual researchers → decision 18; 8 anomalies outside the
+facility → decision 19; 9 coordinate distortion → decision 20.
+
 **Still unresolved (for the owner):**
-1. Dimension ∞'s exact entry conditions (decision 5: until development begins), and how many are made public.
-2. The Dimensional Anchor's details: what the fallback escape is (for example a timed return, or a command for
-   administrators), what happens to the anchor after use, and what counts as the "original safe location" if the bed or
-   spot is gone.
-3. The Fourth Axis and the FS-19 Residual: shared per server, or per player (decision 7 covers only the memory
-   dimensions and Dimension ∞).
-4. What makes a sleep "eligible" for a memory event (for example: not during the Day of Death; only with a bed; any
-   prerequisite such as having found the childhood home), and its order against the sleep-paralysis scare and the sleep
-   vision when both could happen on the same sleep.
-5. What a player inside a memory session counts as for the night skip (decision 2 says it must not block or force it;
-   whether they count as asleep, awake or absent is open).
-6. The form of the administrative reset (a command and who may use it).
-7. The FS-19 Residual's researcher NPCs: only scenery, or ones that talk (and whether they notice the player).
-8. Whether any of F-003 to F-010 can appear outside the facility and the new dimensions.
-9. Whether the optional fictional coordinate distortion (G2) is wanted, and where it shows.
+1. Dimension ∞'s exact entry conditions (pending until development begins; decision 12).
+2. The emergency return option (decision 13): what it is (for example a command, a menu button, or an automatic return
+   after a time), and whether players can use it themselves or only operators.
+3. When a private session "expires" (decision 14): after how long, and what happens to the player (returned as with the
+   anchor, with the event left unfinished).
+4. Which scripted events count as "conflicting" for eligible sleeping (decision 15): for example the midnight event, a
+   quiet spell's return night, an active creature encounter, a Residual or Dimension ∞ visit.
+5. The reset's confirmation (decision 17): a second command, a click-to-confirm line in chat, or a confirmation within
+   a time limit.
+6. How the researchers' dialogue works (decision 18): what the player can say (fixed choices, as in the example, or none),
+   and where it shows (chat or a dialogue screen).
+7. Which of F-003 to F-010 may appear in the Overworld (decision 19).
+8. Which anomalous encounters show the dimensional HUD (decision 20).
+9. Dying inside a private session (the Residual and the Forgotten World): G4 already says no inventory may be lost; for
+   the Residual, whether death returns the player like the anchor with everything kept.
 
 ## G1. Dimensional Lore
 
