@@ -1160,12 +1160,12 @@ inventory). It is listed here as **Phase 6b, dimension infrastructure**, under P
 | Section | Phase | Depends on |
 | --- | --- | --- |
 | G1 Dimensional lore, G8 the early journal | 0 (lore bible, timeline), 2 (the journal as a document) | 0; F4, F7 (canon) |
-| **6b Dimension infrastructure** (registration, lazy generation, safe transfers; the Dimensional Anchor, consumed only on a successful return, with a nearest-safe-position and world-spawn fallback and an emergency return independent of it; shared instances for Dimension ∞ and the Fourth Axis, private per-player sessions for the Forgotten World and the Residual, cleaned up after completion, cancellation or expiry; no inventory loss or duplication; multiplayer and dedicated servers) | 6b, new | 6 (spatial illusions), G9; decisions 6, 7, 13, 14 below |
+| **6b Dimension infrastructure** (registration, lazy generation, safe transfers; the Dimensional Anchor, consumed only on a successful return, with a nearest-safe-position and world-spawn fallback and an emergency return independent of it; shared instances for Dimension ∞ and the Fourth Axis, private per-player sessions for the Forgotten World and the Residual, cleaned up after completion, cancellation or expiry; no inventory loss or duplication; multiplayer and dedicated servers; `/fglurk dimension exit` and its button, always available; the 60-minute private-session expiry with a 5-minute warning, paused while disconnected; protected player-state restoration on death in private sessions, ordinary death in shared ones) | 6b, new | 6 (spatial illusions), G9; decisions 6, 7, 13, 14, 22, 23, 29 below |
 | G5 The Fourth Axis | 6 / 6b (Part B §7's anomalies as a whole place) | 6, 6b, 2 (diagrams), 4 (research equipment) |
-| G7 Anomaly catalogue F-003 to F-010 | 7 (original anomalies), with records in 2 and containment in 4–5; exceptionally rare Overworld appearances of selected ones last | 2, 4, 5; F-007 also 6b; decision 19 |
-| G6 FS-19: The Residual | after 5 (the real FS-19 ruins exist first, so the differences mean something) | 5, 6b (private per-player sessions), D6 (contradictory versions), F7; a dialogue system for the interactive researchers (decision 18), which nothing in the mod has yet |
-| G4 The Forgotten World (memory event) | after 3 (his human appearance) and D3 (the childhood home) | 2 (the lore book), 3, 6b, a safe player-state swap, D3; the Day of Death schedule (Part E, no memory events during it); a saved per-player completion record (decision 8); the existing sleep scares choosing first (decision 15); the night-skip count (decision 16); `/fglurk story reset` (decision 17) |
-| G2 Dimension ∞, G3 F-∞ encounters | late, after 7 and 6b (the rarest place in the game) | 0 (F-∞ canon), 6b, 7; a calm F-001 state like D3's that outranks ENRAGED, FRENZIED and ASCENDED FORM inside Dimension ∞ only (decision 4), so after Parts E and F8; the dimensional HUD (decision 20); entry conditions pending (decision 12) |
+| G7 Anomaly catalogue F-003 to F-010 | 7 (original anomalies), with records in 2 and containment in 4–5; exceptionally rare Overworld appearances of selected ones last | 2, 4, 5; F-007 also 6b; decisions 19, 27 (per-anomaly table; Overworld appearances optional and configurable) |
+| G6 FS-19: The Residual | after 5 (the real FS-19 ruins exist first, so the differences mean something) | 5, 6b (private per-player sessions), D6 (contradictory versions), F7; an original dialogue interface for the interactive researchers (decisions 18, 26: choices, branches, history, leave at once, optional voice acting, no external AI), which nothing in the mod has yet |
+| G4 The Forgotten World (memory event) | after 3 (his human appearance) and D3 (the childhood home) | 2 (the lore book), 3, 6b, a safe player-state swap, D3; the Day of Death schedule (Part E, no memory events during it); a saved per-player completion record (decision 8); the existing sleep scares choosing first (decision 15); the night-skip count (decision 16); `/fglurk story reset` with its 30-second click-to-confirm (decisions 17, 25); the list of events that block it (decision 24, which needs the Day of Death, midnight event, quiet spells, FRENZIED and ASCENDED FORM to say when they are active) |
+| G2 Dimension ∞, G3 F-∞ encounters | late, after 7 and 6b (the rarest place in the game) | 0 (F-∞ canon), 6b, 7; a calm F-001 state like D3's that outranks ENRAGED, FRENZIED and ASCENDED FORM inside Dimension ∞ only (decision 4), so after Parts E and F8; the dimensional HUD (decisions 20, 28: also in the Fourth Axis, selected disturbances, rare F-∞ manifestations and selected ASCENDED FORM encounters, so it also depends on F8); entry conditions pending (decisions 12, 21) |
 | G9 Technical and accessibility requirements | cross-cutting, every phase | — |
 
 Soundtrack (G2): new motifs for Dimension ∞, the Fourth Axis and the memory event belong with D9. The six motifs
@@ -1318,22 +1318,76 @@ authorization to begin development**: that waits for the owner's explicit approv
 decision 16; 6 administrative reset → decision 17; 7 Residual researchers → decision 18; 8 anomalies outside the
 facility → decision 19; 9 coordinate distortion → decision 20.
 
+**Owner decisions for Part G, third set (18 Dec 2026), final technical decisions:**
+
+21. **Dimension ∞ entry conditions** (confirms decisions 5 and 12): undecided until development begins; explicit owner
+    approval required; discovery conditions confidential until the appropriate release. *Still pending.*
+22. **Emergency dimensional return:** `/fglurk dimension exit`:
+    - available to every player inside a Project F.O.G. dimension, with no operator permission;
+    - an equivalent emergency exit button in the dimensional interface;
+    - always available, also during scripted encounters;
+    - returns the player to their original safe location, or uses the established fallback (decision 13);
+    - no item duplication and no inventory loss.
+23. **Private session expiration:**
+    - default 60 real-life minutes of active participation, configurable;
+    - the timer pauses while the player is disconnected;
+    - a warning 5 minutes before it runs out;
+    - on expiry the player is safely returned, with their original inventory and player state restored;
+    - expiry does not count as storyline completion;
+    - abandoned instance resources are cleaned up.
+24. **Conflicting sleep events:** the childhood memory event cannot trigger during the Day of Death, midnight events,
+    existing sleep scares, active FogLurker pursuits, quiet-spell return encounters, FRENZIED or ASCENDED encounters
+    involving the player, or other active scripted story sequences. Existing mechanics always take priority over it.
+25. **Administrator reset confirmation:** `/fglurk story reset <player>`, then an explicit confirmation: a clickable
+    confirmation message in chat that expires after 30 seconds; operator permission for both stages; it shows exactly
+    which progression will be reset; it never deletes player inventories, unrelated progression or world data.
+26. **Researcher dialogue system:** an original interactive dialogue interface for the researchers in FS-19: The
+    Residual: NPC names or classified identifiers, multiple selectable responses, optional branching conversations,
+    dialogue history, researcher-specific personalities, optional original voice acting, leaving a conversation at
+    once, and no reliance on Gemini or any other external AI service. Researchers first believe FS-19 is still
+    operational; their answers grow more contradictory as the player investigates.
+27. **Overworld anomaly distribution:**
+
+    | Subject | Overworld appearance |
+    | --- | --- |
+    | F-003 | Rare |
+    | F-004 | Facility exclusive |
+    | F-005 | Rare |
+    | F-006 | Rare |
+    | F-007 | Extremely rare |
+    | F-008 | Rare collectible |
+    | F-009 | Facility exclusive |
+    | F-010 | Extremely rare |
+
+    Overworld encounters stay optional, configurable and performance-friendly.
+28. **Dimensional HUD:** shown (when enabled) during Dimension ∞ exploration, Fourth Axis exploration, selected
+    dimensional disturbances, rare F-∞ manifestations and selected ASCENDED FORM encounters; never during ordinary
+    survival gameplay. It never modifies Minecraft's debug screen, never falsifies genuine server information, and its
+    intense visual effects are off when the accessibility settings call for it.
+29. **Death within private dimensions:** protected player-state restoration in both The Forgotten World and FS-19: The
+    Residual. On death: the session ends or is safely interrupted; the player returns to their original safe location
+    with their original inventory, experience and equipment; no item loss or duplication; no storyline completion; items
+    collected only inside the private session are not duplicated. Shared dimensions keep ordinary Minecraft death
+    mechanics unless separately configured.
+
+**Earlier open list (after decisions 12–20), now:** 1 entry conditions → still pending (decision 21); 2 emergency return →
+decision 22; 3 session expiry → decision 23; 4 conflicting events → decision 24; 5 reset confirmation → decision 25;
+6 researcher dialogue → decision 26; 7 Overworld anomalies → decision 27; 8 when the HUD shows → decision 28; 9 death in
+private sessions → decision 29.
+
 **Still unresolved (for the owner):**
-1. Dimension ∞'s exact entry conditions (pending until development begins; decision 12).
-2. The emergency return option (decision 13): what it is (for example a command, a menu button, or an automatic return
-   after a time), and whether players can use it themselves or only operators.
-3. When a private session "expires" (decision 14): after how long, and what happens to the player (returned as with the
-   anchor, with the event left unfinished).
-4. Which scripted events count as "conflicting" for eligible sleeping (decision 15): for example the midnight event, a
-   quiet spell's return night, an active creature encounter, a Residual or Dimension ∞ visit.
-5. The reset's confirmation (decision 17): a second command, a click-to-confirm line in chat, or a confirmation within
-   a time limit.
-6. How the researchers' dialogue works (decision 18): what the player can say (fixed choices, as in the example, or none),
-   and where it shows (chat or a dialogue screen).
-7. Which of F-003 to F-010 may appear in the Overworld (decision 19).
-8. Which anomalous encounters show the dimensional HUD (decision 20).
-9. Dying inside a private session (the Residual and the Forgotten World): G4 already says no inventory may be lost; for
-   the Residual, whether death returns the player like the anchor with everything kept.
+1. Dimension ∞'s exact entry conditions (pending until development begins; decisions 5, 12, 21).
+2. Items found inside a private session when it is **finished successfully** (decision 29 covers death, decision 23
+   expiry): whether anything found there (for example a document in the Residual) comes back with the player, or only
+   the lore book G4 names.
+3. Whether leaving a private session with `/fglurk dimension exit` counts like expiry (not completion, the event can
+   come again) or ends it for good.
+4. Death in a shared dimension (ordinary death, decision 29): where the dropped items and the Dimensional Anchor go, and
+   whether the player can get back to them (the anchor must never be lost for good, decision 13).
+5. The researchers' optional voice acting (decision 26): supplied by the owner as audio files, like the soundtrack
+   (decision 10), or left out.
+6. The details marked "selected" in decision 28 (which disturbances and which ASCENDED FORM encounters show the HUD):
+   for development.
 
 ## G1. Dimensional Lore
 
