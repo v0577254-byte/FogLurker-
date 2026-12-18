@@ -2516,3 +2516,7 @@ builds.
   tests put the player up on the tower only after the creature has appeared (from up there no spot to appear within
   reach is found).
 - README (Forge and Fabric): the leap now says about fifteen blocks and describes leaping up a pillar.
+- **Leaps up to 10 blocks across** (owner request, after the above; was 12 at most): a pounce over open ground and a leap
+  up onto a ledge, roof or pillar both reach 10 blocks across, and it now leaps up at you from up to 10 blocks away (was 7).
+  New test: it refuses a leap 10.5 blocks across and lands one 9.5 blocks across on the spot. README (Forge and Fabric)
+  updated.

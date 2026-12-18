@@ -130,6 +130,8 @@ public class FogLurkerEntity extends PathfinderMob {
      * blocks above it.
      */
     public static final double LEAP_HEIGHT = 15.6;
+    /** How far across it can leap, in blocks (from where it springs to where it lands). */
+    public static final double LEAP_ACROSS = 10.0;
     /** How long it rears up and gapes when it screams (the big one's "scream" animation). */
     public static final int SCREAM_TICKS = 30;
     /** How long the kick takes, and the tick of it the foot hits. */
@@ -653,7 +655,7 @@ public class FogLurkerEntity extends PathfinderMob {
         leapGrabInto = null;
         double rise = to.y - this.getY();
         Vec3 flat = new Vec3(to.x - this.getX(), 0, to.z - this.getZ());
-        if (rise > LEAP_HEIGHT - 0.5 || rise < -6 || flat.length() > 12) {
+        if (rise > LEAP_HEIGHT - 0.5 || rise < -6 || flat.length() > LEAP_ACROSS) {
             lastLeapRefusal = "too far: up " + rise + ", across " + flat.length();
             return false;
         }
@@ -670,7 +672,7 @@ public class FogLurkerEntity extends PathfinderMob {
             Vec3 back = flat.normalize().scale(-LEAP_BACK_DISTANCE);
             net.minecraft.world.phys.AABB behind = this.getBoundingBox().move(back.x, 0, back.z);
             if (this.level().noCollision(this, behind) && !this.level().noCollision(this, behind.move(0, -0.3, 0))
-                    && flat.length() + LEAP_BACK_DISTANCE <= 12 && arcClear(behind, rise, flat.subtract(back))) {
+                    && flat.length() + LEAP_BACK_DISTANCE <= LEAP_ACROSS && arcClear(behind, rise, flat.subtract(back))) {
                 leapBack = LEAP_BACK_TICKS;
             }
         }

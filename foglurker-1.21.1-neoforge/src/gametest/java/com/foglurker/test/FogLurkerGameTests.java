@@ -6083,6 +6083,35 @@ public final class FogLurkerGameTests {
         });
     }
 
+    @GameTest(template = "empty", batch = "leapacross", timeoutTicks = 200)
+    public static void itLeapsUpToTenBlocksAcross(GameTestHelper h) {
+        logged(h, () -> {
+            flatten(h, 24);
+            ServerLevel level = h.getLevel();
+            check(FogLurkerEntity.LEAP_ACROSS == 10.0, "ten blocks across, " + FogLurkerEntity.LEAP_ACROSS);
+            FogLurkerEntity l = com.foglurker.registry.ModEntities.FOG_LURKER.get().create(level);
+            Vec3 from = Vec3.atBottomCenterOf(h.absolutePos(new net.minecraft.core.BlockPos(-5, 0, 0)));
+            l.moveTo(from.x, from.y, from.z, 0F, 0F);
+            l.setNoAi(true);
+            l.setDisguise(Disguise.CRAWLER);
+            level.addFreshEntity(l);
+            Vec3 far = from.add(10.5, 0, 0);
+            Vec3 to = from.add(9.5, 0, 0);
+            h.runAfterDelay(5, () -> logged(h, () -> {
+                check(!l.leapAt(far), "it should not leap 10.5 blocks across");
+                check(l.lastLeapRefusal != null && l.lastLeapRefusal.startsWith("too far"), "too far: " + l.lastLeapRefusal);
+                check(l.leapAt(to), "it should leap 9.5 blocks across: " + l.lastLeapRefusal);
+            }));
+            h.runAfterDelay(5 + FogLurkerEntity.LEAP_WIGGLE_TICKS + FogLurkerEntity.LEAP_WINDUP + 90, () -> logged(h, () -> {
+                check(!l.isLeaping(), "it should have landed");
+                check(Math.hypot(l.getX() - to.x, l.getZ() - to.z) < 1.0, "it should land on the spot 9.5 blocks across, at "
+                        + l.position() + " for " + to);
+                l.discard();
+                h.succeed();
+            }));
+        });
+    }
+
     @GameTest(template = "empty", batch = "leap", timeoutTicks = 180)
     public static void itLeapsAboutFiveBlocksUpOntoALedgeButNotUnderARoof(GameTestHelper h) {
         logged(h, () -> {
