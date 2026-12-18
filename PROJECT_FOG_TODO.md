@@ -47,19 +47,49 @@ Priorities: **P1** = do first / everything else needs it; **P2** = core of the e
   decision 11): all three builds, Forge 1.20.1 first, then the other two, following CLAUDE.md.*
 - **Version number:** a brand new creature model makes a release a MAJOR step (CLAUDE.md). The human form of
   Subject F-001 and the new anomalies are new models: decide whether this release counts as MAJOR (x.0.0) or FEATURES.
+  *Resolved: decision A1 below (3.0.0).*
 - **The broadcast's last line:** the first plan ended with "END OF TRANSMISSION", the master plan with
-  "END OF TRANSMISSION." (with a full stop). The master plan's text is used below; confirm.
+  "END OF TRANSMISSION." (with a full stop). The master plan's text is used below; confirm. *Resolved: decision A2.*
 - **The screenshot:** the silhouette should "match the atmosphere of the supplied FogLurker screenshot", but no
-  screenshot has been attached to these plans yet. It needs supplying.
+  screenshot has been attached to these plans yet. It needs supplying. *Resolved: decision A3.*
 - **Recipe secrecy:** a recipe kept out of the recipe book and viewers is still a data file inside the jar. Without
   obfuscation (ruled out), a determined player can find it by unpacking the jar: "possible through experimentation,
-  extremely difficult" is the realistic goal.
+  extremely difficult" is the realistic goal. *Resolved: decision A4.*
 - **Older lore to square with the origin story (or keep as in-world rumour):**
   - the Ranger's Logbook ("It wore Tom's face today");
   - the Hunter's Note;
   - the destroyed tower's note "Its weakness...";
   - the Field Journal and Torn Pages;
   - the guide book by HIFI44_2 (its text stays unchanged).
+
+  *Resolved: decision A5.*
+
+**Owner decisions for Part A (18 Dec 2026), final:**
+- **A1. Version:** the expansion will be **FogLurker 3.0.0**. The actual version number is not changed until development
+  is authorized. (This matches CLAUDE.md: new models make it a MAJOR step. The Christmas release handed out on 24 Dec 2026
+  is separate and keeps its own number.)
+- **A2. Emergency broadcast:** "END OF TRANSMISSION." with the full stop, and the same formatting across all official
+  broadcasts (Part B §6 and the Day of Death broadcasts of Part E).
+- **A3. Silhouette reference:** a motionless human silhouette, barely visible within dense nighttime fog; no glowing
+  eyes, no exaggerated posture, no jumpscare. The owner will supply the original reference screenshot during
+  development.
+- **A4. Secret recipe:** accepted that determined players may find the recipe by inspecting the source or the jar. It is
+  made exceptionally difficult to discover naturally, never with malicious obfuscation, encryption or external
+  executables. The single explicit clue stays exactly as approved (Part B §12).
+- **A5. Existing lore:**
+  - the Ranger's Logbook, the Hunter's Note, the destroyed tower's note and the Field Journal are kept, reinterpreted as
+    observations made after the original FS-19 containment breach;
+  - the guide book by HIFI44_2 stays unchanged;
+  - existing documents are audited against the canonical timeline during development, and genuine contradictions are
+    resolved without needlessly rewriting established lore.
+
+  (Note: the Torn Pages, the Field Journal's alternative in the abandoned shelter's loot, are not named; they are taken
+  as part of the Field Journal, unless the owner says otherwise.)
+
+**Planned 3.0.0 feature list: FROZEN (owner, 18 Dec 2026).** The 3.0.0 expansion is exactly what Parts B–G plan, with
+every owner decision recorded in this file. Nothing is added to or removed from it without the owner's approval.
+Still pending: Dimension ∞'s entry conditions (Part G decisions 5, 12, 21, 30), and the implementation details listed
+as pending development. Nothing is implemented until the owner explicitly authorizes it.
 
 **Owner decisions (17 Dec 2026), final:**
 
