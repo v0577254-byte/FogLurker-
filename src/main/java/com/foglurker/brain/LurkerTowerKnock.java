@@ -106,6 +106,16 @@ public final class LurkerTowerKnock {
         return new Perch(gap <= MAX_GAP_TO_LEAP && y - 1 >= floor ? Kind.GAP : Kind.CUT_OFF, gap, upperBottom);
     }
 
+    /** A pillar, not a wall, a ledge or the ground: nothing solid beside the block you stand on. */
+    static boolean narrow(Level level, BlockPos support) {
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            if (solid(level, support.relative(d))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static boolean solid(Level level, BlockPos pos) {
         return !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
     }
@@ -150,8 +160,16 @@ public final class LurkerTowerKnock {
         BlockPos support = BlockPos.containing(t.getX(), t.getY() - 0.2, t.getZ());
         Perch p = perch(brain.level(), support);
         if (p.kind() == Kind.GAP) {
-            // From the ground under it, or the top of what is left of the tower below: up beside the part you are
-            // on, onto it, and up it.
+            // From the ground under it: it steps out beside the part you are on, springs up its side as high as it
+            // can toward you, grabs on and climbs on up.
+            double grabY = Math.max(p.upperBottom() + 0.2,
+                    Math.min(t.getY() - 1.4, mob.getY() + FogLurkerEntity.LEAP_HEIGHT - 0.5));
+            if (brain.leapUpPillar(support, grabY)) {
+                nextLook = brain.age; // (it keeps at it each tick: stepping out, then the leap)
+                return true;
+            }
+            // From the top of what is left of the tower below (no ground beside it to step out onto): up beside the
+            // part you are on, onto it, and up it.
             double up = p.upperBottom() - mob.getY();
             Vec3 c = new Vec3(support.getX() + 0.5, p.upperBottom(), support.getZ() + 0.5);
             Vec3 away = new Vec3(mob.getX() - c.x, 0, mob.getZ() - c.z);
@@ -164,6 +182,15 @@ public final class LurkerTowerKnock {
                 }
             }
             return false; // (until then it climbs what is left of the tower below, as ever)
+        }
+        if (p.kind() == Kind.NONE && narrow(brain.level(), support)) {
+            // Your tower, whole: it springs up its side as high as it can toward you, grabs on and climbs the rest.
+            double grabY = Math.min(t.getY() - 1.4, mob.getY() + FogLurkerEntity.LEAP_HEIGHT - 0.5);
+            if (brain.leapUpPillar(support, grabY)) {
+                nextLook = brain.age;
+                return true;
+            }
+            return false; // (it climbs it, as ever)
         }
         if (p.kind() != Kind.CUT_OFF) {
             return false;

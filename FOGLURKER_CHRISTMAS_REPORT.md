@@ -2494,3 +2494,25 @@ builds.
 - Checked after both waves: game tests **Forge 152/152, Fabric 152/152, NeoForge 152/152**; the Forge dev client's
   setup scene again showed all six pages (tabs now fit), the chances with "%", the key box as dots, [CANCEL] back with
   the mod still asleep, and [PROCEED] starting it.
+
+## Leaping up your tower (owner's bug report and request, 18 Dec)
+
+- **The bug** (from the owner's video): a tower six blocks high with three blocks broken out under the part you stand
+  on. It should leap the gap onto that part and climb to you, but it only hopped about under it. Two causes, both
+  reproduced in a test:
+  - it kept walking straight at you, so under the part you stand on it kept bumping into it and hopping, and it was
+    almost never on the ground when it looked for the leap;
+  - the spot it aimed for beside the tower was in your direction from it, and from any diagonal its body cut into the
+    tower's corner there, so the leap was refused (only from straight in line did it fit).
+- **The fix**: up a pillar you stand on (your whole tower, or the part of it left above a gap), it steps out beside the
+  pillar onto the nearest flat side with ground, springs straight up it as high as it can toward you, comes across onto
+  that side at the top, grabs on and climbs the rest. From the top of what is left of the tower under the gap it leaps
+  the way it did before. A ledge or a roof (not a pillar) it leaps onto as before.
+- **Leap height 15 blocks** (owner request; was 5): anything up to 15 blocks above it. It can now knock you off a tower
+  from up to about 17 blocks below you (was 7.5). A gap bigger than 3 blocks under you still means it knocks you off
+  rather than leaping the gap. Its launch speed was raised to reach that height; it still takes no damage landing.
+- Tests: three new ones (six blocks over a gap of three, three over three, a 14-block pillar: it must leap and get to
+  you), and the climbing test now uses a 16-block tower (too tall to leap, under the test room's ceiling at 20). Both
+  tests put the player up on the tower only after the creature has appeared (from up there no spot to appear within
+  reach is found).
+- README (Forge and Fabric): the leap now says about fifteen blocks and describes leaping up a pillar.

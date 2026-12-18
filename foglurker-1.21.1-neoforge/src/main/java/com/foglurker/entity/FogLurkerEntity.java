@@ -125,8 +125,11 @@ public class FogLurkerEntity extends PathfinderMob {
     public static final double LEAP_BACK_DISTANCE = 1.5;
     public static final int LEAP_BACK_TICKS = 24;
     public static final int LEAP_WIGGLE_TICKS = 24;
-    /** How high it can leap, in blocks (the top of its arc above where it springs from). */
-    public static final double LEAP_HEIGHT = 5.5;
+    /**
+     * How high it can leap, in blocks (the top of its arc above where it springs from): onto anything up to fifteen
+     * blocks above it.
+     */
+    public static final double LEAP_HEIGHT = 15.6;
     /** How long it rears up and gapes when it screams (the big one's "scream" animation). */
     public static final int SCREAM_TICKS = 30;
     /** How long the kick takes, and the tick of it the foot hits. */
@@ -578,6 +581,9 @@ public class FogLurkerEntity extends PathfinderMob {
     private boolean leapGrab;
     @Nullable
     private Vec3 leapTo;
+    /** A leap up the side of a pillar ({@link #leapOnto}): the middle of the pillar, which it pushes into to grab on. */
+    @Nullable
+    private Vec3 leapGrabInto;
 
     /** Why the last {@link #leapAt} did not leap (for the tests), or null. */
     @Nullable
@@ -634,6 +640,7 @@ public class FogLurkerEntity extends PathfinderMob {
                 return false;
             }
             leapGrab = true;
+            leapGrabInto = null;
             leapTo = to;
             leapWindup = LEAP_WINDUP;
             this.getNavigation().stop();
@@ -643,6 +650,7 @@ public class FogLurkerEntity extends PathfinderMob {
             return true;
         }
         leapGrab = false;
+        leapGrabInto = null;
         double rise = to.y - this.getY();
         Vec3 flat = new Vec3(to.x - this.getX(), 0, to.z - this.getZ());
         if (rise > LEAP_HEIGHT - 0.5 || rise < -6 || flat.length() > 12) {
@@ -670,6 +678,47 @@ public class FogLurkerEntity extends PathfinderMob {
         this.setAct(leapBack > 0 ? ACT_LEAP_BACK : ACT_LEAP_WIGGLE);
         return true;
     }
+
+    /**
+     * Server: up the side of a pillar (your tower, or the part of it left above a gap you broke out of it). It springs
+     * straight up beside the pillar to {@code face} (a spot against one side of it, at the height it grabs it), across
+     * onto that side at the top, and in toward {@code into} (the middle of the pillar) to cling to it; it climbs on
+     * from there. Up to {@link #LEAP_HEIGHT} blocks. It needs room straight above it, and across to the spot at the top.
+     * False, and nothing happens, when it cannot leap now or there is no room.
+     */
+    public boolean leapOnto(Vec3 face, Vec3 into) {
+        lastLeapRefusal = null;
+        if (!canLeap()) {
+            lastLeapRefusal = "cannot leap now (disguise " + getDisguise() + ", leaping " + isLeaping() + ", on ground "
+                    + standsOnSomething() + ", in water " + isInWater() + ", transforming " + isTransforming() + ")";
+            return false;
+        }
+        double up = face.y - this.getY();
+        Vec3 across = new Vec3(face.x - this.getX(), 0, face.z - this.getZ());
+        if (up < 0.5 || up > LEAP_HEIGHT || across.length() > 3) {
+            lastLeapRefusal = "too far up the pillar: up " + up + ", across " + across.length();
+            return false;
+        }
+        net.minecraft.world.phys.AABB start = this.getBoundingBox();
+        if (!this.level().noCollision(this, start.expandTowards(0, up + GRAB_OVERSHOOT + 0.1, 0))
+                || !this.level().noCollision(this, start.move(0, up, 0).expandTowards(0, GRAB_OVERSHOOT + 0.1, 0)
+                        .expandTowards(across.x, 0, across.z))) {
+            lastLeapRefusal = "no room to spring up beside the pillar";
+            return false;
+        }
+        leapGrab = true;
+        leapGrabInto = into;
+        leapTo = face;
+        leapWindup = LEAP_WINDUP;
+        this.getNavigation().stop();
+        this.setDeltaMovement(Vec3.ZERO);
+        this.level().broadcastEntityEvent(this, EVENT_LEAP);
+        this.playSound(ModSounds.BONE_CRACK.get(), 1.2F, 0.7F);
+        return true;
+    }
+
+    /** How far past the spot it grabs a pillar at the top of its leap goes (then it comes across onto the side). */
+    private static final double GRAB_OVERSHOOT = 0.5;
 
     /** Room for the whole arc from {@code box}: straight up to the top, across at the top, and down onto the spot. */
     private boolean arcClear(net.minecraft.world.phys.AABB box, double rise, Vec3 flat) {
@@ -755,6 +804,7 @@ public class FogLurkerEntity extends PathfinderMob {
         if (grabbed || (this.onGround() && leapAir > 2) || this.isInWater() || leapAir > 100 || !this.isAlive()) {
             leaping = false;
             leapGrab = false;
+            leapGrabInto = null;
             this.level().broadcastEntityEvent(this, EVENT_LAND);
             this.playSound(ModSounds.STEP_SPRINT.get(), 2.0F, 0.6F);
             this.playSound(ModSounds.BONE_CRACK.get(), 1.0F, 0.9F);
@@ -765,11 +815,12 @@ public class FogLurkerEntity extends PathfinderMob {
     private void spring(Vec3 to) {
         double rise = to.y - this.getY();
         Vec3 flat = new Vec3(to.x - this.getX(), 0, to.z - this.getZ());
-        double apex = leapGrab ? rise + 1.0 : Math.max(rise + 1.2, Math.min(LEAP_HEIGHT, 2.5 + flat.length() * 0.3));
+        double apex = leapGrab ? rise + (leapGrabInto != null ? GRAB_OVERSHOOT : 1.0)
+                : Math.max(rise + 1.2, Math.min(LEAP_HEIGHT, 2.5 + flat.length() * 0.3));
         // The speed up that reaches the top of the arc, and the ticks until it is back down at the spot's height
         // (a mob in the air: each tick it moves, loses 0.08 of its speed up and 2% of it, and 9% of its speed across).
         double lo = 0.3;
-        double hi = 1.6;
+        double hi = 2.4; // (enough for a leap of LEAP_HEIGHT and more)
         for (int i = 0; i < 24; i++) {
             double mid = (lo + hi) / 2;
             if (peak(mid) < apex) {
@@ -800,7 +851,22 @@ public class FogLurkerEntity extends PathfinderMob {
         double dz = to.z - this.getZ();
         double left = Math.sqrt(dx * dx + dz * dz);
         double speed;
-        if (leapGrab) {
+        if (leapGrab && leapGrabInto != null) {
+            if (v.y > 0 && this.getY() < to.y - 0.2) {
+                speed = 0; // straight up beside the pillar first
+            } else if (left > 0.05) {
+                speed = Math.min(left, 0.45); // across onto its side, at the top
+            } else {
+                // Against it: in toward the middle of the pillar, to cling to it (then it climbs on up).
+                double ix = leapGrabInto.x - this.getX();
+                double iz = leapGrabInto.z - this.getZ();
+                double in = Math.sqrt(ix * ix + iz * iz);
+                if (in > 1e-3) {
+                    this.setDeltaMovement(ix / in * 0.3, v.y, iz / in * 0.3);
+                }
+                return;
+            }
+        } else if (leapGrab) {
             speed = Math.min(left, 0.45); // (straight over to the pillar: it climbs from there)
         } else if (v.y > 0 && this.getY() < to.y + 0.6) {
             // Rising: in toward the edge as fast as the air allows but never into it, like a cat going up close to

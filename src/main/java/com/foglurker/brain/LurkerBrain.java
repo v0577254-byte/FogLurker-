@@ -1751,8 +1751,9 @@ public final class LurkerBrain {
     }
 
     /**
-     * In its true form it can leap about five blocks up: onto the ledge, pillar or roof you are on (when you are
+     * In its true form it can leap about fifteen blocks up: onto the ledge, pillar or roof you are on (when you are
      * close enough and it can see you), and now and then in one high pounce across open ground. Every 8 s at most.
+     * (Up a pillar you stand on, see {@link #leapUpPillar}.)
      * True while it is crouching or in the air (then it does not walk or dig).
      */
     private boolean leap(ServerPlayer t) {
@@ -1775,6 +1776,59 @@ public final class LurkerBrain {
             return true;
         }
         nextLeapAt = age + 20; // (something in the way of the arc: it looks again in a second)
+        return false;
+    }
+
+    /**
+     * Up the side of the pillar you stand on (your tower, or the part of it left above a gap you broke out of it): from
+     * beside it, it springs straight up to {@code grabY}, grabs on and climbs on from there. Under it or right up
+     * against it there is no room to spring, so first it steps out beside it, onto the nearest side with ground. True
+     * while this has the creature (stepping out, or the leap); false when it cannot leap now (then it climbs or digs as
+     * ever).
+     */
+    boolean leapUpPillar(BlockPos column, double grabY) {
+        if (mob.isLeaping()) {
+            return true;
+        }
+        if (age < nextLeapAt || !mob.canLeap() || !mob.onGround()) {
+            return false;
+        }
+        double up = grabY - mob.getY();
+        if (up < 1.0 || up > FogLurkerEntity.LEAP_HEIGHT - 0.5) {
+            return false;
+        }
+        Vec3 c = new Vec3(column.getX() + 0.5, grabY, column.getZ() + 0.5);
+        if (Math.hypot(c.x - mob.getX(), c.z - mob.getZ()) > 4.0) {
+            return false; // (it comes closer first, the usual way)
+        }
+        // Flat against one side (a corner would cut into the pillar), the nearest side first.
+        double face = 0.5 + mob.getBbWidth() / 2 + 0.02;
+        java.util.List<Direction> sides = new java.util.ArrayList<>(java.util.List.of(Direction.NORTH, Direction.EAST,
+                Direction.SOUTH, Direction.WEST));
+        sides.sort(java.util.Comparator.comparingDouble(d -> Math.hypot(c.x + d.getStepX() * face - mob.getX(),
+                c.z + d.getStepZ() * face - mob.getZ())));
+        for (Direction d : sides) {
+            Vec3 at = c.add(d.getStepX() * face, 0, d.getStepZ() * face);
+            if (Math.hypot(at.x - mob.getX(), at.z - mob.getZ()) <= 1.0 && mob.leapOnto(at, c)) {
+                nextLeapAt = age + 20 * 4;
+                return true;
+            }
+        }
+        // No room to spring from here: it steps out beside the pillar, onto the nearest side with ground and room.
+        for (Direction d : sides) {
+            Vec3 spot = new Vec3(c.x + d.getStepX() * (face + 0.1), mob.getY(), c.z + d.getStepZ() * (face + 0.1));
+            net.minecraft.world.phys.AABB box = mob.getBoundingBox().move(spot.x - mob.getX(), 0, spot.z - mob.getZ());
+            if (!level().noCollision(mob, box) || level().noCollision(mob, box.move(0, -0.3, 0))) {
+                continue;
+            }
+            if (Math.hypot(spot.x - mob.getX(), spot.z - mob.getZ()) < 0.25) {
+                nextLeapAt = age + 20; // (there already, and still no room above it: it looks again in a second)
+                return false;
+            }
+            mob.getNavigation().stop();
+            mob.getMoveControl().setWantedPosition(spot.x, spot.y, spot.z, speedFor(4.3));
+            return true;
+        }
         return false;
     }
 

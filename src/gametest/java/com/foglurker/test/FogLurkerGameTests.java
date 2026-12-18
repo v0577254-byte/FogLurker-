@@ -2897,23 +2897,79 @@ public final class FogLurkerGameTests {
         }
     }
 
+    @GameTest(template = "empty", batch = "towerleap", timeoutTicks = 700)
+    public static void itLeapsOntoThePartOfYourTowerAboveAGap(GameTestHelper h) {
+        towerLeap(h, 3, 9, 6.5); // (the owner's video: six blocks of tower left over a gap of three)
+    }
+
+    @GameTest(template = "empty", batch = "towerleap2", timeoutTicks = 700)
+    public static void itLeapsOntoAShortPartOfYourTowerAboveAGap(GameTestHelper h) {
+        towerLeap(h, 3, 6, 4.5); // (a six-block tower with the three blocks under the top three broken out)
+    }
+
+    @GameTest(template = "empty", batch = "towerleap3", timeoutTicks = 700)
+    public static void itLeapsFarUpATallPillar(GameTestHelper h) {
+        towerLeap(h, 0, 14, 5.5);
+    }
+
+    /**
+     * Your tower from {@code from} up to (not including) {@code to}, with you on top: it leaps up beside it, grabs on and
+     * gets you.
+     */
+    private static void towerLeap(GameTestHelper h, int from, int to, double startX) {
+        logged(h, () -> {
+            flatten(h, 24);
+            ServerLevel level = h.getLevel();
+            for (int y = from; y < to; y++) {
+                level.setBlockAndUpdate(h.absolutePos(new net.minecraft.core.BlockPos(1, y, 1)),
+                        net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState());
+            }
+            ServerPlayer p = player(h, 1.5, 4.5); // (beside the tower until it is time to go up)
+            kickOtherPlayers(level.getServer(), p);
+            Vec3 top = h.absoluteVec(new Vec3(1.5, to, 1.5));
+            h.runAfterDelay(60, () -> logged(h, () -> {
+                p.setHealth(20F);
+                FogLurkerEntity l = hunter(h, p, startX, 1.5);
+                // (Up on your tower only now: from up there it finds no spot to appear within reach of you.)
+                p.teleportTo(level, top.x, top.y, top.z, 0F, 0F);
+                p.setOnGround(true); // (a real client says so; this test player has none)
+                boolean[] leapt = {false};
+                double[] highest = {l.getY()};
+                h.succeedWhen(() -> {
+                    p.setOnGround(true);
+                    leapt[0] |= l.isLeaping();
+                    if (l.isLeaping()) {
+                        highest[0] = Math.max(highest[0], l.getY());
+                    }
+                    check(!l.isRemoved(), "it gave up (" + l.brain().describe() + ")");
+                    check(leapt[0], "it should leap up beside your tower (last refusal: " + l.lastLeapRefusal + ", "
+                            + l.brain().describe() + ", y " + l.getY() + " vs " + p.getY() + ")");
+                    check(p.getHealth() < 20F, "it has not got up to you yet (" + l.brain().describe() + ", y " + l.getY()
+                            + " vs " + p.getY() + ", highest in a leap " + highest[0] + ")");
+                    l.brain().vanish(false);
+                });
+            }));
+        });
+    }
+
     @GameTest(template = "empty", batch = "climb", timeoutTicks = 900)
     public static void climbsYourTower(GameTestHelper h) {
         logged(h, () -> {
             flatten(h, 24);
             ServerLevel level = h.getLevel();
-            // A 6 block deepslate tower (it cannot dig through it) with the player on top.
-            for (int y = 0; y < 6; y++) {
+            // A 16 block deepslate tower (it cannot dig through it, and it is too tall to leap) with the player on top (the
+            // test room's ceiling is 20 blocks up).
+            for (int y = 0; y < 16; y++) {
                 level.setBlockAndUpdate(h.absolutePos(new net.minecraft.core.BlockPos(1, y, 1)),
                         net.minecraft.world.level.block.Blocks.DEEPSLATE.defaultBlockState());
             }
-            ServerPlayer p = player(h, 1.5, 1.5);
+            ServerPlayer p = player(h, 1.5, 4.5); // (beside the tower until it is time to go up)
             kickOtherPlayers(level.getServer(), p);
-            Vec3 top = h.absoluteVec(new Vec3(1.5, 6, 1.5));
-            p.teleportTo(level, top.x, top.y, top.z, 0F, 0F);
+            Vec3 top = h.absoluteVec(new Vec3(1.5, 16, 1.5));
             h.runAfterDelay(80, () -> logged(h, () -> {
                 p.setHealth(20F);
                 FogLurkerEntity l = hunter(h, p, 6.5, 1.5);
+                p.teleportTo(level, top.x, top.y, top.z, 0F, 0F);
                 double[] fastestClimb = {0};
                 h.succeedWhen(() -> {
                     if (l.isClimbing()) { // (checked every tick until it passes)
