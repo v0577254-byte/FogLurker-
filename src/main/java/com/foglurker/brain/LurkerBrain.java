@@ -1763,9 +1763,11 @@ public final class LurkerBrain {
         double rise = t.getY() - mob.getY();
         Vec3 flat = new Vec3(t.getX() - mob.getX(), 0, t.getZ() - mob.getZ());
         double across = flat.length();
-        boolean up = rise >= 1.8 && rise <= FogLurkerEntity.LEAP_HEIGHT - 0.6 && across >= 1.0
-                && across <= FogLurkerEntity.LEAP_ACROSS;
-        boolean pounce = Math.abs(rise) < 1.5 && across >= 6.0 && across <= FogLurkerEntity.LEAP_ACROSS
+        // No set least distance: it leaps as far as it takes to reach you (up: higher than it can step or jump;
+        // across: further than its bite reaches), up to LEAP_HEIGHT up and LEAP_ACROSS across.
+        double bite = mob.isBig() ? 2.7 : 2.3;
+        boolean up = rise >= 1.8 && rise <= FogLurkerEntity.LEAP_HEIGHT - 0.6 && across <= FogLurkerEntity.LEAP_ACROSS;
+        boolean pounce = Math.abs(rise) < 1.5 && across > bite && across <= FogLurkerEntity.LEAP_ACROSS
                 && mob.getRandom().nextFloat() < 0.06F;
         if ((!up && !pounce) || !mob.hasLineOfSight(t)) {
             return false;

@@ -2520,3 +2520,8 @@ builds.
   up onto a ledge, roof or pillar both reach 10 blocks across, and it now leaps up at you from up to 10 blocks away (was 7).
   New test: it refuses a leap 10.5 blocks across and lands one 9.5 blocks across on the spot. README (Forge and Fabric)
   updated.
+- **Then 15 blocks across, and no set least distance** (owner request: "max for both is 15, minimum is what it takes to
+  reach you"): a leap goes up to 15 blocks up and 15 across. It leaps up at you from anywhere within 15 blocks across
+  (it used to need you at least a block out to the side), and pounces across open ground from any distance its bite does
+  not reach (it used to need 6 blocks). It still only leaps up at you when you are higher than it can step or jump
+  (1.8 blocks). The test now refuses 15.5 blocks across and lands one of 14.5 on the spot.

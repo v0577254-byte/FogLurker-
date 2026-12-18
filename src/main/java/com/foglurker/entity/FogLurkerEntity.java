@@ -131,7 +131,7 @@ public class FogLurkerEntity extends PathfinderMob {
      */
     public static final double LEAP_HEIGHT = 15.6;
     /** How far across it can leap, in blocks (from where it springs to where it lands). */
-    public static final double LEAP_ACROSS = 10.0;
+    public static final double LEAP_ACROSS = 15.0;
     /** How long it rears up and gapes when it screams (the big one's "scream" animation). */
     public static final int SCREAM_TICKS = 30;
     /** How long the kick takes, and the tick of it the foot hits. */
