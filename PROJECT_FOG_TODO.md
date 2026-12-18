@@ -1160,31 +1160,34 @@ inventory). It is listed here as **Phase 6b, dimension infrastructure**, under P
 | Section | Phase | Depends on |
 | --- | --- | --- |
 | G1 Dimensional lore, G8 the early journal | 0 (lore bible, timeline), 2 (the journal as a document) | 0; F4, F7 (canon) |
-| **6b Dimension infrastructure** (registration, lazy generation, safe transfers, a reliable way out, no inventory loss or duplication, multiplayer and dedicated servers) | 6b, new | 6 (spatial illusions), G9 |
+| **6b Dimension infrastructure** (registration, lazy generation, safe transfers, the Dimensional Anchor and a fallback exit, no inventory loss or duplication, private per-player memory sessions and their clean-up, one shared Dimension ∞ per server, multiplayer and dedicated servers) | 6b, new | 6 (spatial illusions), G9; decisions 6, 7 below |
 | G5 The Fourth Axis | 6 / 6b (Part B §7's anomalies as a whole place) | 6, 6b, 2 (diagrams), 4 (research equipment) |
 | G7 Anomaly catalogue F-003 to F-010 | 7 (original anomalies), with records in 2 and containment in 4–5 | 2, 4, 5; F-007 also 6b |
 | G6 FS-19: The Residual | after 5 (the real FS-19 ruins exist first, so the differences mean something) | 5, 6b, D6 (contradictory versions), F7 |
-| G4 The Forgotten World (memory event) | after 3 (his human appearance) and D3 (the childhood home) | 2 (the lore book), 3, 6b, a safe player-state swap, D3 |
-| G2 Dimension ∞, G3 F-∞ encounters | late, after 7 and 6b (the rarest place in the game) | 0 (F-∞ canon), 6b, 7; a calm F-001 state like D3's |
+| G4 The Forgotten World (memory event) | after 3 (his human appearance) and D3 (the childhood home) | 2 (the lore book), 3, 6b, a safe player-state swap, D3; the Day of Death schedule (Part E, no memory events during it); a saved per-player completion record (decision 8) |
+| G2 Dimension ∞, G3 F-∞ encounters | late, after 7 and 6b (the rarest place in the game) | 0 (F-∞ canon), 6b, 7; a calm F-001 state like D3's that outranks ENRAGED, FRENZIED and ASCENDED FORM inside Dimension ∞ only (decision 4), so after Parts E and F8 |
 | G9 Technical and accessibility requirements | cross-cutting, every phase | — |
 
-Soundtrack (G2): new motifs for Dimension ∞, the Fourth Axis and the memory event belong with D9 (the six motifs
-already rendered and stored in `tools/soundtrack/` are a base; the human-past motif fits the memory event).
+Soundtrack (G2): new motifs for Dimension ∞, the Fourth Axis and the memory event belong with D9. The six motifs
+already rendered and stored in `tools/soundtrack/` stay as they are; the dimensional ambient music will be the owner's own
+`.ogg` files (decision 10).
 
 **Possible conflicts with earlier parts (notes, not decisions):**
 - **The real name (Part D decision 1):** it is revealed only inside his childhood home. The memory event (G4) recreates
   his childhood, starting in his bedroom. Whether that counts as "inside his childhood home" (so the name may appear
-  there) or not (so it stays hidden there too) is open.
+  there) or not (so it stays hidden there too) is open. *Resolved: decision 1.*
 - **Sleeping (Part E decision 3 and existing mechanics):** G4 starts from ordinary sleep. Today sleep already carries
   the sleep-paralysis scare, the sleep vision, and sleeping early skipping a visit night (kept on the owner's
   instruction); during the Day of Death sleep is blocked. The memory event must not change any of these, and the order
   between them is open. In multiplayer, a player inside the memory must not block or force the night skip for others.
+  *Resolved: decision 2 (the order against the sleep scares on the same sleep is still open, see below).*
 - **His human appearance (Part B §12, Phase 8):** G4 shows his childhood from his own perspective and changes the
   player's appearance. If that appearance is his human form, it is shown before the secret ending's restoration. It must
-  give no clue to the potion (F10, G9), and whether it shows his face at all is open.
+  give no clue to the potion (F10, G9), and whether it shows his face at all is open. *Resolved: decision 3.*
 - **F-001's states (Part F naming, Part E priorities):** in Dimension ∞ he drops all hostility (G3), like the D3 window
   encounter. How this ranks against ENRAGED (Day of Death), FRENZIED and ASCENDED FORM is open; the safe reading is that
-  a calm encounter inside Dimension ∞ never starts while any of those is active.
+  a calm encounter inside Dimension ∞ never starts while any of those is active. *Resolved otherwise: decision 4 (the
+  calm encounter outranks them inside Dimension ∞).*
 - **FS-19 (Part F decision: explorable ruins of the original):** The Residual (G6) is a second, reconstructed FS-19 with
   deliberate differences. Both must exist without either being called the "true" one; its differences fit Part D6's
   contradictory versions.
@@ -1193,31 +1196,77 @@ already rendered and stored in `tools/soundtrack/` are a base; the human-past mo
   impossible geometry only inside the new dimensions.
 - **Numbering:** F-000 (F-∞), F-001 and F-002 are subjects (beings). G7 gives F-003 to F-010 to objects, places and one
   entity. Whether objects share the subjects' series, or the series simply continues, is open (G7 as given continues
-  it).
+  it). *Resolved: decision 9.*
 - **Builds:** G9 says Forge 1.20.1 first, then Fabric 1.21.1. The project's CLAUDE.md has NeoForge 1.21.1 as a third
-  active build; every change goes to all three.
+  active build; every change goes to all three. *Resolved: decision 11.*
 - **The creature and dimensions today:** the creature cannot change dimension, and `overworldOnly` keeps it in the
   Overworld by default. Its appearances inside the new dimensions would be scripted manifestations, not the normal
   hunting creature.
 - **Fictional coordinate distortions (G2, optional):** only what the player is shown may change (for example the debug
   screen's numbers). Real positions, saves, the installation and the operating system are never touched, as G2 says.
 
-**Unresolved decisions (for the owner):**
-1. Dimension ∞: the exact entry conditions (pending owner approval, as given), and how many are made public.
-2. The reliable way out of every new dimension: what it is (an item, a place, a time limit, waking up), and that it
-   always works, also on a server.
-3. One shared Dimension ∞ / Fourth Axis / Residual for all players, or each player's own.
-4. The memory event's trigger: how rare, any prerequisite (for example having found the childhood home or a document),
-   once per player or repeatable, and its order against the sleep-paralysis scare, the sleep vision and the Day of Death.
-5. The real name inside the memory event (see the conflict above).
-6. The player's appearance during the memory: his childhood self as a human (and how much of him is shown), or kept
-   vague.
-7. F-001's calm encounter in Dimension ∞ against ENRAGED, FRENZIED and ASCENDED FORM.
-8. The FS-19 Residual's researcher NPCs: only scenery, or ones that talk (and whether they notice the player).
-9. Anomaly numbering for F-003 to F-010 (continue the subjects' series, or a separate prefix for objects), and whether
-   any of them can appear outside the facility and the new dimensions.
-10. Soundtrack: how the new motifs are made (the synthesis kit, or supplied by the owner).
-11. Whether the optional fictional coordinate distortion is wanted at all, and where it shows.
+**Owner decisions for Part G (18 Dec 2026), final:**
+1. **Subject F-001's real name:** it may appear inside his original childhood home and inside its recreation in the
+   childhood memory dimension. Everywhere else he is Subject F-001, and every other identity record has his real name
+   redacted. (This widens Part D decision 1 to the recreation; C4's redacted identity records stay redacted.)
+2. **Sleeping and memory events:**
+   - Preserve all existing sleeping mechanics and sleep-related scares.
+   - Preserve the existing rule allowing early sleeping to skip a visit night.
+   - Memory events cannot occur during the Day of Death.
+   - Memory events must not interfere with multiplayer sleep requirements or force other players to skip the night.
+   - Memory events remain independently configurable.
+3. **Human appearance:** Subject F-001's original human appearance may be shown during childhood memory sequences. This
+   must not reveal the secret restoration ending, potion, ingredients or recipe. The existing single explicit clue to the
+   restoration ending is preserved (Part B §12).
+4. **Dimension ∞ behaviour priority:** within Dimension ∞, the special calm encounter takes temporary priority over
+   ENRAGED, FRENZIED, ASCENDED FORM and ordinary stalking and pursuit behaviour. Outside Dimension ∞ the normal state
+   priority system applies again (Part E decision 4, Part F naming). Ongoing event timers are not permanently reset, and
+   the FogLurker's behaviour toward players in other dimensions is not altered.
+5. **Dimension ∞ entry conditions:** left undecided until development begins. Entry is exceptionally rare, mysterious and
+   connected to the dimensional lore. Not implemented or finalized without owner approval.
+6. **Guaranteed dimensional exit:** an original item, provisionally named the **Dimensional Anchor**:
+   - given automatically on entering a relevant dimension;
+   - returns the player to their original safe location;
+   - cannot be accidentally lost for good;
+   - with a fallback escape mechanism if the normal exit fails;
+   - so that no player is ever permanently trapped.
+7. **Dimension instances:**
+   - Childhood memory dimensions: private, isolated per-player sessions.
+   - Dimension ∞: shared between the players on the same server.
+   - Players outside these dimensions remain unaffected by dimension-specific encounters.
+   - Completed memory sessions are cleaned up (no leftover memory use, entities or loaded chunks).
+8. **Childhood memory rarity:**
+   - Default: 0.5% per eligible sleep (1 in 200), configurable.
+   - Naturally only once per player per world.
+   - Completion is saved across restarts, and only marked once the player successfully finishes it.
+   - Administrators can reset it on purpose.
+9. **Anomaly designations:** F-003 to F-010 stay as given (G7) and are reserved in the canonical lore bible (Phase 0) so
+   no later anomaly takes them.
+10. **Original soundtrack:** the owner will supply original, externally produced `.ogg` files. The six established
+    motifs are preserved, and additional dimensional ambient music is planned. No placeholder music is generated and no
+    soundtrack work starts without authorization.
+11. **Supported builds:** all three active builds, Forge 1.20.1, Fabric 1.21.1 and NeoForge 1.21.1; Forge 1.20.1 first
+    for development and validation, then ported to the other two, following CLAUDE.md.
+
+Also recorded with these decisions: the plan stays reserved until 25 December 2026, and **25 December is not
+authorization to begin development**: that waits for the owner's explicit approval.
+
+**Still unresolved (for the owner):**
+1. Dimension ∞'s exact entry conditions (decision 5: until development begins), and how many are made public.
+2. The Dimensional Anchor's details: what the fallback escape is (for example a timed return, or a command for
+   administrators), what happens to the anchor after use, and what counts as the "original safe location" if the bed or
+   spot is gone.
+3. The Fourth Axis and the FS-19 Residual: shared per server, or per player (decision 7 covers only the memory
+   dimensions and Dimension ∞).
+4. What makes a sleep "eligible" for a memory event (for example: not during the Day of Death; only with a bed; any
+   prerequisite such as having found the childhood home), and its order against the sleep-paralysis scare and the sleep
+   vision when both could happen on the same sleep.
+5. What a player inside a memory session counts as for the night skip (decision 2 says it must not block or force it;
+   whether they count as asleep, awake or absent is open).
+6. The form of the administrative reset (a command and who may use it).
+7. The FS-19 Residual's researcher NPCs: only scenery, or ones that talk (and whether they notice the player).
+8. Whether any of F-003 to F-010 can appear outside the facility and the new dimensions.
+9. Whether the optional fictional coordinate distortion (G2) is wanted, and where it shows.
 
 ## G1. Dimensional Lore
 
