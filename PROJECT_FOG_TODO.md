@@ -1149,6 +1149,287 @@ Only update this file. Do not write implementation code, generate assets, modify
 numbers, build JARs, port features or publish releases. Wait for explicit authorization from the project owner before
 beginning implementation.
 
+# Part G — Dimensional anomalies and memory events (owner's text, appended 18 Dec 2026)
+
+**Where these fit in the phases of Part A (a note, not a change to Part A):**
+
+Part G needs one thing no earlier part does: **dimensions the player travels to** (G2, G4, G5, G6). That is new ground
+for the mod (today the creature cannot change dimension, and nothing moves a player between dimensions or swaps their
+inventory). It is listed here as **Phase 6b, dimension infrastructure**, under Phase 6.
+
+| Section | Phase | Depends on |
+| --- | --- | --- |
+| G1 Dimensional lore, G8 the early journal | 0 (lore bible, timeline), 2 (the journal as a document) | 0; F4, F7 (canon) |
+| **6b Dimension infrastructure** (registration, lazy generation, safe transfers, a reliable way out, no inventory loss or duplication, multiplayer and dedicated servers) | 6b, new | 6 (spatial illusions), G9 |
+| G5 The Fourth Axis | 6 / 6b (Part B §7's anomalies as a whole place) | 6, 6b, 2 (diagrams), 4 (research equipment) |
+| G7 Anomaly catalogue F-003 to F-010 | 7 (original anomalies), with records in 2 and containment in 4–5 | 2, 4, 5; F-007 also 6b |
+| G6 FS-19: The Residual | after 5 (the real FS-19 ruins exist first, so the differences mean something) | 5, 6b, D6 (contradictory versions), F7 |
+| G4 The Forgotten World (memory event) | after 3 (his human appearance) and D3 (the childhood home) | 2 (the lore book), 3, 6b, a safe player-state swap, D3 |
+| G2 Dimension ∞, G3 F-∞ encounters | late, after 7 and 6b (the rarest place in the game) | 0 (F-∞ canon), 6b, 7; a calm F-001 state like D3's |
+| G9 Technical and accessibility requirements | cross-cutting, every phase | — |
+
+Soundtrack (G2): new motifs for Dimension ∞, the Fourth Axis and the memory event belong with D9 (the six motifs
+already rendered and stored in `tools/soundtrack/` are a base; the human-past motif fits the memory event).
+
+**Possible conflicts with earlier parts (notes, not decisions):**
+- **The real name (Part D decision 1):** it is revealed only inside his childhood home. The memory event (G4) recreates
+  his childhood, starting in his bedroom. Whether that counts as "inside his childhood home" (so the name may appear
+  there) or not (so it stays hidden there too) is open.
+- **Sleeping (Part E decision 3 and existing mechanics):** G4 starts from ordinary sleep. Today sleep already carries
+  the sleep-paralysis scare, the sleep vision, and sleeping early skipping a visit night (kept on the owner's
+  instruction); during the Day of Death sleep is blocked. The memory event must not change any of these, and the order
+  between them is open. In multiplayer, a player inside the memory must not block or force the night skip for others.
+- **His human appearance (Part B §12, Phase 8):** G4 shows his childhood from his own perspective and changes the
+  player's appearance. If that appearance is his human form, it is shown before the secret ending's restoration. It must
+  give no clue to the potion (F10, G9), and whether it shows his face at all is open.
+- **F-001's states (Part F naming, Part E priorities):** in Dimension ∞ he drops all hostility (G3), like the D3 window
+  encounter. How this ranks against ENRAGED (Day of Death), FRENZIED and ASCENDED FORM is open; the safe reading is that
+  a calm encounter inside Dimension ∞ never starts while any of those is active.
+- **FS-19 (Part F decision: explorable ruins of the original):** The Residual (G6) is a second, reconstructed FS-19 with
+  deliberate differences. Both must exist without either being called the "true" one; its differences fit Part D6's
+  contradictory versions.
+- **Part B §7 and D5:** looping corridors, bigger-inside rooms and shifting rooms are planned as Overworld illusions
+  there; G5 and F-009 make them places. Both can stay: illusions in the Overworld (never touching player builds), real
+  impossible geometry only inside the new dimensions.
+- **Numbering:** F-000 (F-∞), F-001 and F-002 are subjects (beings). G7 gives F-003 to F-010 to objects, places and one
+  entity. Whether objects share the subjects' series, or the series simply continues, is open (G7 as given continues
+  it).
+- **Builds:** G9 says Forge 1.20.1 first, then Fabric 1.21.1. The project's CLAUDE.md has NeoForge 1.21.1 as a third
+  active build; every change goes to all three.
+- **The creature and dimensions today:** the creature cannot change dimension, and `overworldOnly` keeps it in the
+  Overworld by default. Its appearances inside the new dimensions would be scripted manifestations, not the normal
+  hunting creature.
+- **Fictional coordinate distortions (G2, optional):** only what the player is shown may change (for example the debug
+  screen's numbers). Real positions, saves, the installation and the operating system are never touched, as G2 says.
+
+**Unresolved decisions (for the owner):**
+1. Dimension ∞: the exact entry conditions (pending owner approval, as given), and how many are made public.
+2. The reliable way out of every new dimension: what it is (an item, a place, a time limit, waking up), and that it
+   always works, also on a server.
+3. One shared Dimension ∞ / Fourth Axis / Residual for all players, or each player's own.
+4. The memory event's trigger: how rare, any prerequisite (for example having found the childhood home or a document),
+   once per player or repeatable, and its order against the sleep-paralysis scare, the sleep vision and the Day of Death.
+5. The real name inside the memory event (see the conflict above).
+6. The player's appearance during the memory: his childhood self as a human (and how much of him is shown), or kept
+   vague.
+7. F-001's calm encounter in Dimension ∞ against ENRAGED, FRENZIED and ASCENDED FORM.
+8. The FS-19 Residual's researcher NPCs: only scenery, or ones that talk (and whether they notice the player).
+9. Anomaly numbering for F-003 to F-010 (continue the subjects' series, or a separate prefix for objects), and whether
+   any of them can appear outside the facility and the new dimensions.
+10. Soundtrack: how the new motifs are made (the synthesis kit, or supplied by the owner).
+11. Whether the optional fictional coordinate distortion is wanted at all, and where it shows.
+
+## G1. Dimensional Lore
+
+- [ ] Establish four-dimensional spatial anomalies as a central component of Project F.O.G.
+- [ ] Connect dimensional anomalies to Subject F-001's original human abilities.
+- [ ] Preserve the distinction between four spatial dimensions and time.
+- [ ] Introduce the possibility that F-001 discovered an unknown presence before joining Project F.O.G.
+- [ ] Leave its possible connection to F-∞ unconfirmed.
+- [ ] Maintain consistency with the existing canonical timeline.
+
+## G2. Dimension ∞ — The Unobservable
+
+An extraordinarily rare dimension potentially associated with Subject F-000 / 451208 / F-∞.
+
+### Environment
+
+- [ ] No visible sun or moon.
+- [ ] No conventional day/night cycle.
+- [ ] Vast, seemingly endless landscapes.
+- [ ] Floating structures and isolated platforms.
+- [ ] Impossible architectural geometry.
+- [ ] Corridors that return players to their starting positions.
+- [ ] Structures significantly larger internally than externally.
+- [ ] Distant silhouettes that remain unreachable.
+- [ ] Environment changes when players look away.
+- [ ] Localized gravity anomalies.
+- [ ] Original atmospheric soundtrack.
+- [ ] Unusual environmental sounds.
+- [ ] Optional fictional coordinate distortions.
+
+The dimension should feel fundamentally different from the Overworld, Nether and End.
+
+Do not actually corrupt coordinates, save files, Minecraft installations or operating system functionality. Simulate
+impossible spatial effects safely within the game.
+
+### Access
+
+- [ ] Make entry exceptionally rare and mysterious.
+- [ ] Avoid ordinary craftable portals.
+- [ ] Connect potential entry conditions to dimensional disturbances and classified Project F.O.G. research.
+- [ ] Do not reveal every access condition publicly.
+- [ ] Always provide a reliable escape mechanism.
+- [ ] Never permanently trap players.
+
+Exact entry conditions remain pending owner approval.
+
+## G3. F-∞ encounters
+
+- [ ] Never reveal F-∞'s complete physical appearance.
+- [ ] Communicate its presence primarily through environmental changes, silhouettes and occasional dialogue.
+- [ ] Preserve its unknown origin and capabilities.
+- [ ] Establish that Dimension ∞ may be associated with F-∞ without confirming that it is its original home.
+- [ ] Do not introduce a conventional F-∞ boss fight.
+- [ ] Maintain the established lore that F-∞ appears capable of destroying F-001 but chooses not to because it finds
+  him entertaining.
+
+### F-001 encounter inside Dimension ∞
+
+- [ ] FogLurker temporarily abandons his ordinary hostile behavior.
+- [ ] He does not disguise himself or pursue the player during this encounter.
+- [ ] He stands motionless, observing the distant environment.
+- [ ] His behavior suggests caution toward an unidentified presence.
+
+Possible dialogue:
+
+```
+[UNKNOWN]: Fifty years.
+
+[UNKNOWN]: And you still haven't reached your potential.
+
+[UNKNOWN]: How entertaining.
+```
+
+Leave the speaker's identity technically unconfirmed.
+
+## G4. The Forgotten World — Childhood Dimension
+
+Introduce an exceptionally rare memory event accessible through ordinary sleeping.
+
+### Entry sequence
+
+- [ ] The player goes to sleep normally.
+- [ ] Instead of immediately waking in the Overworld, they enter a recreation of Subject F-001's childhood.
+- [ ] The player experiences his memories from his original human perspective.
+- [ ] Temporarily change the player's appearance and inventory.
+- [ ] Preserve the original player state securely.
+
+### Environment and progression
+
+- [ ] Subject F-001's childhood bedroom.
+- [ ] Mathematical competition trophies.
+- [ ] Textbooks and notebooks.
+- [ ] Friendly fictional family NPCs.
+- [ ] School classrooms.
+- [ ] Optional mathematical puzzles.
+- [ ] Early demonstrations of his extraordinary intellectual abilities.
+- [ ] Gradually introduce four-dimensional spatial perception.
+- [ ] Rooms begin displaying impossible geometry.
+- [ ] Objects appear from otherwise inaccessible perspectives.
+- [ ] Reveal his growing difficulty controlling this perception.
+- [ ] Discover an invitation from Project F.O.G.
+
+The sequence should begin peacefully before becoming increasingly mysterious.
+
+Preserve the established rule that his original human name is revealed exclusively within his childhood home.
+
+### Exit sequence
+
+- [ ] Return the player to their original bed or safe location.
+- [ ] Restore their original appearance, inventory, experience and equipment.
+- [ ] Leave behind an original lore book containing:
+
+```
+That was my life.
+
+Before they changed everything.
+```
+
+- [ ] Ensure disconnecting, dying or restarting during the sequence cannot cause inventory loss.
+- [ ] Avoid forcing every player to experience the sequence simultaneously.
+
+## G5. The Fourth Axis
+
+A dimension representing an incomplete three-dimensional interpretation of four-dimensional space.
+
+- [ ] Intersecting architectural spaces.
+- [ ] Impossible corridors.
+- [ ] Unusual spatial relationships.
+- [ ] Objects that appear different depending on observation angle.
+- [ ] Rooms connected through seemingly impossible pathways.
+- [ ] Original higher-dimensional mathematical diagrams.
+- [ ] Rare manifestations of F-001.
+- [ ] Experimental Project F.O.G. research equipment.
+
+Keep the dimension navigable despite its unusual geometry.
+
+## G6. FS-19: The Residual
+
+Introduce a mysterious reconstruction of FS-19 before its destruction.
+
+- [ ] Reconstructed containment chambers.
+- [ ] Operational laboratory equipment.
+- [ ] Fictional researcher NPCs.
+- [ ] Security terminals containing historical records.
+- [ ] Temporarily recreated versions of destroyed facility sections.
+- [ ] Contradictory differences compared with the real FS-19 ruins.
+- [ ] Non-graphic environmental evidence of the original containment failure.
+
+Never explicitly confirm whether this dimension is a memory, simulation, spatial reconstruction or something else.
+
+Do not reveal the identity of the unknown force responsible for FS-19's eventual destruction.
+
+## G7. Additional anomaly catalogue
+
+Plan the following original anomalies for future implementation:
+
+- [ ] F-003: An object occupying multiple locations simultaneously.
+- [ ] F-004: A staircase without a final step.
+- [ ] F-005: A mirror reflecting nonexistent rooms.
+- [ ] F-006: A telephone receiving transmissions from destroyed facilities.
+- [ ] F-007: A doorway occasionally connecting to another dimension.
+- [ ] F-008: A mathematical book whose completed equations change.
+- [ ] F-009: A room larger internally than its containing facility.
+- [ ] F-010: An unidentified entity visible exclusively in reflections.
+
+Create individual classifications, research documents and containment requirements.
+
+Do not copy existing SCP entities, models, documents or assets.
+
+## G8. Long-term mystery
+
+Introduce an early handwritten journal entry from Subject F-001:
+
+```
+I thought I was observing another dimension.
+
+Then I realized something was observing me back.
+```
+
+- [ ] Suggest that he encountered an unidentified presence before joining Project F.O.G.
+- [ ] Allow the FO-5 Council to investigate a possible connection to F-∞.
+- [ ] Leave the connection unresolved.
+- [ ] Develop this mystery across future major updates.
+
+## G9. Technical and accessibility requirements
+
+- [ ] Prioritize Forge 1.20.1.
+- [ ] Port to Fabric 1.21.1 after validation.
+- [ ] Preserve existing worlds and configurations.
+- [ ] Optimize dimension and structure generation.
+- [ ] Generate dimensions lazily where practical.
+- [ ] Prevent unnecessary chunk loading.
+- [ ] Ensure safe dimension transfers.
+- [ ] Prevent inventory duplication and loss.
+- [ ] Support multiplayer and dedicated servers.
+- [ ] Preserve all accessibility settings.
+- [ ] Make memory events and dimensional effects independently configurable.
+- [ ] Preserve the secret restoration ending.
+- [ ] Do not introduce new clues revealing the secret potion or its recipe.
+- [ ] Use entirely original assets and soundtracks.
+
+### Final execution rules for Part G (as given)
+
+Only append Part G to "PROJECT_FOG_TODO.md".
+
+Do not implement mechanics, register dimensions, generate structures, create assets, modify source code, change version
+numbers, build JARs, port features or publish anything.
+
+Record unresolved decisions separately.
+
+Wait for explicit authorization from the project owner before beginning development.
+
 ---
 
 # FINAL EXECUTION RULES (as given)
