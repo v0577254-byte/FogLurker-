@@ -83,8 +83,10 @@ Priorities: **P1** = do first / everything else needs it; **P2** = core of the e
   - existing documents are audited against the canonical timeline during development, and genuine contradictions are
     resolved without needlessly rewriting established lore.
 
-  (Note: the Torn Pages, the Field Journal's alternative in the abandoned shelter's loot, are not named; they are taken
-  as part of the Field Journal, unless the owner says otherwise.)
+  - **the Torn Pages** (owner, 18 Dec 2026): fragmented excerpts from the Field Journal; both items are kept, and the
+    Torn Pages stay consistent with the Field Journal's revised lore.
+
+**Planning is complete (owner, 18 Dec 2026).** No further planning revisions unless the owner explicitly asks for them.
 
 **Planned 3.0.0 feature list: FROZEN (owner, 18 Dec 2026).** The 3.0.0 expansion is exactly what Parts B–G plan, with
 every owner decision recorded in this file. Nothing is added to or removed from it without the owner's approval.
