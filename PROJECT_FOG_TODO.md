@@ -1160,12 +1160,12 @@ inventory). It is listed here as **Phase 6b, dimension infrastructure**, under P
 | Section | Phase | Depends on |
 | --- | --- | --- |
 | G1 Dimensional lore, G8 the early journal | 0 (lore bible, timeline), 2 (the journal as a document) | 0; F4, F7 (canon) |
-| **6b Dimension infrastructure** (registration, lazy generation, safe transfers; the Dimensional Anchor, consumed only on a successful return, with a nearest-safe-position and world-spawn fallback and an emergency return independent of it; shared instances for Dimension ∞ and the Fourth Axis, private per-player sessions for the Forgotten World and the Residual, cleaned up after completion, cancellation or expiry; no inventory loss or duplication; multiplayer and dedicated servers; `/fglurk dimension exit` and its button, always available; the 60-minute private-session expiry with a 5-minute warning, paused while disconnected; protected player-state restoration on death in private sessions, ordinary death in shared ones) | 6b, new | 6 (spatial illusions), G9; decisions 6, 7, 13, 14, 22, 23, 29 below |
+| **6b Dimension infrastructure** (registration, lazy generation, safe transfers; the Dimensional Anchor, consumed only on a successful return, with a nearest-safe-position and world-spawn fallback and an emergency return independent of it; shared instances for Dimension ∞ and the Fourth Axis, private per-player sessions for the Forgotten World and the Residual, cleaned up after completion, cancellation or expiry; no inventory loss or duplication; multiplayer and dedicated servers; `/fglurk dimension exit` and its button, always available; the 60-minute private-session expiry with a 5-minute warning, paused while disconnected; protected player-state restoration on death in private sessions, ordinary death in shared ones with a recovery route back and replacement of invalidated anchors without duplication; only designated story rewards leave a private session) | 6b, new | 6 (spatial illusions), G9; decisions 6, 7, 13, 14, 22, 23, 29, 31–33 below |
 | G5 The Fourth Axis | 6 / 6b (Part B §7's anomalies as a whole place) | 6, 6b, 2 (diagrams), 4 (research equipment) |
 | G7 Anomaly catalogue F-003 to F-010 | 7 (original anomalies), with records in 2 and containment in 4–5; exceptionally rare Overworld appearances of selected ones last | 2, 4, 5; F-007 also 6b; decisions 19, 27 (per-anomaly table; Overworld appearances optional and configurable) |
-| G6 FS-19: The Residual | after 5 (the real FS-19 ruins exist first, so the differences mean something) | 5, 6b (private per-player sessions), D6 (contradictory versions), F7; an original dialogue interface for the interactive researchers (decisions 18, 26: choices, branches, history, leave at once, optional voice acting, no external AI), which nothing in the mod has yet |
-| G4 The Forgotten World (memory event) | after 3 (his human appearance) and D3 (the childhood home) | 2 (the lore book), 3, 6b, a safe player-state swap, D3; the Day of Death schedule (Part E, no memory events during it); a saved per-player completion record (decision 8); the existing sleep scares choosing first (decision 15); the night-skip count (decision 16); `/fglurk story reset` with its 30-second click-to-confirm (decisions 17, 25); the list of events that block it (decision 24, which needs the Day of Death, midnight event, quiet spells, FRENZIED and ASCENDED FORM to say when they are active) |
-| G2 Dimension ∞, G3 F-∞ encounters | late, after 7 and 6b (the rarest place in the game) | 0 (F-∞ canon), 6b, 7; a calm F-001 state like D3's that outranks ENRAGED, FRENZIED and ASCENDED FORM inside Dimension ∞ only (decision 4), so after Parts E and F8; the dimensional HUD (decisions 20, 28: also in the Fourth Axis, selected disturbances, rare F-∞ manifestations and selected ASCENDED FORM encounters, so it also depends on F8); entry conditions pending (decisions 12, 21) |
+| G6 FS-19: The Residual | after 5 (the real FS-19 ruins exist first, so the differences mean something) | 5, 6b (private per-player sessions), D6 (contradictory versions), F7; an original dialogue interface for the interactive researchers (decisions 18, 26: choices, branches, history, leave at once, optional voice acting, no external AI), which nothing in the mod has yet; subtitles and the owner's own `.ogg` voice recordings when supplied (decision 34; all dialogue works without them); its documents kept only on a successful finish (decision 31) |
+| G4 The Forgotten World (memory event) | after 3 (his human appearance) and D3 (the childhood home) | 2 (the lore book), 3, 6b, a safe player-state swap, D3; the Day of Death schedule (Part E, no memory events during it); a saved per-player completion record (decision 8); the existing sleep scares choosing first (decision 15); the night-skip count (decision 16); `/fglurk story reset` with its 30-second click-to-confirm (decisions 17, 25); the lore book and other designated rewards only on a successful finish, an emergency exit never counting as completion (decisions 31, 32); the list of events that block it (decision 24, which needs the Day of Death, midnight event, quiet spells, FRENZIED and ASCENDED FORM to say when they are active) |
+| G2 Dimension ∞, G3 F-∞ encounters | late, after 7 and 6b (the rarest place in the game) | 0 (F-∞ canon), 6b, 7; a calm F-001 state like D3's that outranks ENRAGED, FRENZIED and ASCENDED FORM inside Dimension ∞ only (decision 4), so after Parts E and F8; the dimensional HUD (decisions 20, 28, 35: also in the Fourth Axis, selected disturbances, rare F-∞ manifestations and selected ASCENDED FORM encounters, so it also depends on F8; players can turn it off; exact triggers at development); entry conditions pending (decisions 12, 21) |
 | G9 Technical and accessibility requirements | cross-cutting, every phase | — |
 
 Soundtrack (G2): new motifs for Dimension ∞, the Fourth Axis and the memory event belong with D9. The six motifs
@@ -1375,19 +1375,49 @@ decision 22; 3 session expiry → decision 23; 4 conflicting events → decision
 6 researcher dialogue → decision 26; 7 Overworld anomalies → decision 27; 8 when the HUD shows → decision 28; 9 death in
 private sessions → decision 29.
 
+**Owner decisions for Part G, fourth set (18 Dec 2026), final:**
+
+30. **Dimension ∞ entry** (confirms decisions 5, 12 and 21): undecided until development begins; explicit owner
+    approval required. *Still pending.*
+31. **Private dimension rewards:**
+    - ordinary items collected inside private dimensions cannot be brought back;
+    - official lore documents, research records and designated storyline rewards can be kept after a successful
+      completion;
+    - the player's original inventory is preserved;
+    - repeated sessions never give duplicate rewards;
+    - cancelled or failed sessions give no completion rewards.
+32. **Emergency exit progression:** an emergency exit does not count as completion; the player may experience the event
+    again naturally; no permanent storyline penalty for leaving early; the player's original state is restored safely.
+33. **Shared dimension deaths:**
+    - ordinary Minecraft death and item-drop rules, including the keepInventory gamerule;
+    - dropped items stay in their dimension;
+    - the player respawns by ordinary Minecraft rules;
+    - a reliable recovery route back to that dimension is provided;
+    - an invalidated Dimensional Anchor is replaced automatically when needed, never duplicated.
+34. **Researcher voice acting:** original recordings will be supplied externally as `.ogg` files; all dialogue works
+    without voice acting; subtitles are included; audio production stays pending until the owner supplies it; no
+    external AI services, and no imitation of real people's voices.
+35. **Dimensional HUD triggers:** the exact encounter-specific triggers are finalized during development; the approved
+    HUD rules (decisions 20 and 28) stand; players can turn the HUD off independently.
+
+**Previous open list, now:** 1 entry conditions → still pending (decision 30); 2 rewards on a successful finish →
+decision 31; 3 emergency exit and progression → decision 32; 4 death in a shared dimension → decision 33; 5 voice
+acting → decision 34; 6 HUD triggers → decision 35 (finalized during development).
+
 **Still unresolved (for the owner):**
-1. Dimension ∞'s exact entry conditions (pending until development begins; decisions 5, 12, 21).
-2. Items found inside a private session when it is **finished successfully** (decision 29 covers death, decision 23
-   expiry): whether anything found there (for example a document in the Residual) comes back with the player, or only
-   the lore book G4 names.
-3. Whether leaving a private session with `/fglurk dimension exit` counts like expiry (not completion, the event can
-   come again) or ends it for good.
-4. Death in a shared dimension (ordinary death, decision 29): where the dropped items and the Dimensional Anchor go, and
-   whether the player can get back to them (the anchor must never be lost for good, decision 13).
-5. The researchers' optional voice acting (decision 26): supplied by the owner as audio files, like the soundtrack
-   (decision 10), or left out.
-6. The details marked "selected" in decision 28 (which disturbances and which ASCENDED FORM encounters show the HUD):
-   for development.
+1. **Dimension ∞'s entry conditions** (decisions 5, 12, 21, 30): pending until development begins, with explicit owner
+   approval. Decided together with them, because it changes how rare the place is: what decision 33's "reliable recovery
+   route" back to Dimension ∞ looks like after a death there (the Fourth Axis needs one too, but its entry is not
+   restricted the same way).
+
+**Pending development (implementation details, per the owner's rule: no further planning decision needed unless one
+turns out to affect gameplay, canon or player safety):**
+- which items count as "designated storyline rewards" for each private session (decision 31);
+- the exact HUD triggers (decision 35) and the "selected" encounters of decision 28;
+- how an invalidated anchor is detected and replaced (decision 33), and the form of the recovery route into the Fourth
+  Axis;
+- the emergency exit button's place in the dimensional interface (decision 22);
+- the dialogue interface's layout, history and subtitle presentation (decisions 26, 34).
 
 ## G1. Dimensional Lore
 
