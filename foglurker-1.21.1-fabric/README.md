@@ -1,4 +1,4 @@
-# Fog Lurker for Minecraft 1.21.1 (Fabric) — 2.11.0
+# Fog Lurker for Minecraft 1.21.1 (Fabric) — 2.12.0
 
 The whole Fog Lurker mod (the same one as the Forge 1.20.1 version in the folder above, public line), ported to
 **Fabric** and **Minecraft 1.21.1**: the creature and its disguises, the fog and mist, hauntings, sleep paralysis,
@@ -9,7 +9,16 @@ For Minecraft 1.21.1, where many modpacks are. This is the maintained Fabric ver
 (`../foglurker-1.21.11-fabric`) is legacy from Monday 14 Dec 2026, 07:00 (Budapest time) and stays at 2.11.0. Use the
 jar that matches your Minecraft version.
 
-## New in 2.11.0 (same as Forge 2.11.0)
+## New in 2.12.0 (same as Forge 2.12.0): the Christmas update
+
+Everything of Forge 2.12.0 (see the main README for what it all does): a **setup menu** for every new world (nothing of
+the mod runs until it is answered, or SKIP CONFIG keeps the config's values), a **warning before a new world** with
+accessibility settings, **the Crucifix**, **enraged**, **chase music**, **churches**, **winter omens**, **signs**,
+**naughty or nice** (`/foglurker points`, `/foglurker santa`), **atmosphere**, a **mind** that slips up, goes quiet and
+learns how you get away (`/foglurker quietspell start|stop`), **leaps** up to 15 blocks up and 15 across (and up the side
+of your tower), secret advancements, new animations and sounds, and a foggy title screen.
+
+## In 2.11.0 (same as Forge 2.11.0)
 
 - **Accessibility settings** in `config/foglurker-client.toml` under `[accessibility]`: `cameraShake`, `flashes`,
   `jumpscareFaces` and `scareVolume` (0–100%, only the mod's own sounds).
@@ -362,7 +371,7 @@ jar that matches your Minecraft version.
 ## Installing
 
 1. Install **Fabric Loader 0.20.1 or newer** for Minecraft **1.21.1** (in Prism Launcher: a 1.21.1 instance with Fabric).
-2. Put **Fabric API** (0.116 or newer for 1.21.1) and `FogLurker-2.11.0-Fabric-1.21.1.jar` in `mods/`, on the server
+2. Put **Fabric API** (0.116 or newer for 1.21.1) and `FogLurker-2.12.0-Fabric-1.21.1.jar` in `mods/`, on the server
    and every client.
 3. Optional, for voices: **Simple Voice Chat** (Fabric, 1.21.1) on the server and every client.
 
@@ -385,7 +394,7 @@ The config files are the same as on Forge: `config/foglurker-common.toml` and `c
 Gradle runs on **Java 25** (Fabric Loom needs it); the mod is built for Java 21.
 
 ```bash
-./gradlew build               # -> build/libs/FogLurker-2.11.0-Fabric-1.21.1.jar
+./gradlew build               # -> build/libs/FogLurker-2.12.0-Fabric-1.21.1.jar
 ./gradlew runGametest         # all 88 in-game tests on a game-test server (build/gametest/junit.xml)
 ./gradlew runClient -Pshowcase   # dev check: makes a world, runs the commands, saves screenshots
 ```

@@ -1,4 +1,4 @@
-# Fog Lurker for Minecraft 1.21.1 (NeoForge) — 2.11.0
+# Fog Lurker for Minecraft 1.21.1 (NeoForge) — 2.12.0
 
 The whole Fog Lurker mod (the same one as the Forge 1.20.1 version in the folder above and the Fabric 1.21.1 version
 in `../foglurker-1.21.1-fabric`), for **NeoForge** and **Minecraft 1.21.1**: the creature and its disguises, the fog
@@ -9,15 +9,16 @@ command and config option works the same; see the main README for what it all do
 The game code is the Fabric 1.21.1 build's (the same Minecraft version); only the loader glue is NeoForge's:
 registration, events, networking and the client set-up. Use the jar that matches your loader and Minecraft version.
 
-## New in 2.11.0
+## New in 2.12.0
 
-The first NeoForge version. It has everything of Forge 2.11.0 and Fabric 2.11.0 (see their READMEs).
+The first NeoForge version. It has everything of Forge 2.12.0 and Fabric 2.12.0, the Christmas update (see their
+READMEs).
 
 ## Installing
 
 1. Install **NeoForge 21.1** (21.1.0 or newer) for Minecraft **1.21.1** (in Prism Launcher: a 1.21.1 instance with
    NeoForge).
-2. Put `FogLurker-2.11.0-NeoForge-1.21.1.jar` in `mods/`, on the server and every client.
+2. Put `FogLurker-2.12.0-NeoForge-1.21.1.jar` in `mods/`, on the server and every client.
 3. Optional, for voices: **Simple Voice Chat** (NeoForge, 1.21.1) on the server and every client.
 
 GeckoLib (which draws the creature) is inside the jar: you do not need to download it. No other mod is needed.
@@ -38,7 +39,7 @@ The config files are the same as on Forge and Fabric: `config/foglurker-common.t
 Gradle runs on **Java 21 or newer**; the mod is built for Java 21.
 
 ```bash
-./gradlew build                  # -> build/libs/FogLurker-2.11.0-NeoForge-1.21.1.jar
-./gradlew runGameTestServer      # all 138 in-game tests on a game-test server
+./gradlew build                  # -> build/libs/FogLurker-2.12.0-NeoForge-1.21.1.jar
+./gradlew runGameTestServer      # all the in-game tests on a game-test server
 ./gradlew runClient -PfoglurkerScene=menu   # dev check: the title screen at several sizes, saves screenshots
 ```

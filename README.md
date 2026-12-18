@@ -2,19 +2,20 @@
 
 <img src="docs/images/split_head.png" alt="Half creature, half player" width="256" align="right">
 
-A horror mod for Minecraft. Two versions are maintained, with the same features; a third is legacy:
+A horror mod for Minecraft. Three versions are maintained, with the same features; a fourth is legacy:
 
 | Minecraft | Loader | Jar | Source |
 | --- | --- | --- | --- |
 | **1.20.1** | Forge 47.x | `FogLurker-<version>.jar` | this folder (what this README describes) |
 | **1.21.1** | Fabric (with Fabric API) | `FogLurker-<version>-Fabric-1.21.1.jar` | [`foglurker-1.21.1-fabric/`](foglurker-1.21.1-fabric/README.md) |
+| **1.21.1** | NeoForge 21.1 | `FogLurker-<version>-NeoForge-1.21.1.jar` | [`foglurker-1.21.1-neoforge/`](foglurker-1.21.1-neoforge/README.md) |
 | **1.21.11** (legacy) | Fabric (with Fabric API) | `FogLurker-2.11.0-Fabric-1.21.11.jar`, its last release | [`foglurker-1.21.11-fabric/`](foglurker-1.21.11-fabric/README.md) |
 
 **Fabric 1.21.11 is legacy from Monday 14 Dec 2026, 07:00 (Budapest time).** It gets no more changes or ports and
 stays at its last release, 2.11.0 (`FogLurker-2.11.0-Fabric-1.21.11.jar`, which has 2.11.0's bug fixes but not its
-new features). New work goes to Forge 1.20.1 and Fabric 1.21.1 only.
+new features). New work goes to Forge 1.20.1, Fabric 1.21.1 and NeoForge 1.21.1 only.
 
-Every command and config option works the same on the maintained versions; the Fabric READMEs list the few
+Every command and config option works the same on the maintained versions; the Fabric and NeoForge READMEs list the few
 differences and how to install them. (The folders `foglurker-1.21.11-crawler`, `-forms` and `-forms-fabric` are old experiments, not
 releases.)
 
@@ -22,6 +23,39 @@ Something in the fog has been watching you play. It learns how you move and how 
 
 ![Every disguise, lined up](docs/images/disguises.jpg)
 *Left to right: the Fog Lurker itself (its real shape), a wolf, a zombie, a chicken, a pig, a sheep, a cow, **your dog** (collar and name copied) and **your friend** (skin, armour and held item copied).*
+
+## New in 2.12.0: the Christmas update
+
+- **A setup menu for every new world.** The first time you enter a new singleplayer world, **Fog Lurker: set up this
+  world** opens, with the game paused. Six pages cover the creature (difficulty, whether it comes on its own, its spawn
+  chance and timer...), the rules, the scares, its mind, Christmas, and chat and voice (paste a Gemini key, switch chat
+  learning and voice snippets). Nothing of the mod runs in that world until you answer it: **Done** applies your
+  choices, **SKIP CONFIG** keeps the config file's values (you then set things with commands or in the config).
+- **A warning before a new world** (and the first time you join a server running the mod), with an **Accessibility
+  settings...** button: reduced glitch, flashing effects, jumpscare volume, screen shake, sudden loud sounds,
+  hallucinations, all its sounds and its face.
+- **The Crucifix:** a rare relic from old churches, or crafted (an iron ingot above and below, a copper ingot either
+  side, a copper or iron block in the middle). Held when its blow would end you, it answers once. What happens next is
+  not always mercy.
+- **Enraged:** what tears free of the light hunts faster, and one blow ends everything. **Chase music** plays only for
+  the one being hunted. **Churches**, abandoned and corrupted, out in the world.
+- **Winter omens:** bells where no bell should be, a salvation that is not one, winter fog, footprints in the snow,
+  figures that are not there when you come close.
+- **Signs:** presents nobody left, a book that knows what comes, a decorated tree far off, deaths that did not happen,
+  belongings that are not quite where you left them.
+- **Naughty or nice** (`/foglurker points`, `/foglurker santa`), and what happens when Santa is furious.
+- **Atmosphere:** candles that die at the wrong moment, a reflection that is not yours, something at midnight, and what
+  the sky leaves behind.
+- **Its mind:** it slips up now and then when it wears a friend's face; quiet spells when nothing comes, and nights you
+  cannot count on (`/foglurker quietspell start|stop`, op); it learns how you get away; you may see and hear things that
+  are not there, and players who are not on the server; places where something has happened.
+- **It leaps** up to 15 blocks up and 15 across, and up the side of your tower, even the part left above a gap you
+  broke out under you.
+- **Secret advancements**, new animations, new sounds, and a foggy title screen (the button in its top-left corner, or
+  `seasonalMenu` in `config/foglurker-client.toml`).
+- Most of these have their own switches in `config/foglurker-common.toml` and `config/foglurker-client.toml`, and
+  many are in the setup menu.
+- **A third build: NeoForge 1.21.1** ([`foglurker-1.21.1-neoforge/`](foglurker-1.21.1-neoforge/README.md)).
 
 ## What it does
 
@@ -553,10 +587,10 @@ What it learns about play style (movement habits, recent chat lines, your dog's 
 
 ## Installing
 
-(For Fabric 1.21.1 or 1.21.11, see the README in that version's folder.)
+(For Fabric 1.21.1, NeoForge 1.21.1 or Fabric 1.21.11, see the README in that version's folder.)
 
 1. Install **Minecraft Forge 1.20.1** (47.x).
-2. Put `FogLurker-2.11.0.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
+2. Put `FogLurker-2.12.0.jar` in `mods/` on the **server and every client**. It adds an entity with its own renderer, so clients need it too.
 3. Optional, for voices: install **Simple Voice Chat** for Forge 1.20.1 on the server and every client.
 
 GeckoLib (which draws the creature) is inside the jar: you do not need to download it.
@@ -667,7 +701,7 @@ The number lives in `mod_version` in `gradle.properties`.
 Requires Java 17.
 
 ```bash
-./gradlew build               # -> build/libs/FogLurker-2.11.0.jar
+./gradlew build               # -> build/libs/FogLurker-2.12.0.jar
 ./gradlew runGameTestServer   # boots a real server and runs the in-game tests
 ```
 

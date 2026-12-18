@@ -2525,3 +2525,17 @@ builds.
   (it used to need you at least a block out to the side), and pounces across open ground from any distance its bite does
   not reach (it used to need 6 blocks). It still only leaps up at you when you are higher than it can step or jump
   (1.8 blocks). The test now refuses 15.5 blocks across and lands one of 14.5 on the spot.
+
+## Release 2.12.0 prepared (18 Dec; handed out 24 Dec 12:00 Budapest)
+
+- The owner chose to prepare the release now and hand the jars out at the planned time, **24 Dec 2026 12:00 Budapest**.
+- **Version 2.12.0** under CLAUDE.md: everything since the 2.11.0 jars (13 Dec) is new features and fixes with the
+  same creature model, so one FEATURES step. `mod_version` is 2.12.0 on Forge 1.20.1, Fabric 1.21.1 and NeoForge
+  1.21.1 (`voicechat_api_version` unchanged).
+- READMEs: the main README now lists the three maintained builds (NeoForge added), has a "New in 2.12.0: the Christmas
+  update" section, and its install and build lines say 2.12.0; the Fabric README's title, "New in", install and build
+  lines likewise (2.11.0's notes kept below as "In 2.11.0"); the NeoForge README's title, install and build lines, and
+  "New in 2.12.0" (its first release). The new section is written as teasers: secret advancements and story details are
+  not spelled out.
+- Any fix found in playtesting before the 24th: fix, game tests on all three builds, rebuild and check the jars (still
+  2.12.0, as nothing has been handed out).
