@@ -4,9 +4,11 @@
 (chat, commits, reports, code, READMEs, changelogs) until then.**
 
 **Status: PLANNING ONLY. Nothing here is implemented.** Do not start development until the project owner explicitly
-authorizes it. This document consolidates every Project F.O.G. plan the owner has given (17 Dec 2026): the first plan,
-the lore expansion, the lore and secret ending expansion, and the master plan. Nothing from the earlier plans has been
-dropped. What the master plan does not already say is kept in Part C.
+authorizes it; 25 December 2026 ends the reservation but is **not** authorization to begin development (owner,
+18 Dec 2026). This document consolidates every Project F.O.G. plan the owner has given: the first plan, the lore
+expansion, the lore and secret ending expansion and the master plan (17 Dec 2026, Parts A–C), and the expansions and
+owner decisions appended since (Parts D–G, 17–18 Dec 2026). Nothing from the earlier plans has been dropped. What the
+master plan does not already say is kept in Part C.
 
 This expansion is intended to transform FogLurker from a conventional Minecraft horror mod into an evolving
 psychological horror experience with an interconnected storyline, original anomalies, mysteries and a secret ending.
@@ -31,6 +33,7 @@ Priorities: **P1** = do first / everything else needs it; **P2** = core of the e
 | 4 | Facility building blocks and mechanics: reinforced metal blocks, animated blast doors, keycards 1–5, terminals, cameras, control rooms, generators, emergency lighting, lockdown, lab equipment; no way to get trapped | 4 | 0 (visual identity) | P2 |
 | 5 | The facility itself, Levels 0–5, and the containment-breach storytelling (holes, bent doors, destroyed robots, damaged cells, terminal logs). Level 5 holds the hidden journal | 3, 5 | 4, 2 | P2 |
 | 6 | Four-dimensional anomalies: looping corridors, bigger-inside rooms, shifting rooms, impossible views, mathematical puzzles; ambiguity about shapeshifting vs. 4D projections | 7 | 3 (illusions), 5 (facility puzzles) | P3 |
+| 6b | Dimension infrastructure (added with Part G): registration, lazy generation, safe transfers, the Dimensional Anchor and the emergency exit, shared and private per-player instances, protected player-state restoration | G (see Part G's phase map and decisions) | 6, G9 | P3 |
 | 7 | Original anomalies (creatures) and other facilities, with their containment and the F.O.G. units deployed against F-001 | 2, 3, 5, 13 | 4, 5 | P3 |
 | 8 | Secret ending: hidden reversal potion, restoration sequence, human-form model, ending music, dialogue, persistence, multiplayer, admin reset | 12, C5 | 2, 5 (Level 5 journal), 3 (his human appearance) | P4 |
 | 9 | Ongoing lore: later major updates, new facilities and anomalies, dated documents, community mysteries | 13 | lore bible (0), runs from the first release on | continuous |
@@ -40,7 +43,8 @@ Priorities: **P1** = do first / everything else needs it; **P2** = core of the e
 
 **Open decisions for the owner (before Phase 0 ends):**
 - **Builds:** CLAUDE.md lists three active builds (Forge 1.20.1, Fabric 1.21.1, NeoForge 1.21.1); this plan names
-  Forge and Fabric. Confirm whether NeoForge 1.21.1 gets the port too, as every other change does.
+  Forge and Fabric. Confirm whether NeoForge 1.21.1 gets the port too, as every other change does. *Resolved (Part G,
+  decision 11): all three builds, Forge 1.20.1 first, then the other two, following CLAUDE.md.*
 - **Version number:** a brand new creature model makes a release a MAJOR step (CLAUDE.md). The human form of
   Subject F-001 and the new anomalies are new models: decide whether this release counts as MAJOR (x.0.0) or FEATURES.
 - **The broadcast's last line:** the first plan ended with "END OF TRANSMISSION", the master plan with
@@ -566,7 +570,9 @@ Do not resolve every mystery in a single update.
 
 **Owner decisions for Part D (17 Dec 2026), final:**
 1. **Real name (D3):** revealed exclusively inside his extremely rare childhood home. Everywhere else (documents,
-   broadcasts, terminals, encounters, the secret ending) he is referred to only as **Subject F-001**.
+   broadcasts, terminals, encounters, the secret ending) he is referred to only as **Subject F-001**. *Widened by Part G
+   decision 1: the name may also appear in the house's recreation inside the childhood memory dimension; every other
+   identity record has it redacted.*
 2. **Corrupted archives (D6):** the original documents are preserved. Players can collect contradictory versions and
    compare them to uncover the inconsistencies.
 3. **Soundtrack (D9):** original recurring musical motifs for:
@@ -579,13 +585,16 @@ Do not resolve every mystery in a single update.
 
 **Notes for implementation (not decisions):**
 - **D3:** this fits Part C1, "do not reveal his complete identity immediately". Every other text, including the
-  restoration ending, must be checked so the name never appears outside the house.
+  restoration ending, must be checked so the name never appears outside the house (and its recreation in the memory
+  dimension, Part G decision 1).
 - **D6:** "Never modify unrelated player books" means only the mod's own documents may change. The contradictory
   versions are separate copies made from the canonical text, never written over the original or over a player's copy,
   so the original can always be found and compared.
 - **D9:** original music is a new kind of asset for the project. The current chase music and sound effects were made or
   supplied separately, so how the motifs are composed or supplied is still for the owner to decide. "Recurring" means
-  each motif returns in later themes (for example the human-past motif inside the secret ending).
+  each motif returns in later themes (for example the human-past motif inside the secret ending). *Resolved (Part G,
+  decision 10): the owner supplies original `.ogg` files; the six motifs already rendered (D9 status) are preserved, and
+  no placeholder music is made.*
 
 ## D1. Active Project F.O.G. Outposts
 
@@ -1180,7 +1189,8 @@ already rendered and stored in `tools/soundtrack/` stay as they are; the dimensi
   the sleep-paralysis scare, the sleep vision, and sleeping early skipping a visit night (kept on the owner's
   instruction); during the Day of Death sleep is blocked. The memory event must not change any of these, and the order
   between them is open. In multiplayer, a player inside the memory must not block or force the night skip for others.
-  *Resolved: decision 2 (the order against the sleep scares on the same sleep is still open, see below).*
+  *Resolved: decision 2; the order against the sleep scares is settled by decisions 15 and 24 (existing sleep scares and
+  mechanics always come first).*
 - **His human appearance (Part B §12, Phase 8):** G4 shows his childhood from his own perspective and changes the
   player's appearance. If that appearance is his human form, it is shown before the secret ending's restoration. It must
   give no clue to the potion (F10, G9), and whether it shows his face at all is open. *Resolved: decision 3.*
