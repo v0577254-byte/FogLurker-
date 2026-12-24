@@ -1,0 +1,422 @@
+{
+  "lurker/vanish_1.ogg": {
+    "seed": 491219585,
+    "length_s": 1.0,
+    "mirli_sound_id": "fc3fba1e-adb3-4c29-b098-9acc4f5b1ae8",
+    "prompt": "Quick reverse air swoosh rushing inward and abruptly stopping with a single soft click."
+  },
+  "lurker/vanish_2.ogg": {
+    "seed": 1835048026,
+    "length_s": 1.0,
+    "mirli_sound_id": "bdd85ef3-4476-4917-bcd8-445b9576b9d3",
+    "prompt": "Quick reverse air swoosh rushing inward and abruptly stopping with a single soft click."
+  },
+  "lurker/step_1.ogg": {
+    "seed": 150503116,
+    "length_s": 0.3,
+    "mirli_sound_id": "122c4dd0-443e-4be0-83cc-4f586b0d7611",
+    "prompt": "One isolated soft footstep, hard claws ticking lightly on dry grass over loose dirt, one compact crunch. Close ground microphone."
+  },
+  "lurker/step_2.ogg": {
+    "seed": 799897878,
+    "length_s": 0.3,
+    "mirli_sound_id": "93b283b9-5eab-4e75-9b0b-a5b17fb44d8e",
+    "prompt": "One isolated soft footstep, hard claws ticking lightly on dry grass over loose dirt, one compact crunch. Close ground microphone."
+  },
+  "lurker/step_3.ogg": {
+    "seed": 287755999,
+    "length_s": 0.3,
+    "mirli_sound_id": "f1ba2280-0cd7-40fa-bb07-04ea7a184b71",
+    "prompt": "One isolated soft footstep, hard claws ticking lightly on dry grass over loose dirt, one compact crunch. Close ground microphone."
+  },
+  "lurker/step_4.ogg": {
+    "seed": 1762544614,
+    "length_s": 0.3,
+    "mirli_sound_id": "a40d5bef-d28f-40f1-bc39-513facd845dc",
+    "prompt": "One isolated soft footstep, hard claws ticking lightly on dry grass over loose dirt, one compact crunch. Close ground microphone."
+  },
+  "lurker/scream_1.ogg": {
+    "seed": 960357179,
+    "length_s": 2.3,
+    "mirli_sound_id": "aa84b9a5-7fbd-4514-947a-5e9842259aaa",
+    "prompt": "A lone creature close to the microphone gulps air, lets out a coarse wavering shriek that cracks midway, then exhales with a fading rattle. Dry isolated game sound."
+  },
+  "lurker/reveal_1.ogg": {
+    "seed": 398133550,
+    "length_s": 2.8,
+    "mirli_sound_id": "49bb0131-45dd-4edd-a604-832a47136e62",
+    "prompt": "Two hollow clicks, then a very low snarling growl swells into a ragged two-pitched creature bellow, high cry faintly audible above it. Close and dry."
+  },
+  "lurker/whisper_1.ogg": {
+    "seed": 775918430,
+    "length_s": 2.8,
+    "mirli_sound_id": "b1cddaa6-dd88-4e0e-a35f-89190327fba4",
+    "prompt": "Quiet wordless whisper blowing through teeth in several short syllables, a hint of forest echo at the end."
+  },
+  "lurker/heartbeat_1.ogg": {
+    "seed": 1488714086,
+    "length_s": 4.0,
+    "mirli_sound_id": "db506075-cc64-4ff5-b9ce-50e1f1de2a32",
+    "prompt": "Low muffled double heartbeat heard from inside the chest. Smooth, steady, repeating rhythm with a short gap between each pair."
+  },
+  "lurker/heartbeat_2.ogg": {
+    "seed": 753371999,
+    "length_s": 4.0,
+    "mirli_sound_id": "3c64b5e0-5549-4d8e-a25e-0469f4700f8c",
+    "prompt": "Low muffled double heartbeat heard from inside the chest. Smooth, steady, repeating rhythm with a short gap between each pair."
+  },
+  "lurker/hurt_1.ogg": {
+    "seed": 279524740,
+    "length_s": 0.6,
+    "mirli_sound_id": "e38eb249-4187-4c10-9a24-cd9915c17c34",
+    "prompt": "Short startled creature yelp, breath catch and a short cracked hiss cut by a dry click. A single close sound."
+  },
+  "lurker/hurt_2.ogg": {
+    "seed": 1355056412,
+    "length_s": 0.6,
+    "mirli_sound_id": "6e0a05ff-e101-4ab1-8a43-7ebcbad0cd7e",
+    "prompt": "Short startled creature yelp, breath catch and a short cracked hiss cut by a dry click. A single close sound."
+  },
+  "lurker/attack_1.ogg": {
+    "seed": 1855265961,
+    "length_s": 0.8,
+    "mirli_sound_id": "3e61b275-7e90-423a-8f6a-daf33252fac8",
+    "prompt": "A single short lunge with a throaty snarl and loud jaw clack, hiss of escaping breath."
+  },
+  "lurker/attack_2.ogg": {
+    "seed": 976161279,
+    "length_s": 0.8,
+    "mirli_sound_id": "7259aa4c-8a25-442a-81e8-fb0de3170062",
+    "prompt": "A single short lunge with a throaty snarl and loud jaw clack, hiss of escaping breath."
+  },
+  "lurker/step_sprint_1.ogg": {
+    "seed": 1953324251,
+    "length_s": 0.2,
+    "mirli_sound_id": "a5cb572b-d6a4-40ad-b655-2d948709f243",
+    "prompt": "Single quick heavy running footfall, a hard thud with dry grit spraying on impact, close and isolated."
+  },
+  "lurker/step_sprint_2.ogg": {
+    "seed": 95415618,
+    "length_s": 0.2,
+    "mirli_sound_id": "af16a4ba-5d08-465d-b1c6-d06e3b0496b4",
+    "prompt": "Single quick heavy running footfall, a hard thud with dry grit spraying on impact, close and isolated."
+  },
+  "lurker/step_sprint_3.ogg": {
+    "seed": 1373114123,
+    "length_s": 0.2,
+    "mirli_sound_id": "4aad6284-9018-49fa-878d-51bcf4535140",
+    "prompt": "Single quick heavy running footfall, a hard thud with dry grit spraying on impact, close and isolated."
+  },
+  "lurker/step_sprint_4.ogg": {
+    "seed": 939527467,
+    "length_s": 0.2,
+    "mirli_sound_id": "3ae5a7af-3ca4-4fa5-ab3a-22585129e457",
+    "prompt": "Single quick heavy running footfall, a hard thud with dry grit spraying on impact, close and isolated."
+  },
+  "lurker/tail_drag_1.ogg": {
+    "seed": 1064635252,
+    "length_s": 3.0,
+    "mirli_sound_id": "20cfaa73-7402-420c-8794-688579605b75",
+    "prompt": "A long ridged tail slowly scrapes through scattered leaves and pebbles, irregular dry taps over a gritty rustle."
+  },
+  "lurker/tail_drag_2.ogg": {
+    "seed": 502991510,
+    "length_s": 3.0,
+    "mirli_sound_id": "398b3c6d-9499-4ae5-aad8-3325a0c4c620",
+    "prompt": "A long ridged tail slowly scrapes through scattered leaves and pebbles, irregular dry taps over a gritty rustle."
+  },
+  "lurker/breathe_1.ogg": {
+    "seed": 989288567,
+    "length_s": 4.0,
+    "mirli_sound_id": "ca5c67bb-52e6-4fbd-b3ef-4179843a5f47",
+    "prompt": "One full slow rattling breath through clenched teeth, thin inhaled whistle and rough airy exhale with a muted throat click."
+  },
+  "lurker/breathe_2.ogg": {
+    "seed": 195585630,
+    "length_s": 4.0,
+    "mirli_sound_id": "0253ee25-b185-4826-b11f-e3a6cbea3a15",
+    "prompt": "One full slow rattling breath through clenched teeth, thin inhaled whistle and rough airy exhale with a muted throat click."
+  },
+  "lurker/jaw_clack_1.ogg": {
+    "seed": 942031472,
+    "length_s": 0.5,
+    "mirli_sound_id": "869a4de7-85f1-4e5f-abc7-7a2aaae6144a",
+    "prompt": "A fast short burst of hollow tooth clacks, uneven dry staccato clicking up close."
+  },
+  "lurker/jaw_clack_2.ogg": {
+    "seed": 903650303,
+    "length_s": 0.5,
+    "mirli_sound_id": "53b19a66-c8ae-41ed-bed2-5b0c9e9a626b",
+    "prompt": "A fast short burst of hollow tooth clacks, uneven dry staccato clicking up close."
+  },
+  "lurker/bone_crack_1.ogg": {
+    "seed": 1663002773,
+    "length_s": 0.4,
+    "mirli_sound_id": "7fe32d74-aa77-4f1e-82f7-c9af950280ec",
+    "prompt": "One loud woody snap, a softer pop and a tiny leather creak together, very close."
+  },
+  "lurker/bone_crack_2.ogg": {
+    "seed": 591049132,
+    "length_s": 0.4,
+    "mirli_sound_id": "f16d830a-babf-4466-be66-bf24c1553d55",
+    "prompt": "One loud woody snap, a softer pop and a tiny leather creak together, very close."
+  },
+  "lurker/alert_1.ogg": {
+    "seed": 145759035,
+    "length_s": 0.8,
+    "mirli_sound_id": "bc4f51d7-3531-4f6c-8c11-8ab6197234da",
+    "prompt": "A sharp breath sucked in through teeth, stopping suddenly with a single deep throat click."
+  },
+  "lurker/alert_2.ogg": {
+    "seed": 341838294,
+    "length_s": 0.8,
+    "mirli_sound_id": "003f4341-666f-43ae-a236-9007525b8150",
+    "prompt": "A sharp breath sucked in through teeth, stopping suddenly with a single deep throat click."
+  },
+  "lurker/stand_creak_1.ogg": {
+    "seed": 103608716,
+    "length_s": 2.5,
+    "mirli_sound_id": "1a4562a0-351e-4054-bbf3-448a5a252bd5",
+    "prompt": "An old joint creaks slowly under tension, a series of brittle pops rising in pitch, finishing in a low exhale."
+  },
+  "lurker/stand_creak_2.ogg": {
+    "seed": 1778798500,
+    "length_s": 2.5,
+    "mirli_sound_id": "9065476b-6448-471e-90a7-cce27f44866c",
+    "prompt": "An old joint creaks slowly under tension, a series of brittle pops rising in pitch, finishing in a low exhale."
+  },
+  "lurker/death_fall_1.ogg": {
+    "seed": 1506963017,
+    "length_s": 1.5,
+    "mirli_sound_id": "a765b746-83eb-4962-b224-2e8785a6d4d9",
+    "prompt": "A single heavy weight drops on soft dirt with a hollow clatter, then drags slightly across gravel."
+  },
+  "lurker/death_fall_2.ogg": {
+    "seed": 1797361378,
+    "length_s": 1.5,
+    "mirli_sound_id": "3b1029e3-ea5b-43a2-a1aa-dad2b727b833",
+    "prompt": "A single heavy weight drops on soft dirt with a hollow clatter, then drags slightly across gravel."
+  },
+  "lurker/hang_creak_1.ogg": {
+    "seed": 976742644,
+    "length_s": 4.0,
+    "mirli_sound_id": "9de9d158-1da7-4cac-8f77-fb67d6cfc0f6",
+    "prompt": "An old branch bending and slowly swaying, timber groaning, small scratches on bark and leaves shivering directly overhead."
+  },
+  "lurker/hang_creak_2.ogg": {
+    "seed": 1285876153,
+    "length_s": 4.0,
+    "mirli_sound_id": "30e35bbb-7686-4429-a5f7-f93cb81fd4eb",
+    "prompt": "An old branch bending and slowly swaying, timber groaning, small scratches on bark and leaves shivering directly overhead."
+  },
+  "scare/scream_behind_1.ogg": {
+    "seed": 1844253750,
+    "length_s": 1.8,
+    "mirli_sound_id": "da706529-2e10-4196-a94f-8039065acbe1",
+    "prompt": "A sudden close ragged creature scream from just over the shoulder, breaking into breath before cutting out."
+  },
+  "scare/scream_behind_2.ogg": {
+    "seed": 191538740,
+    "length_s": 1.9,
+    "mirli_sound_id": "f7ded736-3eb1-4dee-912b-100a72a6850b",
+    "prompt": "A sudden close ragged creature scream from just over the shoulder, breaking into breath before cutting out."
+  },
+  "scare/roar_far_1.ogg": {
+    "seed": 1153572130,
+    "length_s": 3.7,
+    "mirli_sound_id": "a10dd87f-c7af-4e39-b655-68ae613a227c",
+    "prompt": "A large animal bellows very far away beyond dense forest, mostly low notes, rolling natural echo fading slowly."
+  },
+  "scare/roar_far_2.ogg": {
+    "seed": 1273099293,
+    "length_s": 4.0,
+    "mirli_sound_id": "4306608e-6a6d-458f-bbdf-80fa651ab63f",
+    "prompt": "A large animal bellows very far away beyond dense forest, mostly low notes, rolling natural echo fading slowly."
+  },
+  "scare/whisper_ear_1.ogg": {
+    "seed": 1944613284,
+    "length_s": 3.5,
+    "mirli_sound_id": "0d5b54ff-ca3f-403e-bfce-eaeb2bcd1f1b",
+    "prompt": "A soft close wordless whisper by one ear, irregular almost-spoken breaths with a short hiss, intimate microphone sound."
+  },
+  "scare/whisper_ear_2.ogg": {
+    "seed": 1326004490,
+    "length_s": 3.8,
+    "mirli_sound_id": "9a9bcdc5-f26e-410c-bf93-de383ac8105c",
+    "prompt": "A soft close wordless whisper by one ear, irregular almost-spoken breaths with a short hiss, intimate microphone sound."
+  },
+  "scare/fog_whisper_1.ogg": {
+    "seed": 163579064,
+    "length_s": 4.7,
+    "mirli_sound_id": "16a92109-e015-4ce9-af65-995a3d2c4593",
+    "prompt": "A passing cloud of layered, distant wordless whispers, airy syllables swelling then drifting away into still air."
+  },
+  "scare/fog_whisper_2.ogg": {
+    "seed": 1242288582,
+    "length_s": 5.2,
+    "mirli_sound_id": "e4447f7e-d612-4b00-8f5c-4df850bda518",
+    "prompt": "A passing cloud of layered, distant wordless whispers, airy syllables swelling then drifting away into still air."
+  },
+  "scare/heartbeat_1.ogg": {
+    "seed": 2095315040,
+    "length_s": 2.6,
+    "mirli_sound_id": "417bdb9e-f94e-4ab6-ad01-eda28e33035d",
+    "prompt": "Muffled low heartbeat, paired hollow pulses accelerating with a sudden stop."
+  },
+  "scare/heartbeat_2.ogg": {
+    "seed": 310502926,
+    "length_s": 2.9,
+    "mirli_sound_id": "4de3bd2d-e966-4eaa-927a-83f9c3157158",
+    "prompt": "Muffled low heartbeat, paired hollow pulses accelerating with a sudden stop."
+  },
+  "scare/face_shriek_1.ogg": {
+    "seed": 1128825675,
+    "length_s": 1.2,
+    "mirli_sound_id": "578a7e59-7c73-47fc-a7c8-b42f44ae50d0",
+    "prompt": "A very short thin high animal squeal bending down fast, separate upper layer for a creature call."
+  },
+  "scare/face_scream_1.ogg": {
+    "seed": 1545497999,
+    "length_s": 1.6,
+    "mirli_sound_id": "b53069b3-fc2e-4b19-8241-9a78615afa36",
+    "prompt": "A brief low harsh screech, grainy throat rattle, close microphone, sudden stop."
+  },
+  "scare/face_scream_2.ogg": {
+    "seed": 1661664935,
+    "length_s": 1.7,
+    "mirli_sound_id": "c2f805f7-d7f6-4f06-8ae4-2f1b070e063a",
+    "prompt": "A brief low harsh screech, grainy throat rattle, close microphone, sudden stop."
+  },
+  "scare/shriek_1.ogg": {
+    "seed": 499950900,
+    "length_s": 2.1,
+    "mirli_sound_id": "2ec5b8ac-c4d3-4f77-b54a-8aa515a22735",
+    "prompt": "A single wavering creature cry nearby with a narrow squeal above a hoarse vibrating undertone."
+  },
+  "scare/shriek_2.ogg": {
+    "seed": 1506650563,
+    "length_s": 2.2,
+    "mirli_sound_id": "5317e731-d934-42b0-88ae-e99a3710b148",
+    "prompt": "A single wavering creature cry nearby with a narrow squeal above a hoarse vibrating undertone."
+  },
+  "scare/distant_scream_1.ogg": {
+    "seed": 1001353950,
+    "length_s": 3.2,
+    "mirli_sound_id": "7028cd02-ea4f-417d-a32f-116de10a0757",
+    "prompt": "One distant human-like cry from beyond trees, strained pitch falling away, quiet echoes in the woods."
+  },
+  "scare/sniff_1.ogg": {
+    "seed": 1210693307,
+    "length_s": 1.7,
+    "mirli_sound_id": "1316fbbb-c505-4567-8e10-aba19c9a44f6",
+    "prompt": "Two short distinct animal sniffs, sharply drawn in, a fraction of a second apart at a very close microphone."
+  },
+  "scare/sniff_2.ogg": {
+    "seed": 141040575,
+    "length_s": 1.9,
+    "mirli_sound_id": "37b4482e-7a6a-4ba0-a92e-a8c4d824a417",
+    "prompt": "Two short distinct animal sniffs, sharply drawn in, a fraction of a second apart at a very close microphone."
+  },
+  "scare/giggle_1.ogg": {
+    "seed": 1122241829,
+    "length_s": 2.5,
+    "mirli_sound_id": "5d9725f3-6b69-47aa-b0ed-0fc85b712f1d",
+    "prompt": "A subdued unsettling chuckle in several soft breathy pulses, pitch sinks on the last one, close and dry."
+  },
+  "scare/giggle_2.ogg": {
+    "seed": 27023598,
+    "length_s": 2.7,
+    "mirli_sound_id": "94abe123-3b6e-4963-8219-93847bd09cd7",
+    "prompt": "A subdued unsettling chuckle in several soft breathy pulses, pitch sinks on the last one, close and dry."
+  },
+  "scare/wall_slam_1.ogg": {
+    "seed": 1177594326,
+    "length_s": 1.2,
+    "mirli_sound_id": "a1d4e203-5128-4866-993c-c143297638fc",
+    "prompt": "One large weight striking a hollow timber wall. Deep thump, planks ring and rattle, quiet room."
+  },
+  "scare/wall_slam_2.ogg": {
+    "seed": 111348334,
+    "length_s": 1.3,
+    "mirli_sound_id": "2452182b-45c9-4b2c-8eef-03e34e286ba5",
+    "prompt": "One large weight striking a hollow timber wall. Deep thump, planks ring and rattle, quiet room."
+  },
+  "scare/glass_break_1.ogg": {
+    "seed": 1748605739,
+    "length_s": 1.4,
+    "mirli_sound_id": "a25669d2-f1d8-47ea-a553-7af03cfc10e2",
+    "prompt": "A single window shatters in a silent room, sharp crack, bright cascade of tiny pieces tinkling to a stop."
+  },
+  "scare/glass_break_2.ogg": {
+    "seed": 1095691159,
+    "length_s": 1.5,
+    "mirli_sound_id": "02b75a27-2ec9-439f-8ea6-99f1a9c8ad79",
+    "prompt": "A single window shatters in a silent room, sharp crack, bright cascade of tiny pieces tinkling to a stop."
+  },
+  "scare/hum_1.ogg": {
+    "seed": 2113285724,
+    "length_s": 4.6,
+    "mirli_sound_id": "a1e67f4f-d959-4efe-9be2-2f4b0fafc3a7",
+    "prompt": "Two low electrical hums beating against one another, smoothly rising in pitch and intensity, cut off abruptly."
+  },
+  "scare/hum_2.ogg": {
+    "seed": 435448924,
+    "length_s": 5.0,
+    "mirli_sound_id": "ae3613db-bac2-4382-be72-f6ab6fa15bdc",
+    "prompt": "Two low electrical hums beating against one another, smoothly rising in pitch and intensity, cut off abruptly."
+  },
+  "event/divine_intervention_1.ogg": {
+    "seed": 466287603,
+    "length_s": 12.5,
+    "mirli_sound_id": "0236fc5d-75a5-4e23-b5f2-bb828a5c1f0d",
+    "prompt": "Four seconds of gathering rumbling thunder, one powerful thunderclap, then a bright sustained wordless choir chord warming and fading in a vast open space."
+  },
+  "omen/church_bell_1.ogg": {
+    "seed": 1560507884,
+    "length_s": 15.0,
+    "mirli_sound_id": "90b80375-4a6a-41ca-ac40-527bf7a2bec6",
+    "prompt": "Three separate distant church bell tolls, long resonant metallic tails in cold air, a faint vibrating buzz and the final toll slightly flat."
+  },
+  "omen/false_salvation_1.ogg": {
+    "seed": 1159100438,
+    "length_s": 9.5,
+    "mirli_sound_id": "534d7c93-3b4d-47e1-9e97-7dba701f6b14",
+    "prompt": "A soft bright wordless choir chord swells, trembles and drifts down a semitone. Upper voices disappear until only a faint breath remains."
+  },
+  "lurker/whisper_see_1.ogg": {
+    "seed": 1992857073,
+    "length_s": 1.8,
+    "mirli_sound_id": "ada2f22d-b846-46c2-bd31-661e7c95c6b9",
+    "prompt": "\u201ccan you see me\u201d"
+  },
+  "lurker/whisper_see_2.ogg": {
+    "seed": 448516336,
+    "length_s": 1.9,
+    "mirli_sound_id": "0f9fd693-17dd-488a-9cd6-921a3aa382e5",
+    "prompt": "\u201ccan you see me\u201d"
+  },
+  "lurker/whisper_scared_1.ogg": {
+    "seed": 513771473,
+    "length_s": 2.0,
+    "mirli_sound_id": "6ccda807-fc17-412d-add5-9f40551501a7",
+    "prompt": "\u201cdont be scared\u201d"
+  },
+  "lurker/whisper_scared_2.ogg": {
+    "seed": 912023087,
+    "length_s": 2.1,
+    "mirli_sound_id": "b55e1e55-0915-4226-aecf-9ec9e79918cf",
+    "prompt": "\u201cdont be scared\u201d"
+  },
+  "lurker/whisper_house_1.ogg": {
+    "seed": 900079608,
+    "length_s": 2.0,
+    "mirli_sound_id": "975deea5-264d-4dfe-8e1f-c9a0ab7d181a",
+    "prompt": "\u201cinteresting house\u201d"
+  },
+  "lurker/whisper_house_2.ogg": {
+    "seed": 667698390,
+    "length_s": 2.1,
+    "mirli_sound_id": "05e3bba7-9f45-4b7e-b422-e97cda7ccaeb",
+    "prompt": "\u201cinteresting house\u201d"
+  }
+}

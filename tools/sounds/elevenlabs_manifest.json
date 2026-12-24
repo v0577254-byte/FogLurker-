@@ -1,0 +1,32 @@
+[
+  {
+    "event": "lurker.scream",
+    "path": "elevenlabs/lurker/scream",
+    "url": "https://v3b.fal.media/files/b/0ab5c283/GZZkilRaJotpjPX1YrJpj_sound_effect.mp3",
+    "duration_seconds": 2.5
+  },
+  {
+    "event": "lurker.reveal",
+    "path": "elevenlabs/lurker/reveal",
+    "url": "https://v3b.fal.media/files/b/0ab5c283/d40jNaOT-D3KuMlP0NlRr_sound_effect.mp3",
+    "duration_seconds": 3
+  },
+  {
+    "event": "lurker.whisper",
+    "path": "elevenlabs/lurker/whisper",
+    "url": "https://v3b.fal.media/files/b/0ab5c283/ntsSkJeTCMwa2rqDHkr23_sound_effect.mp3",
+    "duration_seconds": 3
+  },
+  {
+    "event": "scare.face_shriek",
+    "path": "elevenlabs/scare/face_shriek",
+    "url": "https://v3b.fal.media/files/b/0ab5c284/VX-O0UcMlCxD80Fy3JSk__sound_effect.mp3",
+    "duration_seconds": 1.5
+  },
+  {
+    "event": "scare.distant_scream",
+    "path": "elevenlabs/scare/distant_scream",
+    "url": "https://v3b.fal.media/files/b/0ab5c283/sumtfEh6_bvNQEuxV0Drz_sound_effect.mp3",
+    "duration_seconds": 3.5
+  }
+]

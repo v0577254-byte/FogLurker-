@@ -1,0 +1,41 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:spyglass",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:written_book",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{title:\"Its weakness...\",author:\"UNKNOWN\",resolved:1b,pages:[\"{\\\"text\\\": \\\"It destroyed my tower.\\\\nI managed to hide this message from it.\\\\nI managed to find ONE weakness in it.\\\\n\\\\nUSE WA...\\\\n\\\\nPLAYER FOUND DECEASED\\\"}\"]}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "foglurker:ascension_from_the_fog_smithing_template",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

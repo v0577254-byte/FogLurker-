@@ -1,0 +1,22 @@
+{
+  "structures": [
+    {
+      "structure": "foglurker:abandoned_church",
+      "weight": 12
+    },
+    {
+      "structure": "foglurker:corrupted_church",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 64,
+    "separation": 24,
+    "salt": 1225202614,
+    "exclusion_zone": {
+      "other_set": "minecraft:villages",
+      "chunk_count": 5
+    }
+  }
+}

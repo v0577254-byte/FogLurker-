@@ -1,0 +1,24 @@
+pluginManagement {
+    // MixinGradle (refmaps for the mixins) comes from Forge's maven, which mirrors it.
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.id == 'org.spongepowered.mixin') {
+                useModule("org.spongepowered:mixingradle:${requested.version}")
+            }
+        }
+    }
+    repositories {
+        maven {
+            name = 'MinecraftForge'
+            url = 'https://maven.minecraftforge.net/'
+        }
+        gradlePluginPortal()
+    }
+}
+
+plugins {
+    // Lets Gradle download a Java 17 toolchain automatically if you don't have one installed.
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '0.7.0'
+}
+
+rootProject.name = 'foglurker'

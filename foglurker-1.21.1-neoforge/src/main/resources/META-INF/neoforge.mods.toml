@@ -1,0 +1,53 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+issueTrackerURL="https://github.com/v0577254-byte/FogLurker-/issues"
+
+[[mods]]
+modId="foglurker"
+version="${version}"
+displayName="Fog Lurker"
+logoFile="foglurker_logo.png"
+authors="FogLurker contributors"
+description='''A horror creature that learns how you play, steals your friends' faces, voices and pets, and tries to lure you into the woods.
+
+Something in the fog has been watching you play. It knows how you move, how you type,
+what your friends sound like and what your dog's name is.
+'''
+
+[[mixins]]
+config="foglurker.mixins.json"
+
+[[mixins]]
+config="foglurker.optional.mixins.json"
+
+[[dependencies.foglurker]]
+    modId="neoforge"
+    type="required"
+    versionRange="[21.1.0,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.foglurker]]
+    modId="minecraft"
+    type="required"
+    versionRange="[1.21.1,1.21.2)"
+    ordering="NONE"
+    side="BOTH"
+
+# GeckoLib draws the creature's body. It is packed inside this jar, so nothing extra needs installing. It is not
+# required: if GeckoLib is missing or cannot be used, the creature is drawn with its built-in models instead.
+[[dependencies.foglurker]]
+    modId="geckolib"
+    type="optional"
+    versionRange="[4.9.6,)"
+    ordering="AFTER"
+    side="BOTH"
+
+# Optional: Simple Voice Chat. When it is installed the creature can play opted-in players' voice snippets.
+[[dependencies.foglurker]]
+    modId="voicechat"
+    type="optional"
+    versionRange="[1.21.1-2.5.0,)"
+    ordering="NONE"
+    side="BOTH"

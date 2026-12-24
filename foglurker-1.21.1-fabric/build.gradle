@@ -1,0 +1,96 @@
+// Fog Lurker for Minecraft 1.21.1 on Fabric. The same mod as the Forge 1.20.1 one in the folder above.
+// Gradle runs on Java 25 (Loom needs it); the mod itself is built for Java 21.
+plugins {
+    id 'fabric-loom' version '1.19.4'
+}
+
+version = project.mod_version
+group = 'com.foglurker'
+base { archivesName = 'FogLurker' }
+// The mod jar: FogLurker-<version>-Fabric-<Minecraft version>.jar, e.g. FogLurker-1.2.8-Fabric-1.21.1.jar
+tasks.named('remapJar') { archiveFileName = "FogLurker-${project.mod_version}-Fabric-${project.minecraft_version}.jar" }
+
+// In-game tests live in their own source set (and their own little dev mod) so they never ship in the mod jar.
+sourceSets {
+    gametest {
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+        runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+    }
+}
+
+repositories {
+    // GeckoLib (https://github.com/bernie-g/geckolib): the creature's model is a GeckoLib model, packed into our jar
+    maven {
+        name = 'GeckoLib'
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+        content { includeGroup 'software.bernie.geckolib' }
+    }
+    maven { name = 'henkelmax'; url = 'https://maven.maxhenkel.de/repository/public' }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    // GeckoLib draws the creature's body. It is packed inside our jar (jar-in-jar), so players install nothing extra;
+    // if they already have GeckoLib, Fabric uses the newest of the two.
+    modImplementation("software.bernie.geckolib:geckolib-fabric-${project.minecraft_version}:${project.geckolib_version}") { transitive = false }
+    include("software.bernie.geckolib:geckolib-fabric-${project.minecraft_version}:${project.geckolib_version}")
+    // Simple Voice Chat is optional: only its API is needed to build.
+    compileOnly "de.maxhenkel.voicechat:voicechat-api:${project.voicechat_api_version}"
+}
+
+loom {
+    mods {
+        foglurker {
+            sourceSet sourceSets.main
+        }
+        'foglurker-gametest' {
+            sourceSet sourceSets.gametest
+        }
+    }
+    runs {
+        // ./gradlew runGametest: boots a game-test server, runs every test, writes build/gametest/junit.xml and stops.
+        gametest {
+            server()
+            name 'Game Test'
+            vmArg '-Dfabric-api.gametest'
+            vmArg "-Dfabric-api.gametest.report-file=${project.layout.buildDirectory.get().asFile}/gametest/junit.xml"
+            runDir 'build/gametest'
+            source sourceSets.gametest
+        }
+        client {
+            // Dev only: ./gradlew runClient -Pshowcase  (makes a test world, runs the mod's commands, takes screenshots)
+            if (project.hasProperty('forceDepthFog')) {
+                vmArg '-Dfoglurker.forceDepthFog=true'
+            }
+            if (project.hasProperty('showcase')) {
+                vmArg '-Dfoglurker.showcase=true'
+                if (project.findProperty('foglurkerScene') in ['menu', 'crucifix']) {
+                    vmArg "-Dfoglurker.scene=${project.findProperty('foglurkerScene')}"
+                }
+                programArgs '--width', '1280', '--height', '720'
+            }
+        }
+    }
+}
+
+// The dev showcase script never ships.
+jar { exclude 'com/foglurker/dev/**' }
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand 'version': project.version }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 21
+    it.options.encoding = 'UTF-8'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+tasks.named('compileJava', JavaCompile) { options.compilerArgs += ['-Xmaxerrs', '5000'] }

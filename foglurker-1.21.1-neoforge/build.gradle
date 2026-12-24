@@ -1,0 +1,102 @@
+// Fog Lurker for Minecraft 1.21.1 on NeoForge. The same mod as the Forge 1.20.1 build (the folder above) and the
+// Fabric 1.21.1 build (../foglurker-1.21.1-fabric): the game code is the Fabric 1.21.1 one (same Minecraft), the
+// loader glue (registration, events, networking, client set-up) is NeoForge's.
+// Gradle runs on Java 21 or newer; the mod is built for Java 21.
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.150'
+}
+
+version = project.mod_version
+group = 'com.foglurker'
+base { archivesName = 'FogLurker' }
+
+// In-game tests live in their own source set (their own little dev mod, with its own mixin), never in the mod jar.
+sourceSets {
+    gametest {
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+        runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+    }
+}
+
+repositories {
+    // GeckoLib (https://github.com/bernie-g/geckolib): the creature's model is a GeckoLib model, packed into our jar
+    maven {
+        name = 'GeckoLib'
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+        content { includeGroup 'software.bernie.geckolib' }
+    }
+    maven { name = 'henkelmax'; url = 'https://maven.maxhenkel.de/repository/public' }
+}
+
+neoForge {
+    version = project.neo_version
+    addModdingDependenciesTo(sourceSets.gametest)
+
+    mods {
+        foglurker {
+            sourceSet sourceSets.main
+        }
+        foglurker_gametest {
+            sourceSet sourceSets.gametest
+        }
+    }
+
+    runs {
+        client {
+            client()
+            gameDirectory = project.file('run')
+            programArguments.addAll '--width', '1280', '--height', '720'
+            // Dev only: ./gradlew runClient -Pshowcase  (makes a test world, runs the mod's commands, takes screenshots)
+            //           ./gradlew runClient -PfoglurkerScene=menu  (the title screen checks, then quits)
+            if (project.hasProperty('showcase') || project.hasProperty('foglurkerScene')) {
+                systemProperty 'foglurker.showcase', 'true'
+            }
+            if (project.hasProperty('foglurkerScene')) {
+                systemProperty 'foglurker.scene', project.property('foglurkerScene').toString()
+            }
+        }
+        // ./gradlew runGameTestServer: boots a game-test server, runs every test and stops.
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = project.file('build/gametest')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'foglurker'
+        }
+    }
+}
+
+dependencies {
+    // GeckoLib draws the creature's body. It is packed inside our jar (jar-in-jar), so players install nothing extra;
+    // if they already have GeckoLib, NeoForge uses the newest of the two.
+    implementation "software.bernie.geckolib:geckolib-neoforge-${project.minecraft_version}:${project.geckolib_version}"
+    jarJar("software.bernie.geckolib:geckolib-neoforge-${project.minecraft_version}") {
+        version {
+            strictly "[${project.geckolib_version},4.10)"
+            prefer project.geckolib_version
+        }
+    }
+    // Simple Voice Chat is optional: only its API is needed to build.
+    compileOnly "de.maxhenkel.voicechat:voicechat-api:${project.voicechat_api_version}"
+}
+
+// The mod jar: FogLurker-<version>-NeoForge-<Minecraft version>.jar
+tasks.named('jar', Jar) {
+    archiveFileName = "FogLurker-${project.mod_version}-NeoForge-${project.minecraft_version}.jar"
+    exclude 'com/foglurker/dev/**' // the dev showcase never ships
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/neoforge.mods.toml') { expand 'version': project.version }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 21
+    it.options.encoding = 'UTF-8'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+tasks.named('compileJava', JavaCompile) { options.compilerArgs += ['-Xmaxerrs', '5000'] }

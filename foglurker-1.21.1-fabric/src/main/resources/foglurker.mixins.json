@@ -1,0 +1,29 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.foglurker.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "com.foglurker.mixinsupport.FogLurkerMixinPlugin",
+  "mixins": [
+    "AnvilMenuMixin",
+    "BlockItemMixin",
+    "EntityMixin",
+    "ItemCombinerMenuAccessor",
+    "LivingEntityMixin",
+    "PlayerMixin",
+    "ProjectileMixin",
+    "ServerPlayerMixin",
+    "TridentItemMixin"
+  ],
+  "client": [
+    "FogRendererMixin",
+    "GameRendererMixin",
+    "GuiMixin",
+    "ChatComponentMixin",
+    "CommandHistoryMixin",
+    "TitleScreenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

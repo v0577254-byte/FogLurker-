@@ -1,0 +1,583 @@
+{
+ "note": "brain/DivineHand.java, hand units (the game scales by 2.6)",
+ "bones": [
+  {
+   "name": "sleeve",
+   "parent": null,
+   "joint": [
+    0,
+    0,
+    0
+   ],
+   "min": [
+    -1.45,
+    0.35,
+    -0.65
+   ],
+   "size": [
+    2.9,
+    5.0,
+    1.3
+   ],
+   "block": "white_wool"
+  },
+  {
+   "name": "cuff",
+   "parent": null,
+   "joint": [
+    0,
+    0,
+    0
+   ],
+   "min": [
+    -1.6,
+    -0.05,
+    -0.75
+   ],
+   "size": [
+    3.2,
+    0.5,
+    1.5
+   ],
+   "block": "gold_block"
+  },
+  {
+   "name": "palm",
+   "parent": null,
+   "joint": [
+    0,
+    0,
+    0
+   ],
+   "min": [
+    -1.5,
+    -3.2,
+    -0.5
+   ],
+   "size": [
+    3.0,
+    3.25,
+    1.0
+   ],
+   "block": "smooth_quartz"
+  },
+  {
+   "name": "palm_pad",
+   "parent": "palm",
+   "joint": [
+    0,
+    0,
+    0
+   ],
+   "min": [
+    0.45,
+    -2.4,
+    0.2
+   ],
+   "size": [
+    1.0,
+    1.8,
+    0.45
+   ],
+   "block": "smooth_quartz"
+  },
+  {
+   "name": "pinky_1",
+   "parent": "palm",
+   "joint": [
+    -1.12,
+    -2.95,
+    0
+   ],
+   "min": [
+    -0.26,
+    -0.8,
+    -0.33548387096774196
+   ],
+   "size": [
+    0.52,
+    0.8,
+    0.6709677419354839
+   ],
+   "block": "smooth_quartz"
+  },
+  {
+   "name": "pinky_2",
+   "parent": "pinky_1",
+   "joint": [
+    0,
+    -0.8,
+    0
+   ],
+   "min": [
+    -0.23920000000000002,
+    -0.6,
+    -0.3086451612903226
+   ],
+   "size": [
+    0.47840000000000005,
+    0.6,
+    0.6172903225806452
+   ],
+   "block": "smooth_quartz"
+  },
+  {
+   "name": "pinky_3",
+   "parent": "pinky_2",
+   "joint": [
+    0,
+    -0.6,
+    0
+   ],
+   "min": [
+    -0.2184,
+    -0.5,
+    -0.28180645161290324
+   ],
+   "size": [
+    0.4368,
+    0.5,
+    0.5636129032258065
+   ],
+   "block": "smooth_quartz"
+  },
+  {
+   "name": "ring_1",
+   "parent": "palm",
+   "joint": [
+    -0.38,
+    -3.15,
+    0
+   ],
+   "min": [
+    -0.31,
+    -1.05,
+    -0.4
+   ],
+   "size": [
+    0.62,
+    1.05,
+    0.8
+   ],
+   "block": "smooth_quartz"
+  },
+  {
+   "name": "ring_2",
+   "parent": "ring_1",
+   "joint": [
+    0,
+    -1.05,
+    0
+   ],
+   "min": [
+    -0.2852,
+    -0.8,
+    -0.36800000000000005
+   ],
+   "size": [
+    0.5704,
+    0.8,
+    0.7360000000000001
+   ],
+   "block": "smooth_quartz"
+  },
+  {
+   "name": "ring_3",
+   "parent": "ring_2",
+   "joint": [
+    0,
+    -0.8,
+    0
+   ],
+   "min": [
+    -0.26039999999999996,
+    -0.6,
+    -0.336
+   ],
+   "size": [
+    0.5207999999999999,
+    0.6,
+    0.672
+   ],
+   "block": "smooth_quartz"
+  },
+  {
+   "name": "middle_1",
+   "parent": "palm",
+   "joint": [
+    0.36,
+    -3.25,
+    0
+   ],
+   "min": [
+    -0.33,
+    -1.1,
+    -0.42580645161290326
+   ],
+   "size": [
+    0.66,
+    1.1,
+    0.8516129032258065
+   ],
+   "block": "smooth_quartz"
+  },
+  {
+   "name": "middle_2",
+   "parent": "middle_1",
+   "joint": [
+    0,
+    -1.1,
+    0
+   ],
+   "min": [
+    -0.30360000000000004,
+    -0.85,
+    -0.39174193548387104
+   ],
+   "size": [
+    0.6072000000000001,
+    0.85,
+    0.7834838709677421
+   ],
+   "block": "smooth_quartz"
+  },
+  {
+   "name": "middle_3",
+   "parent": "middle_2",
+   "joint": [
+    0,
+    -0.85,
+    0
+   ],
+   "min": [
+    -0.2772,
+    -0.65,
+    -0.3576774193548387
+   ],
+   "size": [
+    0.5544,
+    0.65,
+    0.7153548387096774
+   ],
+   "block": "smooth_quartz"
+  },
+  {
+   "name": "index_1",
+   "parent": "palm",
+   "joint": [
+    1.08,
+    -3.15,
+    0
+   ],
+   "min": [
+    -0.31,
+    -1.0,
+    -0.4
+   ],
+   "size": [
+    0.62,
+    1.0,
+    0.8
+   ],
+   "block": "smooth_quartz"
+  },
+  {
+   "name": "index_2",
+   "parent": "index_1",
+   "joint": [
+    0,
+    -1.0,
+    0
+   ],
+   "min": [
+    -0.2852,
+    -0.75,
+    -0.36800000000000005
+   ],
+   "size": [
+    0.5704,
+    0.75,
+    0.7360000000000001
+   ],
+   "block": "smooth_quartz"
+  },
+  {
+   "name": "index_3",
+   "parent": "index_2",
+   "joint": [
+    0,
+    -0.75,
+    0
+   ],
+   "min": [
+    -0.26039999999999996,
+    -0.6,
+    -0.336
+   ],
+   "size": [
+    0.5207999999999999,
+    0.6,
+    0.672
+   ],
+   "block": "smooth_quartz"
+  },
+  {
+   "name": "thumb_1",
+   "parent": "palm",
+   "joint": [
+    1.35,
+    -0.9,
+    0.25
+   ],
+   "min": [
+    -0.38,
+    -1.0,
+    -0.38
+   ],
+   "size": [
+    0.76,
+    1.0,
+    0.76
+   ],
+   "block": "smooth_quartz"
+  },
+  {
+   "name": "thumb_2",
+   "parent": "thumb_1",
+   "joint": [
+    0,
+    -1.0,
+    0
+   ],
+   "min": [
+    -0.34,
+    -0.8,
+    -0.34
+   ],
+   "size": [
+    0.68,
+    0.8,
+    0.68
+   ],
+   "block": "smooth_quartz"
+  },
+  {
+   "name": "thumb_3",
+   "parent": "thumb_2",
+   "joint": [
+    0,
+    -0.8,
+    0
+   ],
+   "min": [
+    -0.3,
+    -0.62,
+    -0.3
+   ],
+   "size": [
+    0.6,
+    0.62,
+    0.6
+   ],
+   "block": "smooth_quartz"
+  },
+  {
+   "name": "pinky_knuckle",
+   "parent": "pinky_1",
+   "joint": [
+    0,
+    0,
+    0
+   ],
+   "min": [
+    -0.20800000000000002,
+    -0.28,
+    -0.435483870967742
+   ],
+   "size": [
+    0.41600000000000004,
+    0.4,
+    0.14
+   ],
+   "block": "smooth_quartz"
+  },
+  {
+   "name": "pinky_nail",
+   "parent": "pinky_3",
+   "joint": [
+    0,
+    0,
+    0
+   ],
+   "min": [
+    -0.157248,
+    -0.46,
+    -0.34180645161290324
+   ],
+   "size": [
+    0.314496,
+    0.275,
+    0.08
+   ],
+   "block": "calcite"
+  },
+  {
+   "name": "ring_knuckle",
+   "parent": "ring_1",
+   "joint": [
+    0,
+    0,
+    0
+   ],
+   "min": [
+    -0.248,
+    -0.28,
+    -0.5
+   ],
+   "size": [
+    0.496,
+    0.4,
+    0.14
+   ],
+   "block": "smooth_quartz"
+  },
+  {
+   "name": "ring_nail",
+   "parent": "ring_3",
+   "joint": [
+    0,
+    0,
+    0
+   ],
+   "min": [
+    -0.18748799999999996,
+    -0.552,
+    -0.396
+   ],
+   "size": [
+    0.3749759999999999,
+    0.33,
+    0.08
+   ],
+   "block": "calcite"
+  },
+  {
+   "name": "middle_knuckle",
+   "parent": "middle_1",
+   "joint": [
+    0,
+    0,
+    0
+   ],
+   "min": [
+    -0.264,
+    -0.28,
+    -0.5258064516129033
+   ],
+   "size": [
+    0.528,
+    0.4,
+    0.14
+   ],
+   "block": "smooth_quartz"
+  },
+  {
+   "name": "middle_nail",
+   "parent": "middle_3",
+   "joint": [
+    0,
+    0,
+    0
+   ],
+   "min": [
+    -0.19958399999999998,
+    -0.5980000000000001,
+    -0.4176774193548387
+   ],
+   "size": [
+    0.39916799999999997,
+    0.35750000000000004,
+    0.08
+   ],
+   "block": "calcite"
+  },
+  {
+   "name": "index_knuckle",
+   "parent": "index_1",
+   "joint": [
+    0,
+    0,
+    0
+   ],
+   "min": [
+    -0.248,
+    -0.28,
+    -0.5
+   ],
+   "size": [
+    0.496,
+    0.4,
+    0.14
+   ],
+   "block": "smooth_quartz"
+  },
+  {
+   "name": "index_nail",
+   "parent": "index_3",
+   "joint": [
+    0,
+    0,
+    0
+   ],
+   "min": [
+    -0.18748799999999996,
+    -0.552,
+    -0.396
+   ],
+   "size": [
+    0.3749759999999999,
+    0.33,
+    0.08
+   ],
+   "block": "calcite"
+  },
+  {
+   "name": "thumb_nail",
+   "parent": "thumb_3",
+   "joint": [
+    0,
+    0,
+    0
+   ],
+   "min": [
+    -0.216,
+    -0.5704,
+    -0.36
+   ],
+   "size": [
+    0.432,
+    0.341,
+    0.08
+   ],
+   "block": "calcite"
+  }
+ ],
+ "animated": [
+  "palm_pad",
+  "pinky_1",
+  "pinky_2",
+  "pinky_3",
+  "ring_1",
+  "ring_2",
+  "ring_3",
+  "middle_1",
+  "middle_2",
+  "middle_3",
+  "index_1",
+  "index_2",
+  "index_3",
+  "thumb_1",
+  "thumb_2",
+  "thumb_3"
+ ]
+}
